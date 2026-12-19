@@ -338,6 +338,13 @@ describe('full trip flow with manifest matching', () => {
     });
   });
 
+  it('limits branch staff to trips connected to their branch', async () => {
+    const trip = await openTrip();
+    const remoteStaff = makeUser('branch_staff', { branchId: branchOther });
+    await expect(ctx.service.manifest(remoteStaff, trip.id)).rejects.toMatchObject({ status: 403 });
+    await expect(ctx.service.suggest(remoteStaff, { originBranchId: branchDam, destBranchId: branchAlp, weightKg: 5 })).rejects.toMatchObject({ status: 403 });
+  });
+
   it('only lets the assigned driver work on the trip, and drivers cannot close it', async () => {
     const trip = await openTrip();
     const other = makeUser('line_driver');

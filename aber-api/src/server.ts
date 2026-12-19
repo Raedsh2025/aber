@@ -33,6 +33,14 @@ import { createVehicleService } from './modules/vehicles/vehicle.service';
 import { createShipmentService } from './modules/shipments/shipment.service';
 
 // Composition root: the only place where real implementations are wired together.
+const authenticate = createAuthenticate(env.JWT_SECRET, async (companyId) => {
+  const { rows } = await pool.query<{ suspended: boolean }>(
+    "SELECT status = 'suspended' AS suspended FROM companies WHERE id = $1",
+    [companyId],
+  );
+  return rows[0]?.suspended ?? true;
+});
+
 const authService = createAuthService(createAuthRepository(pool), {
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
@@ -43,7 +51,7 @@ const shipmentService = createShipmentService(createShipmentRepository(pool), (w
 );
 const { shipmentRouter, publicRouter } = createShipmentRouters(
   shipmentService,
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const tripService = createTripService(
