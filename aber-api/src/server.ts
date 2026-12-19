@@ -61,35 +61,35 @@ const tripService = createTripService(
       work({ trips: createTripRepository(client), shipments: createShipmentRepository(client) }),
     ),
 );
-const tripRouter = createTripRouter(tripService, createAuthenticate(env.JWT_SECRET));
+const tripRouter = createTripRouter(tripService, authenticate);
 
 const branchRouter = createBranchRouter(
   createBranchService(createBranchRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const vehicleRouter = createVehicleRouter(
   createVehicleService(createVehicleRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 const staffRouter = createStaffRouter(
   createStaffService(createStaffRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const companyRouter = createCompanyRouter(
   createCompanyService(createCompanyRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const reportRouter = createReportRouter(
   createReportService(createReportRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const statsRouter = createStatsRouter(
   createStatsRepository(pool),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const estimateRouter = createEstimateRouter(createEstimateService(createEstimateRepository(pool)));

@@ -16,6 +16,7 @@ export function createTripRouter(service: TripService, authenticate: RequestHand
   const staff = authorize('branch_staff', 'company_admin');
   const field = authorize('company_admin', 'line_driver');
   const operators = authorize('branch_staff', 'company_admin', 'line_driver');
+  const operators = authorize('branch_staff', 'company_admin', 'line_driver');
 
   router.post('/', manager, validateBody(createTripBody), h(c.create));
   router.get('/', operators, h(c.list));
