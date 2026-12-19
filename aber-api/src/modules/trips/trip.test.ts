@@ -342,7 +342,7 @@ describe('full trip flow with manifest matching', () => {
     const trip = await openTrip();
     const remoteStaff = makeUser('branch_staff', { branchId: branchOther });
     await expect(ctx.service.manifest(remoteStaff, trip.id)).rejects.toMatchObject({ status: 403 });
-    expect(() => ctx.service.suggest(remoteStaff, { originBranchId: branchDam, destBranchId: branchAlp, weightKg: 5 })).toThrow(expect.objectContaining({ status: 403, code: 'FORBIDDEN' }));
+    expect(() => ctx.service.suggest(remoteStaff, { originBranchId: branchDam, destBranchId: branchAlp, weightKg: 5 })).toThrow('يمكنك اقتراح رحلات الانطلاق من فرعك فقط');
   });
 
   it('only lets the assigned driver work on the trip, and drivers cannot close it', async () => {
