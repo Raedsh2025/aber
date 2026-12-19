@@ -1,4 +1,4 @@
-import { Banknote, CheckCircle2, PackagePlus, Package, Truck } from 'lucide-react';
+import { Banknote, Building2, ChartNoAxesColumn, CheckCircle2, PackagePlus, Package, Truck } from 'lucide-react';
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { ROLE_LABEL, type User } from '@/domain/entities/User';
@@ -76,6 +76,26 @@ function ShipmentOverview(): JSX.Element {
         <StatusChart counts={stats.byStatus} />
       </Card>
     </>
+  );
+}
+
+
+function SystemAdminOverview(): JSX.Element {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Link to="/system/companies" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
+        <Card interactive className="flex h-full items-center gap-4">
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><Building2 /></span>
+          <div><p className="text-[17px] font-bold text-navy-900">إدارة الشركات</p><p className="text-muted">إضافة الشركات وإنشاء حسابات مديريها ومراجعة حالاتها.</p></div>
+        </Card>
+      </Link>
+      <Link to="/system/stats" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
+        <Card interactive className="flex h-full items-center gap-4">
+          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><ChartNoAxesColumn /></span>
+          <div><p className="text-[17px] font-bold text-navy-900">إحصاءات المنصة</p><p className="text-muted">متابعة الشركات والمستخدمين والرحلات والشحنات والتحصيلات.</p></div>
+        </Card>
+      </Link>
+    </div>
   );
 }
 
