@@ -35,7 +35,7 @@ export function createShipmentRouters(
   shipmentRouter.get('/by-tracking/:trackingNumber', anyOperator, h(c.getByTracking));
   shipmentRouter.patch(
     '/:id/status',
-    authorize('branch_staff', 'company_admin', 'line_driver'),
+    authorize('branch_staff', 'company_admin'),
     validateBody(statusBody),
     h(c.changeStatus),
   );

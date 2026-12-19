@@ -187,7 +187,7 @@ describe('shipmentService.changeStatus', () => {
     const s = await service.create(user, body);
     await expect(service.changeStatus(user, s.id, 'arrived')).rejects.toMatchObject({
       status: 409,
-      code: 'INVALID_TRANSITION',
+      code: 'SCAN_REQUIRED',
     });
   });
 

@@ -109,13 +109,12 @@ export function createShipmentService(
       if (user.role === 'line_driver') {
         throw new AppError(403, 'FORBIDDEN', 'تحديث حالات الشحنات يتم عبر مسح بيان الرحلة');
       }
-      if (next === 'loaded' || next === 'in_transit' || next === 'arrived') {
-        throw new AppError(409, 'SCAN_REQUIRED', 'هذه الحالة لا تُحدّث إلا عبر مسح بيان الرحلة');
-      }
-
       return transaction(async (tx) => {
         const current = await mustFind(tx, id, true); // Row lock prevents concurrent changes.
         assertSameCompany(user, current.companyId);
+        if (next === 'loaded' || next === 'in_transit' || next === 'arrived') {
+          throw new AppError(409, 'SCAN_REQUIRED', 'هذه الحالة لا تُحدّث إلا عبر مسح بيان الرحلة');
+        }
         if (user.role === 'branch_staff' && (!user.branchId || (user.branchId !== current.originBranchId && user.branchId !== current.destBranchId))) {
           throw new AppError(403, 'FORBIDDEN', 'الشحنة ليست ضمن نطاق فرعك');
         }
