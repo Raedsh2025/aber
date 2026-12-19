@@ -60,7 +60,7 @@ export interface PublicTracking {
 export interface ShipmentRepository {
   findById(id: string, lock?: boolean): Promise<ShipmentDto | undefined>;
   findByTracking(trackingNumber: string): Promise<ShipmentDto | undefined>;
-  list(filters: ListQuery, companyId: string | null): Promise<ShipmentDto[]>;
+  list(filters: ListQuery, companyId: string | null, branchId?: string | null): Promise<ShipmentDto[]>;
   findBranches(ids: string[]): Promise<BranchRow[]>;
   findRoutePrice(from: string, to: string): Promise<RoutePriceRow | undefined>;
   insert(data: NewShipment): Promise<string>;
@@ -72,7 +72,7 @@ export interface ShipmentRepository {
     by: string | null,
   ): Promise<void>;
   getOtpState(id: string): Promise<{ hash: string; attempts: number } | undefined>;
-  bumpOtpAttempts(id: string): Promise<void>;
+  bumpOtpAttempts(id: string, maxAttempts: number): Promise<number | undefined>;
   insertCollection(collection: NewCollection): Promise<void>;
   publicTracking(trackingNumber: string): Promise<PublicTracking | undefined>;
 }
@@ -108,7 +108,7 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       return rows[0];
     },
 
-    async list(filters, companyId) {
+    async list(filters, companyId, branchId) {
       const where: string[] = [];
       const values: unknown[] = [];
       // "?" in the SQL piece is replaced with the next $n placeholder. Values are never concatenated.
@@ -118,6 +118,7 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       };
 
       if (companyId) add('s.company_id = ?', companyId);
+      if (branchId) add('(s.origin_branch_id = ? OR s.dest_branch_id = ?)', branchId);
       if (filters.status) add('s.status = ?', filters.status);
       if (filters.tripId) add('s.trip_id = ?', filters.tripId);
       if (filters.branchId) {
@@ -208,8 +209,15 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       return rows[0];
     },
 
-    async bumpOtpAttempts(id) {
-      await db.query('UPDATE shipments SET otp_attempts = otp_attempts + 1 WHERE id = $1', [id]);
+    async bumpOtpAttempts(id, maxAttempts) {
+      const { rows } = await db.query<{ attempts: number }>(
+        `UPDATE shipments
+            SET otp_attempts = otp_attempts + 1
+          WHERE id = $1 AND otp_attempts < $2
+          RETURNING otp_attempts AS attempts`,
+        [id, maxAttempts],
+      );
+      return rows[0]?.attempts;
     },
 
     async insertCollection(c) {

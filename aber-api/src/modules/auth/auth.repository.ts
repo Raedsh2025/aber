@@ -10,6 +10,7 @@ export interface UserRow {
   branchId: string | null;
   passwordHash: string;
   isActive: boolean;
+  companyStatus?: 'pending' | 'approved' | 'suspended' | null;
 }
 
 export interface AuthRepository {
@@ -21,10 +22,13 @@ export function createAuthRepository(db: Queryable): AuthRepository {
   return {
     async findByEmail(email) {
       const { rows } = await db.query<UserRow>(
-        `SELECT id, full_name AS "fullName", email, role,
-                company_id AS "companyId", branch_id AS "branchId",
-                password_hash AS "passwordHash", is_active AS "isActive"
-           FROM users WHERE lower(email) = lower($1)`,
+        `SELECT u.id, u.full_name AS "fullName", u.email, u.role,
+                u.company_id AS "companyId", u.branch_id AS "branchId",
+                u.password_hash AS "passwordHash", u.is_active AS "isActive",
+                c.status AS "companyStatus"
+           FROM users u
+           LEFT JOIN companies c ON c.id = u.company_id
+          WHERE lower(u.email) = lower($1)`,
         [email],
       );
       return rows[0];

@@ -40,7 +40,7 @@ export interface NewTrip {
 
 export interface TripRepository {
   findById(id: string, lock?: boolean): Promise<TripDto | undefined>;
-  list(filters: TripListQuery, companyId: string, driverId: string | null): Promise<TripDto[]>;
+  list(filters: TripListQuery, companyId: string, driverId: string | null, branchId?: string | null): Promise<TripDto[]>;
   suggest(companyId: string, from: string, to: string, weightKg: number): Promise<TripSuggestion[]>;
   insert(trip: NewTrip): Promise<string>;
   updateStatus(id: string, status: TripStatus): Promise<void>;
@@ -81,7 +81,7 @@ export function createTripRepository(db: Queryable): TripRepository {
       return rows[0];
     },
 
-    async list(filters, companyId, driverId) {
+    async list(filters, companyId, driverId, branchId) {
       const where = ['t.company_id = $1'];
       const values: unknown[] = [companyId];
       if (filters.status) {
@@ -90,7 +90,11 @@ export function createTripRepository(db: Queryable): TripRepository {
       }
       if (driverId) {
         values.push(driverId);
-        where.push(`t.driver_id = $${values.length}`);
+        where.push(`t.driver_id = ${values.length}`);
+      }
+      if (branchId) {
+        values.push(branchId);
+        where.push(`(t.from_branch_id = ${values.length} OR t.to_branch_id = ${values.length})`);
       }
       const { rows } = await db.query<TripDto>(
         `${SELECT} WHERE ${where.join(' AND ')} ORDER BY t.departure_at DESC LIMIT ${LIST_LIMIT}`,
