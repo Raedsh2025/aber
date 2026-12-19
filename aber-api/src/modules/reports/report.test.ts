@@ -25,6 +25,9 @@ const repo: ReportRepository = {
       totalWeightKg: 10,
       totalPrice: 50,
       totalCod: 20,
+      collectedCod: 15,
+      settledCod: 10,
+      pendingCod: 5,
       byStatus: { received: 2 },
     });
   },

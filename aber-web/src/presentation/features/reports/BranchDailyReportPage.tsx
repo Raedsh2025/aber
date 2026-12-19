@@ -102,7 +102,7 @@ export function BranchDailyReportPage(): JSX.Element {
           <p className="text-muted">
             {report.branchName} · <span dir="ltr">{report.date}</span>
           </p>
-          {report.shipmentsCount === 0 ? (
+          {report.shipmentsCount === 0 && report.collectedCod === 0 ? (
             <Card>
               <EmptyState title="لا توجد شحنات في هذا اليوم" />
             </Card>
@@ -127,8 +127,25 @@ export function BranchDailyReportPage(): JSX.Element {
                   accent="success"
                 />
                 <StatCard
-                  label="الدفع عند الاستلام"
+                  label="COD المطلوب تحصيله"
                   value={number.format(report.totalCod)}
+                  icon={<HandCoins />}
+                  accent="warning"
+                />
+                <StatCard
+                  label="COD المحصّل"
+                  value={number.format(report.collectedCod)}
+                  icon={<HandCoins />}
+                  accent="success"
+                />
+                <StatCard
+                  label="COD المُسوّى"
+                  value={number.format(report.settledCod)}
+                  icon={<Banknote />}
+                />
+                <StatCard
+                  label="COD قيد التسوية"
+                  value={number.format(report.pendingCod)}
                   icon={<HandCoins />}
                   accent="warning"
                 />
