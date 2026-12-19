@@ -4,7 +4,7 @@ import type { CompanyRepository, CreateCompanyInput, CreatedCompany } from '@/do
 const optionalPhone = z
   .string()
   .trim()
-  .regex(/^\\+?[0-9]{9,15}$/, 'أدخل رقم هاتف صحيحًا')
+  .regex(/^\+?[0-9]{9,15}$/, 'أدخل رقم هاتف صحيحًا')
   .optional()
   .or(z.literal(''));
 

@@ -5,7 +5,7 @@ export const COMPANY_STATUSES = ['pending', 'approved', 'suspended'] as const;
 const optionalPhone = z
   .string()
   .trim()
-  .regex(/^\\+?[0-9]{9,15}$/)
+  .regex(/^\+?[0-9]{9,15}$/)
   .optional()
   .or(z.literal(''));
 
