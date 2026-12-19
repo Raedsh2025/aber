@@ -69,6 +69,14 @@ describe('BranchDailyReportPage', () => {
     expect(screen.queryByText('اختر فرعًا لعرض تقريره')).toBeNull();
   });
 
+  it('shows COD collections even when no new shipments were created that day', async () => {
+    useAuthStore.setState({ user: user('branch_staff') });
+    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, totalCod: 0, totalWeightKg: 0, totalPrice: 0, byStatus: {} });
+    render(<BranchDailyReportPage />);
+    expect(await screen.findByText('COD المحصّل')).toBeTruthy();
+    expect(screen.queryByText('لا توجد شحنات في هذا اليوم')).toBeNull();
+  });
+
   it('asks a company admin to choose a branch, then loads it', async () => {
     useAuthStore.setState({ user: user('company_admin') });
     branchDaily.mockResolvedValue(report);
@@ -84,7 +92,7 @@ describe('BranchDailyReportPage', () => {
 
   it('shows an empty state for a day without shipments and an error with retry', async () => {
     useAuthStore.setState({ user: user('branch_staff') });
-    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, byStatus: {} });
+    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, collectedCod: 0, settledCod: 0, pendingCod: 0, byStatus: {} });
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('لا توجد شحنات في هذا اليوم')).toBeTruthy();
     cleanup();
