@@ -6,8 +6,8 @@ Run these checks against your own database and your deployed URLs. Nothing here 
 
 From `aber-api`, set the variables in your shell (PowerShell shown) and run:
 
-    $env:DATABASE_URL="postgresql://..."        # your Supabase Session pooler string
-    $env:DATABASE_SSL="true"
+    $env:DATABASE_URL="postgresql://..."         # local PostgreSQL connection string
+    $env:DATABASE_SSL="false"
     $env:API_URL="https://your-api.example.com" # no trailing slash, no /api
     $env:VERIFY_LOGIN_EMAIL="manager@aber.local"
     $env:VERIFY_LOGIN_PASSWORD="your demo password"
