@@ -150,6 +150,12 @@ function SystemAdminOverview(): JSX.Element {
               <div><p className="text-[17px] font-bold text-navy-900">إدارة الشركات</p><p className="text-muted">إضافة الشركات وإنشاء حسابات مديريها ومراجعة حالاتها.</p></div>
             </Card>
           </Link>
+          <Link to="/system/users" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
+            <Card interactive className="flex h-full items-center gap-4">
+              <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><Users /></span>
+              <div><p className="text-[17px] font-bold text-navy-900">إدارة المستخدمين</p><p className="text-muted">استعراض حسابات المستخدمين والبحث عنها وتفعيلها أو تعطيلها.</p></div>
+            </Card>
+          </Link>
           <Link to="/system/stats" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
             <Card interactive className="flex h-full items-center gap-4">
               <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><ChartNoAxesColumn /></span>
