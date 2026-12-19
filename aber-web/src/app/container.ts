@@ -1,5 +1,6 @@
 import { makeAdvanceShipmentStatus } from '@/application/useCases/advanceShipmentStatus';
-import { makeChangeCompanyStatus } from '@/application/useCases/changeCompanyStatus';\nimport { makeCreateCompany } from '@/application/useCases/createCompany';
+import { makeChangeCompanyStatus } from '@/application/useCases/changeCompanyStatus';
+import { makeCreateCompany } from '@/application/useCases/createCompany';
 import { makeEstimatePrice } from '@/application/useCases/estimatePrice';
 import { makeCreateBranch } from '@/application/useCases/createBranch';
 import { makeCreateShipment } from '@/application/useCases/createShipment';
@@ -41,5 +42,6 @@ export const createBranch = makeCreateBranch(branchRepository);
 export const createVehicle = makeCreateVehicle(vehicleRepository);
 export const createStaff = makeCreateStaff(staffRepository);
 export const createTrip = makeCreateTrip(tripRepository);
-export const changeCompanyStatus = makeChangeCompanyStatus(companyRepository);\nexport const createCompany = makeCreateCompany(companyRepository);
+export const changeCompanyStatus = makeChangeCompanyStatus(companyRepository);
+export const createCompany = makeCreateCompany(companyRepository);
 export const estimatePrice = makeEstimatePrice(estimateRepository);

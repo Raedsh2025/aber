@@ -1,5 +1,5 @@
-import { Banknote, Building2, ChartNoAxesColumn, CheckCircle2, PackagePlus, Package, Truck } from 'lucide-react';
-import type { JSX } from 'react';
+import { Banknote, Building2, ChartNoAxesColumn, CheckCircle2, PackagePlus, Package, Truck, Users } from 'lucide-react';
+import { useCallback, useEffect, useState, type JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { ROLE_LABEL, type User } from '@/domain/entities/User';
 import { computeShipmentStats } from '@/domain/services/shipmentStats';
@@ -10,6 +10,8 @@ import { StatCard } from '@/presentation/components/ui/StatCard';
 import { StatusChart } from '@/presentation/components/ui/StatusChart';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import { useShipments } from '../shipments/hooks/useShipments';
+import { statsRepository } from '@/app/container';
+import type { PlatformStats } from '@/domain/entities/PlatformStats';
 
 const numberFormatter = new Intl.NumberFormat('en-US');
 
@@ -81,21 +83,52 @@ function ShipmentOverview(): JSX.Element {
 
 
 function SystemAdminOverview(): JSX.Element {
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const retry = useCallback(() => {
+    setStats(null);
+    setError(null);
+    setVersion((current) => current + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    statsRepository.platform()
+      .then((value) => { if (!cancelled) setStats(value); })
+      .catch((reason: unknown) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : 'تعذّر تحميل بيانات المنصة');
+      });
+    return () => { cancelled = true; };
+  }, [version]);
+
+  if (error) return <ErrorState message={error} onRetry={retry} />;
+  if (!stats) return <Spinner />;
+
+  const companyCount = Object.values(stats.companies).reduce((sum, value) => sum + value, 0);
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Link to="/system/companies" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
-        <Card interactive className="flex h-full items-center gap-4">
-          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><Building2 /></span>
-          <div><p className="text-[17px] font-bold text-navy-900">إدارة الشركات</p><p className="text-muted">إضافة الشركات وإنشاء حسابات مديريها ومراجعة حالاتها.</p></div>
-        </Card>
-      </Link>
-      <Link to="/system/stats" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
-        <Card interactive className="flex h-full items-center gap-4">
-          <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><ChartNoAxesColumn /></span>
-          <div><p className="text-[17px] font-bold text-navy-900">إحصاءات المنصة</p><p className="text-muted">متابعة الشركات والمستخدمين والرحلات والشحنات والتحصيلات.</p></div>
-        </Card>
-      </Link>
-    </div>
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="الشركات" value={numberFormatter.format(companyCount)} icon={<Building2 />} />
+        <StatCard label="بانتظار الاعتماد" value={numberFormatter.format(stats.companies.pending ?? 0)} icon={<Building2 />} accent="warning" />
+        <StatCard label="المستخدمون" value={numberFormatter.format(stats.users)} icon={<Users />} accent="gold" />
+        <StatCard label="الشحنات" value={numberFormatter.format(stats.shipmentsTotal)} icon={<Package />} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link to="/system/companies" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
+          <Card interactive className="flex h-full items-center gap-4">
+            <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><Building2 /></span>
+            <div><p className="text-[17px] font-bold text-navy-900">إدارة الشركات</p><p className="text-muted">إضافة الشركات وإنشاء حسابات مديريها ومراجعة حالاتها.</p></div>
+          </Card>
+        </Link>
+        <Link to="/system/stats" className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500">
+          <Card interactive className="flex h-full items-center gap-4">
+            <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"><ChartNoAxesColumn /></span>
+            <div><p className="text-[17px] font-bold text-navy-900">إحصاءات المنصة</p><p className="text-muted">متابعة الشركات والمستخدمين والرحلات والشحنات والتحصيلات.</p></div>
+          </Card>
+        </Link>
+      </div>
+    </>
   );
 }
 
