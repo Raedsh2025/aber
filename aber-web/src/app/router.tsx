@@ -10,6 +10,7 @@ import { VehiclesPage } from '@/presentation/features/admin/VehiclesPage';
 import { EstimatePage } from '@/presentation/features/estimate/EstimatePage';
 import { SystemStatsPage } from '@/presentation/features/system/SystemStatsPage';
 import { CompaniesPage } from '@/presentation/features/system/CompaniesPage';
+import { UsersPage } from '@/presentation/features/system/UsersPage';
 import { BranchDailyReportPage } from '@/presentation/features/reports/BranchDailyReportPage';
 import { ShipmentLabelPage } from '@/presentation/features/shipments/ShipmentLabelPage';
 import { DriverTripsPage } from '@/presentation/features/trips/DriverTripsPage';
@@ -47,6 +48,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/system/stats', element: <SystemStatsPage /> },
               { path: '/system/companies', element: <CompaniesPage /> },
+              { path: '/system/users', element: <UsersPage /> },
             ],
           },
           {

@@ -31,6 +31,9 @@ import { createVehicleRepository } from './modules/vehicles/vehicle.repository';
 import { createVehicleRouter } from './modules/vehicles/vehicle.routes';
 import { createVehicleService } from './modules/vehicles/vehicle.service';
 import { createShipmentService } from './modules/shipments/shipment.service';
+import { createSystemUserRepository } from './modules/systemUsers/systemUser.repository';
+import { createSystemUserService } from './modules/systemUsers/systemUser.service';
+import { createSystemUserRouter } from './modules/systemUsers/systemUser.routes';
 
 // Composition root: the only place where real implementations are wired together.
 const authenticate = createAuthenticate(
@@ -111,6 +114,10 @@ const statsRouter = createStatsRouter(
 );
 
 const estimateRouter = createEstimateRouter(createEstimateService(createEstimateRepository(pool)));
+const systemUserRouter = createSystemUserRouter(
+  createSystemUserService(createSystemUserRepository(pool, (work) => withTransaction((client) => work(client)))),
+  authenticate,
+);
 
 createApp(
   {
@@ -132,6 +139,7 @@ createApp(
     reportRouter,
     statsRouter,
     estimateRouter,
+    systemUserRouter,
   },
 ).listen(env.PORT, () => {
   console.log(`aber-api listening on port ${env.PORT}`);
