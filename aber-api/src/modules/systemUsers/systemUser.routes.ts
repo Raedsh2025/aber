@@ -16,7 +16,8 @@ export function createSystemUserRouter(service: SystemUserService, authenticate:
   router.patch('/:id/status', validateBody(activeSchema), asyncHandler(async (req: Request, res: Response) => {
     const params = paramsSchema.safeParse(req.params);
     if (!params.success) throw new AppError(400, 'VALIDATION_ERROR', 'معرّف المستخدم غير صالح');
-    res.json({ data: await service.setActive(params.data.id, (req.body as z.infer<typeof activeSchema>).isActive) });
+    if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
+    res.json({ data: await service.setActive(params.data.id, (req.body as z.infer<typeof activeSchema>).isActive, req.user.id) });
   }));
   return router;
 }

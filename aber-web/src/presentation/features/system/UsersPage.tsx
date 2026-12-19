@@ -9,14 +9,15 @@ import { ErrorState } from '@/presentation/components/ui/ErrorState';
 import { Spinner } from '@/presentation/components/ui/Spinner';
 import { useRemoteList } from '@/presentation/hooks/useRemoteList';
 import { useSubmit } from '@/presentation/hooks/useSubmit';
+import { useAuthStore } from '@/presentation/stores/authStore';
 
 const loadUsers = () => systemUserRepository.list();
 export function UsersPage(): JSX.Element {
+  const currentUser = useAuthStore((s) => s.user);
   const { items, loading, error, refresh } = useRemoteList(loadUsers, 'تعذّر تحميل المستخدمين');
   const [query, setQuery] = useState('');
   const [role, setRole] = useState('all');
   const [status, setStatus] = useState('all');
-  const [actionError, setActionError] = useState<string | null>(null);
   const change = useSubmit(({ user, active }: { user: SystemUser; active: boolean }) =>
     systemUserRepository.setActive(user.id, active), 'تم تحديث حالة الحساب', refresh);
   const filtered = useMemo(() => {
@@ -31,9 +32,9 @@ export function UsersPage(): JSX.Element {
     const active = !user.isActive;
     const message = active ? `هل تريد تفعيل حساب "${user.fullName}"؟` : `هل تريد تعطيل حساب "${user.fullName}"؟`;
     if (!window.confirm(message)) return;
-    setActionError(null);
-    try { await change.run({ user, active }); } catch { setActionError(change.error ?? 'تعذّر تحديث حالة الحساب'); }
+    try { await change.run({ user, active }); } catch { /* useSubmit exposes the API error */ }
   };
+  const activeAdmins = items.filter((x) => x.role === 'system_admin' && x.isActive).length;
   return <div className="flex flex-col gap-4">
     <div><h2 className="text-[20px] font-bold text-navy-900">إدارة المستخدمين</h2>
       <p className="mt-1 text-small text-muted">عرض حسابات المنصة والبحث عنها وإدارة حالة تفعيلها.</p></div>
@@ -46,20 +47,25 @@ export function UsersPage(): JSX.Element {
         <option value="all">كل الحالات</option><option value="active">نشط</option><option value="inactive">معطّل</option>
       </Select>
     </div></Card>
-    {actionError && <p role="alert" className="rounded-md bg-danger/10 p-3 text-danger">{actionError}</p>}
+    {change.error && <p role="alert" className="rounded-md bg-danger/10 p-3 text-danger">{change.error}</p>}
     {loading ? <Spinner /> : error ? <ErrorState message={error} onRetry={refresh} /> :
       <><p className="text-sm text-muted">النتائج: {filtered.length} من {items.length}</p>
       {filtered.length === 0 ? <Card><p className="text-muted">لا توجد حسابات مطابقة لبحثك.</p></Card> :
-      <div className="flex flex-col gap-3">{filtered.map((user) => <Card key={user.id}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0"><p className="font-bold text-navy-900">{user.fullName}</p>
-            <p dir="ltr" className="text-start text-sm text-muted">{user.email}</p>
-            <p className="mt-1 text-sm text-muted">{SYSTEM_USER_ROLE_LABEL[user.role]} · {user.companyName ?? '—'} · {user.branchName ?? '—'}</p></div>
-          <div className="flex items-center gap-3"><span className={user.isActive ? 'text-sm font-semibold text-success' : 'text-sm font-semibold text-danger'}>{user.isActive ? 'نشط' : 'معطّل'}</span>
-            <Button size="sm" variant={user.isActive ? 'secondary' : 'primary'} loading={change.loading} disabled={user.role === 'system_admin' && user.isActive && items.filter((x) => x.role === 'system_admin' && x.isActive).length <= 1}
-              onClick={() => void toggle(user)}>{user.isActive ? 'تعطيل' : 'تفعيل'}</Button>
+      <div className="flex flex-col gap-3">{filtered.map((user) => {
+        const isSelf = user.id === currentUser?.id;
+        const isLastAdmin = user.role === 'system_admin' && user.isActive && activeAdmins <= 1;
+        return <Card key={user.id}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0"><p className="font-bold text-navy-900">{user.fullName}{isSelf ? ' (حسابك)' : ''}</p>
+              <p dir="ltr" className="text-start text-sm text-muted">{user.email}</p>
+              <p className="mt-1 text-sm text-muted">{SYSTEM_USER_ROLE_LABEL[user.role]} · {user.companyName ?? '—'} · {user.branchName ?? '—'}</p></div>
+            <div className="flex items-center gap-3"><span className={user.isActive ? 'text-sm font-semibold text-success' : 'text-sm font-semibold text-danger'}>{user.isActive ? 'نشط' : 'معطّل'}</span>
+              <Button size="sm" variant={user.isActive ? 'secondary' : 'primary'} loading={change.loading}
+                disabled={Boolean(isSelf && user.isActive) || isLastAdmin}
+                onClick={() => void toggle(user)}>{user.isActive ? 'تعطيل' : 'تفعيل'}</Button>
+            </div>
           </div>
-        </div>
-      </Card>)}</div>}</>}
+        </Card>;
+      })}</div>}</>}
   </div>;
 }
