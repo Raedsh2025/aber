@@ -78,7 +78,9 @@ const staffRouter = createStaffRouter(
 );
 
 const companyRouter = createCompanyRouter(
-  createCompanyService(\n    createCompanyRepository(pool, (work) => withTransaction((client) => work(client))),\n  ),
+  createCompanyService(
+    createCompanyRepository(pool, (work) => withTransaction((client) => work(client))),
+  ),
   authenticate,
 );
 

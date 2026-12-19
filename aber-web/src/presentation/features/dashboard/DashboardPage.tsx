@@ -129,7 +129,9 @@ export function DashboardPage(): JSX.Element {
   return (
     <div className="flex flex-col gap-6">
       <Hero user={user} showNewShipment={hasShipments} />
-      {user.role === 'line_driver' ? (
+      {user.role === 'system_admin' ? (
+        <SystemAdminOverview />
+      ) : user.role === 'line_driver' ? (
         <DriverShortcut />
       ) : hasShipments ? (
         <ShipmentOverview />
