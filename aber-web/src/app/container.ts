@@ -1,5 +1,6 @@
 import { makeAdvanceShipmentStatus } from '@/application/useCases/advanceShipmentStatus';
 import { makeChangeCompanyStatus } from '@/application/useCases/changeCompanyStatus';
+import { makeCreateCompany } from '@/application/useCases/createCompany';
 import { makeEstimatePrice } from '@/application/useCases/estimatePrice';
 import { makeCreateBranch } from '@/application/useCases/createBranch';
 import { makeCreateShipment } from '@/application/useCases/createShipment';
@@ -19,6 +20,7 @@ import { ApiVehicleRepository } from '@/infrastructure/repositories/ApiVehicleRe
 import { ApiReportRepository } from '@/infrastructure/repositories/ApiReportRepository';
 import { ApiShipmentRepository } from '@/infrastructure/repositories/ApiShipmentRepository';
 import { ApiTripRepository } from '@/infrastructure/repositories/ApiTripRepository';
+import { ApiSystemUserRepository } from '@/infrastructure/repositories/ApiSystemUserRepository';
 
 // The only place that knows the real implementations. Tests replace it with fakes.
 export const authRepository = new ApiAuthRepository();
@@ -31,6 +33,7 @@ export const companyRepository = new ApiCompanyRepository();
 export const reportRepository = new ApiReportRepository();
 export const statsRepository = new ApiStatsRepository();
 export const estimateRepository = new ApiEstimateRepository();
+export const systemUserRepository = new ApiSystemUserRepository();
 
 export const createShipment = makeCreateShipment(shipmentRepository);
 export const advanceShipmentStatus = makeAdvanceShipmentStatus(shipmentRepository);
@@ -42,4 +45,5 @@ export const createVehicle = makeCreateVehicle(vehicleRepository);
 export const createStaff = makeCreateStaff(staffRepository);
 export const createTrip = makeCreateTrip(tripRepository);
 export const changeCompanyStatus = makeChangeCompanyStatus(companyRepository);
+export const createCompany = makeCreateCompany(companyRepository);
 export const estimatePrice = makeEstimatePrice(estimateRepository);

@@ -26,7 +26,7 @@ These are manual environment checks; they do not replace the automated test and 
 
 - **Web:** React 18, TypeScript, Vite, Tailwind CSS v4, Zustand, React Hook Form + Zod, Arabic RTL, Cairo font bundled locally (`@fontsource/cairo`).
 - **API:** Node.js 20+, Express 5, TypeScript, raw SQL with `pg`, Zod, JWT, bcrypt.
-- **Database:** PostgreSQL. Supabase is used for the hosted database; local PostgreSQL is used for local development.
+- **Database:** Local PostgreSQL only, accessed by the API through the `pg` driver.
 - **Tests:** Vitest (both packages), Testing Library (web), Supertest (API).
 
 ## Architecture
@@ -38,7 +38,7 @@ Browser (React SPA, RTL)
 Express API ──> routes ──> service ──> repository ──> pg Pool ──> PostgreSQL
                  (Zod validation,        (SQL only)                 |
                   roles, rate limits)                               |
-                                                        Local PostgreSQL / Supabase
+                                                        Local PostgreSQL
 
 Web layers (dependencies point inward):
 presentation (pages, components) -> application (use cases) -> domain (entities, interfaces)
@@ -86,7 +86,7 @@ Shipments are created by branch staff and company admins. The `customer` value r
 
 ## Run locally on Windows (PowerShell)
 
-The following steps configure the local database only. They do not require changing or deleting the existing Supabase connection settings.
+The project uses a local PostgreSQL database only.
 
 ### 1. Create the local database
 
@@ -148,7 +148,7 @@ The first migration creates the schema, tables, indexes, triggers, views and row
 
 ### 3. Configure the API for the local database
 
-The API reads `DATABASE_URL` and `DATABASE_SSL`. The checked-in `aber-api/.env.example` documents the variables. If your existing `aber-api/.env` contains the Supabase connection, keep it as it is.
+The API reads `DATABASE_URL` and `DATABASE_SSL` from `aber-api/.env`. Configure them for your local PostgreSQL instance.
 
 For a local PowerShell session, set the local connection in the same terminal before running the API or database scripts:
 
@@ -317,4 +317,4 @@ Full Arabic guide: `deploy/DEPLOYMENT_AR.md`.
 - No GPS or live vehicle location.
 - No online payment. Cash on delivery is recorded when a shipment is delivered; there is no card or online checkout.
 - Camera QR scanning needs HTTPS (or localhost). A manual tracking-number input is next to the camera.
-- Local database connectivity, login and demo seeding have been manually verified. Production Supabase, phone camera, printing and the deployed environment still require their own checks (`docs/VERIFY.md`).
+- Local database connectivity, login and demo seeding have been manually verified. Phone camera and printing still require their own checks (`docs/VERIFY.md`).

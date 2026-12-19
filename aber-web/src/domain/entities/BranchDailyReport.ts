@@ -7,6 +7,9 @@ export interface BranchDailyReport {
   shipmentsCount: number;
   totalWeightKg: number;
   totalPrice: number;
-  totalCod: number;
+  totalCod: number; // COD declared on shipments created at the origin branch
+  collectedCod: number;
+  settledCod: number;
+  pendingCod: number;
   byStatus: Partial<Record<ShipmentStatus, number>>;
 }

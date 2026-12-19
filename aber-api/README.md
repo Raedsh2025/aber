@@ -2,17 +2,38 @@
 
 Aber (عابر) API: Node.js + Express + TypeScript.
 
-    cp .env.example .env
-    npm install
-    npm run dev      # http://localhost:4000/health
-    npm run build && npm start
-    npm run lint
-    npm test
+## تشغيل محلي
 
-## Database (Phase 2)
+1. ثبّت PostgreSQL وشغّل الخدمة المحلية.
+2. أنشئ قاعدة بيانات فارغة باسم `aber_db`.
+3. انسخ `.env.example` إلى `.env` وضع كلمة مرور PostgreSQL المحلية في `DATABASE_URL`.
+4. تأكد أن `DATABASE_SSL=false`.
+5. طبّق ملفات SQL بالترتيب على قاعدة البيانات المحلية:
 
-1. Review `db/migrations/001_init.sql`, then run it once in the Supabase SQL Editor.
-   It is not re-runnable on an existing database. Never drop tables without explicit approval.
-2. Run `db/migrations/002_seed_demo.sql` the same way (demo company, branches, route prices).
-3. Put `DATABASE_URL` and `DATABASE_SSL=true` in your local `aber-api/.env` (Session pooler URL).
-4. Create the system admin: `ADMIN_PASSWORD='<password>' npm run seed:admin -- <email>`.
+```powershell
+psql -U postgres -h localhost -p 5432 -d aber_db -v ON_ERROR_STOP=1 -f ".\\db\\migrations\\001_init.sql"
+psql -U postgres -h localhost -p 5432 -d aber_db -v ON_ERROR_STOP=1 -f ".\\db\\migrations\\002_seed_demo.sql"
+```
+
+> أنشئ الدورين المحليين `anon` و`authenticated` قبل تطبيق migration الأولى إذا لم يكونا موجودين؛ فالملف يضبط صلاحياتهما. طبّق migration الأولى مرة واحدة فقط على قاعدة فارغة.
+
+6. أنشئ حساب مدير النظام باستخدام `npm run seed:admin -- <email>` بعد ضبط `ADMIN_PASSWORD`.
+7. ثبّت الحزم وشغّل الخادم:
+
+```powershell
+npm ci
+npm run dev
+```
+
+API: `http://localhost:4000/health`  
+فحص اتصال قاعدة البيانات: `http://localhost:4000/health/db`
+
+## أوامر التطوير
+
+```powershell
+npm run build
+npm run lint
+npm test
+```
+
+المشروع يستخدم PostgreSQL محلياً عبر `pg`، ولا يعتمد على Supabase أو أي خدمة قاعدة بيانات سحابية.

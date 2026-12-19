@@ -7,7 +7,10 @@ export interface BranchDailyReport {
   shipmentsCount: number;
   totalWeightKg: number;
   totalPrice: number;
-  totalCod: number;
+  totalCod: number; // COD declared on shipments created at the origin branch
+  collectedCod: number; // COD collected at this branch on the selected date
+  settledCod: number;
+  pendingCod: number;
   byStatus: Record<string, number>;
 }
 
@@ -56,6 +59,16 @@ export function createReportRepository(db: Queryable): ReportRepository {
           GROUP BY status`,
         [companyId, branchId, date],
       );
+      const collectionResult = await db.query<{ collected: number; settled: number }>(
+        `SELECT COALESCE(sum(amount), 0)::float AS collected,
+                COALESCE(sum(amount) FILTER (WHERE settled), 0)::float AS settled
+           FROM collections
+          WHERE branch_id = $1
+            AND collected_at >= ($2::date::timestamp AT TIME ZONE '${TIME_ZONE}')
+            AND collected_at <  ((($2::date + 1)::timestamp) AT TIME ZONE '${TIME_ZONE}')`,
+        [branchId, date],
+      );
+      const collection = collectionResult.rows[0] ?? { collected: 0, settled: 0 };
       const byStatus: Record<string, number> = {};
       let shipmentsCount = 0;
       let totalWeightKg = 0;
@@ -68,7 +81,7 @@ export function createReportRepository(db: Queryable): ReportRepository {
         totalPrice += r.price;
         totalCod += r.cod;
       }
-      return { shipmentsCount, totalWeightKg, totalPrice, totalCod, byStatus };
+      return { shipmentsCount, totalWeightKg, totalPrice, totalCod, collectedCod: collection.collected, settledCod: collection.settled, pendingCod: collection.collected - collection.settled, byStatus };
     },
   };
 }

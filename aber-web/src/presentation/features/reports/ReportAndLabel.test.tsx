@@ -44,6 +44,9 @@ const report = {
   totalWeightKg: 40,
   totalPrice: 90000,
   totalCod: 5000,
+  collectedCod: 3000,
+  settledCod: 2000,
+  pendingCod: 1000,
   byStatus: { received: 3 },
 };
 
@@ -58,8 +61,20 @@ describe('BranchDailyReportPage', () => {
     branchDaily.mockResolvedValue(report);
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('90,000')).toBeTruthy();
+    expect(screen.getByText('COD المطلوب تحصيله')).toBeTruthy();
+    expect(screen.getByText('COD المحصّل')).toBeTruthy();
+    expect(screen.getByText('COD المُسوّى')).toBeTruthy();
+    expect(screen.getByText('COD قيد التسوية')).toBeTruthy();
     expect(branchDaily).toHaveBeenCalledWith({ date: undefined, branchId: undefined });
     expect(screen.queryByText('اختر فرعًا لعرض تقريره')).toBeNull();
+  });
+
+  it('shows COD collections even when no new shipments were created that day', async () => {
+    useAuthStore.setState({ user: user('branch_staff') });
+    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, totalCod: 0, totalWeightKg: 0, totalPrice: 0, byStatus: {} });
+    render(<BranchDailyReportPage />);
+    expect(await screen.findByText('COD المحصّل')).toBeTruthy();
+    expect(screen.queryByText('لا توجد شحنات في هذا اليوم')).toBeNull();
   });
 
   it('asks a company admin to choose a branch, then loads it', async () => {
@@ -77,7 +92,7 @@ describe('BranchDailyReportPage', () => {
 
   it('shows an empty state for a day without shipments and an error with retry', async () => {
     useAuthStore.setState({ user: user('branch_staff') });
-    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, byStatus: {} });
+    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, collectedCod: 0, settledCod: 0, pendingCod: 0, byStatus: {} });
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('لا توجد شحنات في هذا اليوم')).toBeTruthy();
     cleanup();

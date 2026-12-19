@@ -42,7 +42,7 @@ describe('LoginPage', () => {
 
   it('shows Arabic validation errors and does not call the API', async () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     expect(await screen.findByText('أدخل البريد الإلكتروني')).toBeTruthy();
     expect(screen.getByText('أدخل كلمة المرور')).toBeTruthy();
     expect(loginMock).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ describe('LoginPage', () => {
       target: { value: 'test@example.test' },
     });
     fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'x' } });
-    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     expect(await screen.findByText('dashboard')).toBeTruthy();
     expect(localStorage.getItem('aber-token')).toBe('random-token');
     expect(useAuthStore.getState().user?.id).toBe('u1');
@@ -68,7 +68,7 @@ describe('LoginPage', () => {
       target: { value: 'test@example.test' },
     });
     fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'x' } });
-    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain('بيانات الدخول غير صحيحة'),
     );

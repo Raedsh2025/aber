@@ -9,7 +9,6 @@ import type { CreateShipmentBody, ListQuery } from './shipment.schema';
 export const MAX_OTP_ATTEMPTS = 5;
 const OTP_MIN = 100_000;
 const OTP_MAX_EXCLUSIVE = 1_000_000;
-const DRIVER_ALLOWED: ShipmentStatus[] = ['loaded', 'in_transit', 'arrived', 'issue'];
 
 const hashOtp = (otp: string): string => createHash('sha256').update(otp).digest('hex');
 
@@ -86,13 +85,20 @@ export function createShipmentService(
 
     list(user, filters) {
       const scope = user.role === 'system_admin' ? null : user.companyId;
-      return repo.list(filters, scope);
+      if (user.role === 'branch_staff' && !user.branchId) {
+        throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
+      }
+      const branchScope = user.role === 'branch_staff' ? user.branchId : null;
+      return repo.list(filters, scope, branchScope);
     },
 
     async getByTracking(user, trackingNumber) {
       const shipment = await repo.findByTracking(trackingNumber);
       if (!shipment) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
       assertSameCompany(user, shipment.companyId);
+      if (user.role === 'branch_staff' && user.branchId !== shipment.originBranchId && user.branchId !== shipment.destBranchId) {
+        throw new AppError(403, 'FORBIDDEN', 'الشحنة ليست ضمن نطاق فرعك');
+      }
       return shipment;
     },
 
@@ -100,13 +106,21 @@ export function createShipmentService(
       if (next === 'delivered') {
         throw new AppError(400, 'USE_DELIVER', 'التسليم يتم عبر رمز التحقق');
       }
-      if (user.role === 'line_driver' && !DRIVER_ALLOWED.includes(next)) {
-        throw new AppError(403, 'FORBIDDEN', 'هذه الحالة ليست من صلاحياتك');
+      if (user.role === 'line_driver') {
+        throw new AppError(403, 'FORBIDDEN', 'تحديث حالات الشحنات يتم عبر مسح بيان الرحلة');
       }
-
       return transaction(async (tx) => {
         const current = await mustFind(tx, id, true); // Row lock prevents concurrent changes.
         assertSameCompany(user, current.companyId);
+        if (next === 'loaded' || next === 'in_transit' || next === 'arrived') {
+          throw new AppError(409, 'SCAN_REQUIRED', 'هذه الحالة لا تُحدّث إلا عبر مسح بيان الرحلة');
+        }
+        if (user.role === 'branch_staff' && (!user.branchId || (user.branchId !== current.originBranchId && user.branchId !== current.destBranchId))) {
+          throw new AppError(403, 'FORBIDDEN', 'الشحنة ليست ضمن نطاق فرعك');
+        }
+        if (user.role === 'branch_staff' && next === 'returned' && user.branchId !== current.destBranchId && current.status !== 'received') {
+          throw new AppError(403, 'FORBIDDEN', 'إرجاع الشحنة يتطلب فرع الوجهة');
+        }
         if (!canTransition(current.status, next)) {
           throw new AppError(409, 'INVALID_TRANSITION', 'انتقال الحالة غير مسموح');
         }
@@ -119,6 +133,9 @@ export function createShipmentService(
     async deliver(user, id, otp) {
       const shipment = await mustFind(repo, id);
       assertSameCompany(user, shipment.companyId);
+      if (user.role !== 'company_admin' && (user.role !== 'branch_staff' || user.branchId !== shipment.destBranchId)) {
+        throw new AppError(403, 'FORBIDDEN', 'التسليم متاح لفرع الوجهة فقط');
+      }
       if (shipment.status !== 'arrived') {
         throw new AppError(409, 'NOT_ARRIVED', 'لا يمكن التسليم قبل وصول الشحنة');
       }
@@ -130,7 +147,10 @@ export function createShipmentService(
         throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الفرع');
       }
       if (state.hash !== hashOtp(otp)) {
-        await repo.bumpOtpAttempts(id);
+        const attempts = await repo.bumpOtpAttempts(id, MAX_OTP_ATTEMPTS);
+        if (attempts === undefined) {
+          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الفرع');
+        }
         throw new AppError(400, 'WRONG_OTP', 'رمز التحقق غير صحيح');
       }
 
@@ -144,7 +164,7 @@ export function createShipmentService(
         if (current.codAmount > 0) {
           await tx.insertCollection({
             shipmentId: id,
-            branchId: user.branchId ?? current.destBranchId,
+            branchId: current.destBranchId,
             amount: current.codAmount,
             collectedBy: user.id,
           });

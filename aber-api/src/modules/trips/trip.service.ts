@@ -46,6 +46,9 @@ function assertTripAccess(user: AuthUser, trip: TripDto): void {
   if (user.role === 'line_driver' && trip.driverId !== user.id) {
     throw new AppError(403, 'FORBIDDEN', 'هذه الرحلة ليست مسندة إليك');
   }
+  if (user.role === 'branch_staff' && user.branchId !== trip.fromBranchId && user.branchId !== trip.toBranchId) {
+    throw new AppError(403, 'FORBIDDEN', 'هذه الرحلة ليست ضمن نطاق فرعك');
+  }
 }
 
 async function mustFindTrip(repo: TripRepository, id: string, lock = false): Promise<TripDto> {
@@ -100,10 +103,21 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
 
     list(user, filters) {
       const companyId = requireCompany(user);
-      return repos.trips.list(filters, companyId, user.role === 'line_driver' ? user.id : null);
+      if (user.role === 'branch_staff' && !user.branchId) {
+        throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
+      }
+      return repos.trips.list(
+        filters,
+        companyId,
+        user.role === 'line_driver' ? user.id : null,
+        user.role === 'branch_staff' ? user.branchId : null,
+      );
     },
 
     suggest(user, q) {
+      if (user.role === 'branch_staff' && q.originBranchId !== user.branchId) {
+        throw new AppError(403, 'FORBIDDEN', 'يمكنك اقتراح رحلات الانطلاق من فرعك فقط');
+      }
       return repos.trips.suggest(
         requireCompany(user),
         q.originBranchId,
@@ -124,6 +138,9 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         // Lock the trip first so two assignments cannot both pass the capacity check.
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
+        if (user.role === 'branch_staff' && user.branchId !== trip.fromBranchId) {
+          throw new AppError(403, 'FORBIDDEN', 'إسناد الشحنات متاح لفرع الانطلاق فقط');
+        }
         if (trip.status !== 'scheduled' && trip.status !== 'loading') {
           throw new AppError(409, 'TRIP_NOT_OPEN', 'الرحلة مغلقة أمام الإسناد');
         }
@@ -156,6 +173,9 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
     },
 
     async scan(user, tripId, body) {
+      if (user.role !== 'line_driver' && user.role !== 'company_admin') {
+        throw new AppError(403, 'FORBIDDEN', 'مسح بيان الرحلة متاح للسائق أو مدير الشركة');
+      }
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
@@ -202,6 +222,9 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
     },
 
     async changeStatus(user, tripId, next) {
+      if (user.role !== 'line_driver' && user.role !== 'company_admin') {
+        throw new AppError(403, 'FORBIDDEN', 'تغيير حالة الرحلة متاح للسائق أو مدير الشركة');
+      }
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
@@ -224,9 +247,14 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
           }
         }
         if (next === 'closed') {
-          const { missing } = matchManifest(rows);
-          if (missing.length > 0) {
-            throw new AppError(409, 'MANIFEST_MISMATCH', 'يوجد نقص في بيان الوصول', { missing });
+          const { notLoaded, missing } = matchManifest(rows);
+          if (notLoaded.length > 0 || missing.length > 0) {
+            throw new AppError(
+              409,
+              'MANIFEST_MISMATCH',
+              'لا يمكن إغلاق الرحلة قبل مطابقة جميع الشحنات المسندة',
+              { notLoaded, missing },
+            );
           }
         }
 

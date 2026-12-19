@@ -31,8 +31,35 @@ import { createVehicleRepository } from './modules/vehicles/vehicle.repository';
 import { createVehicleRouter } from './modules/vehicles/vehicle.routes';
 import { createVehicleService } from './modules/vehicles/vehicle.service';
 import { createShipmentService } from './modules/shipments/shipment.service';
+import { createSystemUserRepository } from './modules/systemUsers/systemUser.repository';
+import { createSystemUserService } from './modules/systemUsers/systemUser.service';
+import { createSystemUserRouter } from './modules/systemUsers/systemUser.routes';
 
 // Composition root: the only place where real implementations are wired together.
+const authenticate = createAuthenticate(
+  env.JWT_SECRET,
+  async (companyId) => {
+    const { rows } = await pool.query<{ suspended: boolean }>(
+      "SELECT status = 'suspended' AS suspended FROM companies WHERE id = $1",
+      [companyId],
+    );
+    return rows[0]?.suspended ?? true;
+  },
+  async (userId) => {
+    const { rows } = await pool.query<{
+      id: string;
+      role: import('./middlewares/authenticate').Role;
+      companyId: string | null;
+      branchId: string | null;
+    }>(
+      `SELECT id, role, company_id AS "companyId", branch_id AS "branchId"
+         FROM users WHERE id = $1 AND is_active = true`,
+      [userId],
+    );
+    return rows[0] ?? null;
+  },
+);
+
 const authService = createAuthService(createAuthRepository(pool), {
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
@@ -43,7 +70,7 @@ const shipmentService = createShipmentService(createShipmentRepository(pool), (w
 );
 const { shipmentRouter, publicRouter } = createShipmentRouters(
   shipmentService,
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const tripService = createTripService(
@@ -53,38 +80,44 @@ const tripService = createTripService(
       work({ trips: createTripRepository(client), shipments: createShipmentRepository(client) }),
     ),
 );
-const tripRouter = createTripRouter(tripService, createAuthenticate(env.JWT_SECRET));
+const tripRouter = createTripRouter(tripService, authenticate);
 
 const branchRouter = createBranchRouter(
   createBranchService(createBranchRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const vehicleRouter = createVehicleRouter(
   createVehicleService(createVehicleRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 const staffRouter = createStaffRouter(
   createStaffService(createStaffRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const companyRouter = createCompanyRouter(
-  createCompanyService(createCompanyRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  createCompanyService(
+    createCompanyRepository(pool, (work) => withTransaction((client) => work(client))),
+  ),
+  authenticate,
 );
 
 const reportRouter = createReportRouter(
   createReportService(createReportRepository(pool)),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const statsRouter = createStatsRouter(
   createStatsRepository(pool),
-  createAuthenticate(env.JWT_SECRET),
+  authenticate,
 );
 
 const estimateRouter = createEstimateRouter(createEstimateService(createEstimateRepository(pool)));
+const systemUserRouter = createSystemUserRouter(
+  createSystemUserService(createSystemUserRepository(pool, (work) => withTransaction((client) => work(client)))),
+  authenticate,
+);
 
 createApp(
   {
@@ -106,6 +139,7 @@ createApp(
     reportRouter,
     statsRouter,
     estimateRouter,
+    systemUserRouter,
   },
 ).listen(env.PORT, () => {
   console.log(`aber-api listening on port ${env.PORT}`);

@@ -325,6 +325,25 @@ describe('full trip flow with manifest matching', () => {
     expect((await ctx.service.changeStatus(admin, trip.id, 'closed')).status).toBe('closed');
   });
 
+  it('blocks closing when an assigned shipment was never loaded', async () => {
+    const trip = await openTrip();
+    const loaded = ctx.addShipment({ weightKg: 10 });
+    const notLoaded = ctx.addShipment({ weightKg: 10 });
+    await ctx.service.assign(admin, trip.id, loaded.id);
+    await ctx.service.assign(admin, trip.id, notLoaded.id);
+    const driver = makeUser('line_driver', { id: driverId });
+
+    await ctx.service.scan(driver, trip.id, { trackingNumber: loaded.trackingNumber, type: 'load' });
+    await ctx.service.changeStatus(driver, trip.id, 'in_transit');
+    await ctx.service.changeStatus(driver, trip.id, 'arrived');
+    await ctx.service.scan(driver, trip.id, { trackingNumber: loaded.trackingNumber, type: 'arrive' });
+
+    await expect(ctx.service.changeStatus(admin, trip.id, 'closed')).rejects.toMatchObject({
+      code: 'MANIFEST_MISMATCH',
+      details: { notLoaded: [notLoaded.trackingNumber], missing: [] },
+    });
+  });
+
   it('refuses a scan of a shipment outside the trip and departing empty', async () => {
     const trip = await openTrip();
     const outsider = ctx.addShipment();
@@ -336,6 +355,13 @@ describe('full trip flow with manifest matching', () => {
     await expect(ctx.service.changeStatus(driver, trip.id, 'in_transit')).rejects.toMatchObject({
       code: 'EMPTY_TRIP',
     });
+  });
+
+  it('limits branch staff to trips connected to their branch', async () => {
+    const trip = await openTrip();
+    const remoteStaff = makeUser('branch_staff', { branchId: branchOther });
+    await expect(ctx.service.manifest(remoteStaff, trip.id)).rejects.toMatchObject({ status: 403 });
+    expect(() => ctx.service.suggest(remoteStaff, { originBranchId: branchDam, destBranchId: branchAlp, weightKg: 5 })).toThrow('يمكنك اقتراح رحلات الانطلاق من فرعك فقط');
   });
 
   it('only lets the assigned driver work on the trip, and drivers cannot close it', async () => {

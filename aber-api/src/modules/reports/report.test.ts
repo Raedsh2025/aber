@@ -25,6 +25,9 @@ const repo: ReportRepository = {
       totalWeightKg: 10,
       totalPrice: 50,
       totalCod: 20,
+      collectedCod: 15,
+      settledCod: 10,
+      pendingCod: 5,
       byStatus: { received: 2 },
     });
   },
@@ -57,6 +60,7 @@ describe('/api/reports/branch-daily', () => {
   it('gives branch staff their own branch for today by default', async () => {
     const res = await get(auth('branch_staff', myBranch));
     expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ totalCod: 20, collectedCod: 15, settledCod: 10, pendingCod: 5 });
     expect(calls.at(-1)).toEqual({ branchId: myBranch, date: '2026-11-25' });
   });
 

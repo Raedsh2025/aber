@@ -28,14 +28,14 @@ export function createShipmentRouters(
 
   shipmentRouter.use(authenticate);
   const staff = authorize('branch_staff', 'company_admin');
-  const anyOperator = authorize('branch_staff', 'company_admin', 'line_driver', 'system_admin');
+  const anyOperator = authorize('branch_staff', 'company_admin', 'system_admin');
 
   shipmentRouter.post('/', staff, validateBody(createShipmentBody), h(c.create));
   shipmentRouter.get('/', anyOperator, h(c.list));
   shipmentRouter.get('/by-tracking/:trackingNumber', anyOperator, h(c.getByTracking));
   shipmentRouter.patch(
     '/:id/status',
-    authorize('branch_staff', 'company_admin', 'line_driver'),
+    authorize('branch_staff', 'company_admin'),
     validateBody(statusBody),
     h(c.changeStatus),
   );

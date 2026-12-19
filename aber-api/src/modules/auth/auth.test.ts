@@ -85,6 +85,14 @@ describe('POST /api/auth/login', () => {
     expect(res.body.code).toBe('BAD_CREDENTIALS');
   });
 
+  it('rejects an account belonging to a suspended company', async () => {
+    users = users.map((u) => u.id === 'u1' ? { ...u, companyStatus: 'suspended' } : u);
+    const res = await login({ email: 'admin@example.test', password });
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('BAD_CREDENTIALS');
+    users = users.map((u) => u.id === 'u1' ? { ...u, companyStatus: undefined } : u);
+  });
+
   it('rejects an invalid body with a 400', async () => {
     const res = await login({ email: 'not-an-email' });
     expect(res.status).toBe(400);

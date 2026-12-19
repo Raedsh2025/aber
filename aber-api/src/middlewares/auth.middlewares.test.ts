@@ -26,6 +26,19 @@ const tokenFor = (role: string, key = secret): string =>
   jwt.sign({ role, companyId: 'c1', branchId: null }, key, { subject: 'u1', expiresIn: '1h' });
 
 describe('authenticate', () => {
+  it('rejects existing tokens when their company is suspended', async () => {
+    const app = express();
+    app.get('/protected', createAuthenticate(secret, async () => true), (_req, res) => {
+      res.json({ data: 'ok' });
+    });
+    app.use(errorHandler);
+    const res = await request(app)
+      .get('/protected')
+      .set('Authorization', `Bearer ${tokenFor('company_admin')}`);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('COMPANY_SUSPENDED');
+  });
+
   it('rejects a request without a token', async () => {
     const res = await request(buildApp()).get('/any');
     expect(res.status).toBe(401);

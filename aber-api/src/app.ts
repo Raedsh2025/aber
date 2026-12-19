@@ -26,6 +26,7 @@ export interface AppRouters {
   reportRouter: Router;
   statsRouter: Router;
   estimateRouter: Router;
+  systemUserRouter?: Router;
 }
 
 // Config and routers are passed in (not imported) so the app and its tests do not need
@@ -62,6 +63,7 @@ export function createApp(config: AppConfig, routers: AppRouters): Express {
   app.use('/api/staff', routers.staffRouter);
   app.use('/api/admin/companies', routers.companyRouter);
   app.use('/api/admin/stats', routers.statsRouter);
+  if (routers.systemUserRouter) app.use('/api/admin/users', routers.systemUserRouter);
   app.use('/api/reports', routers.reportRouter);
 
   app.use((_req, _res, next) => {

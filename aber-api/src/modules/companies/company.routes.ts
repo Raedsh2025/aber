@@ -5,7 +5,9 @@ import { AppError } from '../../shared/AppError';
 import { asyncHandler } from '../../shared/asyncHandler';
 import {
   companyIdParams,
+  createCompanyBody,
   updateCompanyStatusBody,
+  type CreateCompanyBody,
   type UpdateCompanyStatusBody,
 } from './company.schema';
 import type { CompanyService } from './company.service';
@@ -18,6 +20,13 @@ export function createCompanyRouter(service: CompanyService, authenticate: Reque
     '/',
     asyncHandler(async (_req: Request, res: Response): Promise<void> => {
       res.json({ data: await service.list() });
+    }),
+  );
+  router.post(
+    '/',
+    validateBody(createCompanyBody),
+    asyncHandler(async (req: Request, res: Response): Promise<void> => {
+      res.status(201).json({ data: await service.create(req.body as CreateCompanyBody) });
     }),
   );
   router.patch(
