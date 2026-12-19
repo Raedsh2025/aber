@@ -74,6 +74,11 @@ export function AppLayout(): JSX.Element {
               الشركات
             </NavLink>
           )}
+          {user?.role === 'system_admin' && (
+            <NavLink to="/system/users" className={navClass}>
+              المستخدمون
+            </NavLink>
+          )}
           {user?.role === 'line_driver' && (
             <NavLink to="/driver/trips" className={navClass}>
               رحلاتي
