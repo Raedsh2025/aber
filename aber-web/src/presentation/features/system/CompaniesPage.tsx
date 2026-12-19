@@ -21,7 +21,7 @@ const actionsFor = (status: CompanyStatus): Action[] => status === 'approved'
 
 function CompanyRow({ company, onDone }: { company: Company; onDone: () => void }): JSX.Element {
   const change = useSubmit(changeCompanyStatus, 'تم تحديث حالة الشركة', onDone);
-  const action = actionsFor(company.status)[0];
+  const action: Action = company.status === 'approved'\n    ? { status: 'suspended', label: 'إيقاف', variant: 'secondary' }\n    : { status: 'approved', label: company.status === 'pending' ? 'اعتماد' : 'إعادة تفعيل', variant: 'primary' };
   const confirmChange = () => {
     const message = action.status === 'suspended'
       ? `هل أنت متأكد من إيقاف شركة "${company.name}"؟ لن يتمكن مستخدموها من تسجيل الدخول.`
