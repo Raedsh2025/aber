@@ -19,10 +19,13 @@ declare module 'express-serve-static-core' {
 
 const BEARER_PREFIX = 'Bearer ';
 
-// The secret is injected (not read from env here) so the middleware can be tested on its own.
+export type LoadCurrentUser = (userId: string) => Promise<AuthUser | null>;
+
+// The secret and live-user lookup are injected so the middleware remains independently testable.
 export function createAuthenticate(
   jwtSecret: string,
   isCompanySuspended?: (companyId: string) => Promise<boolean>,
+  loadCurrentUser?: LoadCurrentUser,
 ): RequestHandler {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     const header = req.headers.authorization;
@@ -35,16 +38,28 @@ export function createAuthenticate(
     } catch {
       throw new AppError(401, 'INVALID_TOKEN', 'الجلسة غير صالحة أو منتهية');
     }
-    const companyId = (payload.companyId as string | null) ?? null;
-    if (companyId && isCompanySuspended && await isCompanySuspended(companyId)) {
-      throw new AppError(403, 'COMPANY_SUSPENDED', 'تم إيقاف الشركة، يرجى التواصل مع إدارة المنصة');
+
+    const userId = String(payload.sub ?? '');
+    if (!userId) throw new AppError(401, 'INVALID_TOKEN', 'الجلسة غير صالحة أو منتهية');
+
+    // Read current role, company and branch from the database. This immediately
+    // applies account deactivation and role changes to already-issued JWTs.
+    const currentUser = loadCurrentUser ? await loadCurrentUser(userId) : null;
+    if (loadCurrentUser && !currentUser) {
+      throw new AppError(401, 'ACCOUNT_INACTIVE', 'الحساب غير نشط أو لم يعد موجوداً');
     }
-    req.user = {
-      id: String(payload.sub),
+
+    const user: AuthUser = currentUser ?? {
+      id: userId,
       role: payload.role as Role,
-      companyId,
+      companyId: (payload.companyId as string | null) ?? null,
       branchId: (payload.branchId as string | null) ?? null,
     };
+
+    if (user.companyId && isCompanySuspended && await isCompanySuspended(user.companyId)) {
+      throw new AppError(403, 'COMPANY_SUSPENDED', 'تم إيقاف الشركة، يرجى التواصل مع إدارة المنصة');
+    }
+    req.user = user;
     next();
   };
 }

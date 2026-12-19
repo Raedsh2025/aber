@@ -33,13 +33,29 @@ import { createVehicleService } from './modules/vehicles/vehicle.service';
 import { createShipmentService } from './modules/shipments/shipment.service';
 
 // Composition root: the only place where real implementations are wired together.
-const authenticate = createAuthenticate(env.JWT_SECRET, async (companyId) => {
-  const { rows } = await pool.query<{ suspended: boolean }>(
-    "SELECT status = 'suspended' AS suspended FROM companies WHERE id = $1",
-    [companyId],
-  );
-  return rows[0]?.suspended ?? true;
-});
+const authenticate = createAuthenticate(
+  env.JWT_SECRET,
+  async (companyId) => {
+    const { rows } = await pool.query<{ suspended: boolean }>(
+      "SELECT status = 'suspended' AS suspended FROM companies WHERE id = $1",
+      [companyId],
+    );
+    return rows[0]?.suspended ?? true;
+  },
+  async (userId) => {
+    const { rows } = await pool.query<{
+      id: string;
+      role: import('./middlewares/authenticate').Role;
+      companyId: string | null;
+      branchId: string | null;
+    }>(
+      `SELECT id, role, company_id AS "companyId", branch_id AS "branchId"
+         FROM users WHERE id = $1 AND is_active = true`,
+      [userId],
+    );
+    return rows[0] ?? null;
+  },
+);
 
 const authService = createAuthService(createAuthRepository(pool), {
   jwtSecret: env.JWT_SECRET,
