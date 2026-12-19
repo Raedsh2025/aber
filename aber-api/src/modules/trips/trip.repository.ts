@@ -90,11 +90,11 @@ export function createTripRepository(db: Queryable): TripRepository {
       }
       if (driverId) {
         values.push(driverId);
-        where.push(`t.driver_id = ${values.length}`);
+        where.push(`t.driver_id = $${values.length}`);
       }
       if (branchId) {
         values.push(branchId);
-        where.push(`(t.from_branch_id = ${values.length} OR t.to_branch_id = ${values.length})`);
+        where.push(`(t.from_branch_id = $${values.length} OR t.to_branch_id = $${values.length})`);
       }
       const { rows } = await db.query<TripDto>(
         `${SELECT} WHERE ${where.join(' AND ')} ORDER BY t.departure_at DESC LIMIT ${LIST_LIMIT}`,
