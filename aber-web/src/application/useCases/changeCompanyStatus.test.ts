@@ -19,7 +19,7 @@ describe('changeCompanyStatus', () => {
   });
 
   it('refuses a status the company already has', () => {
-    const repo = { list: vi.fn(), changeStatus: vi.fn() };
+    const repo = { list: vi.fn(), create: vi.fn(), changeStatus: vi.fn() };
     expect(() => makeChangeCompanyStatus(repo as CompanyRepository)(company, 'pending')).toThrow();
     expect(repo.changeStatus).not.toHaveBeenCalled();
   });
