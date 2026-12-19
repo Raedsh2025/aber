@@ -15,26 +15,60 @@ import { useSubmit } from '@/presentation/hooks/useSubmit';
 
 const loadCompanies = () => companyRepository.list();
 interface Action { status: CompanyStatus; label: string; variant: 'primary' | 'secondary'; }
-const actionsFor = (status: CompanyStatus): Action[] => status === 'approved'
-  ? [{ status: 'suspended', label: 'إيقاف', variant: 'secondary' }]
-  : [{ status: 'approved', label: status === 'pending' ? 'اعتماد' : 'إعادة تفعيل', variant: 'primary' }];
 
 function CompanyRow({ company, onDone }: { company: Company; onDone: () => void }): JSX.Element {
   const change = useSubmit(changeCompanyStatus, 'تم تحديث حالة الشركة', onDone);
-  const action: Action = company.status === 'approved'\n    ? { status: 'suspended', label: 'إيقاف', variant: 'secondary' }\n    : { status: 'approved', label: company.status === 'pending' ? 'اعتماد' : 'إعادة تفعيل', variant: 'primary' };
+
+  const action: Action =
+    company.status === 'approved'
+      ? { status: 'suspended', label: 'إيقاف', variant: 'secondary' }
+      : {
+          status: 'approved',
+          label: company.status === 'pending' ? 'اعتماد' : 'إعادة تفعيل',
+          variant: 'primary',
+        };
+
   const confirmChange = () => {
-    const message = action.status === 'suspended'
-      ? `هل أنت متأكد من إيقاف شركة "${company.name}"؟ لن يتمكن مستخدموها من تسجيل الدخول.`
-      : `هل تريد اعتماد/إعادة تفعيل شركة "${company.name}"؟`;
-    if (window.confirm(message)) void change.run(company, action.status).catch(() => undefined);
+    const message =
+      action.status === 'suspended'
+        ? `هل أنت متأكد من إيقاف شركة "${company.name}"؟ لن يتمكن مستخدموها من تسجيل الدخول.`
+        : `هل تريد اعتماد/إعادة تفعيل شركة "${company.name}"؟`;
+
+    if (window.confirm(message)) {
+      void change.run(company, action.status).catch(() => undefined);
+    }
   };
-  return <Card interactive className="flex flex-wrap items-center justify-between gap-3">
-    <div><p className="font-bold text-navy-900">{company.name}</p>
-      {company.phone && <p dir="ltr" className="text-start text-small text-muted">{company.phone}</p>}</div>
-    <div className="flex items-center gap-3"><CompanyStatusBadge status={company.status} />
-      <Button size="sm" variant={action.variant} loading={change.loading} onClick={confirmChange}>{action.label}</Button></div>
-    {change.error && <p role="alert" className="w-full rounded-md bg-danger/10 px-3 py-2 text-danger">{change.error}</p>}
-  </Card>;
+
+  return (
+    <Card interactive className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p className="font-bold text-navy-900">{company.name}</p>
+        {company.phone && (
+          <p dir="ltr" className="text-start text-small text-muted">
+            {company.phone}
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3">
+        <CompanyStatusBadge status={company.status} />
+        <Button
+          size="sm"
+          variant={action.variant}
+          loading={change.loading}
+          onClick={confirmChange}
+        >
+          {action.label}
+        </Button>
+      </div>
+
+      {change.error && (
+        <p role="alert" className="w-full rounded-md bg-danger/10 px-3 py-2 text-danger">
+          {change.error}
+        </p>
+      )}
+    </Card>
+  );
 }
 
 export function CompaniesPage(): JSX.Element {
