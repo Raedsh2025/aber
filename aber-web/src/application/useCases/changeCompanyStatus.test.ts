@@ -13,7 +13,7 @@ const company: Company = {
 
 describe('changeCompanyStatus', () => {
   it('sends the new status for the company', async () => {
-    const repo = { list: vi.fn(), changeStatus: vi.fn().mockResolvedValue(company) };
+    const repo = { list: vi.fn(), create: vi.fn(), changeStatus: vi.fn().mockResolvedValue(company) };
     await makeChangeCompanyStatus(repo as CompanyRepository)(company, 'approved');
     expect(repo.changeStatus).toHaveBeenCalledWith('c1', 'approved');
   });
