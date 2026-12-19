@@ -247,9 +247,14 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
           }
         }
         if (next === 'closed') {
-          const { missing } = matchManifest(rows);
-          if (missing.length > 0) {
-            throw new AppError(409, 'MANIFEST_MISMATCH', 'يوجد نقص في بيان الوصول', { missing });
+          const { notLoaded, missing } = matchManifest(rows);
+          if (notLoaded.length > 0 || missing.length > 0) {
+            throw new AppError(
+              409,
+              'MANIFEST_MISMATCH',
+              'لا يمكن إغلاق الرحلة قبل مطابقة جميع الشحنات المسندة',
+              { notLoaded, missing },
+            );
           }
         }
 

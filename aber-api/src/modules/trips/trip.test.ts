@@ -325,6 +325,25 @@ describe('full trip flow with manifest matching', () => {
     expect((await ctx.service.changeStatus(admin, trip.id, 'closed')).status).toBe('closed');
   });
 
+  it('blocks closing when an assigned shipment was never loaded', async () => {
+    const trip = await openTrip();
+    const loaded = ctx.addShipment({ weightKg: 10 });
+    const notLoaded = ctx.addShipment({ weightKg: 10 });
+    await ctx.service.assign(admin, trip.id, loaded.id);
+    await ctx.service.assign(admin, trip.id, notLoaded.id);
+    const driver = makeUser('line_driver', { id: driverId });
+
+    await ctx.service.scan(driver, trip.id, { trackingNumber: loaded.trackingNumber, type: 'load' });
+    await ctx.service.changeStatus(driver, trip.id, 'in_transit');
+    await ctx.service.changeStatus(driver, trip.id, 'arrived');
+    await ctx.service.scan(driver, trip.id, { trackingNumber: loaded.trackingNumber, type: 'arrive' });
+
+    await expect(ctx.service.changeStatus(admin, trip.id, 'closed')).rejects.toMatchObject({
+      code: 'MANIFEST_MISMATCH',
+      details: { notLoaded: [notLoaded.trackingNumber], missing: [] },
+    });
+  });
+
   it('refuses a scan of a shipment outside the trip and departing empty', async () => {
     const trip = await openTrip();
     const outsider = ctx.addShipment();
