@@ -13,6 +13,15 @@ export function useTrackShipment() {
     return data;
   }, []);
 
-  const { run, loading, error } = useAsyncAction(fetchTracking);
-  return { track: run, result, loading, error };
+  const { run, loading, error, clearError } = useAsyncAction(fetchTracking);
+  return {
+    track: run,
+    result,
+    loading,
+    error,
+    reset: () => {
+      setResult(null);
+      clearError();
+    },
+  };
 }

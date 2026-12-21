@@ -24,7 +24,12 @@ const number = new Intl.NumberFormat('en-US');
 export function EstimatePage(): JSX.Element {
   const { items: governorates, loading, error, refresh } = usePricedGovernorates();
   const [result, setResult] = useState<PriceEstimate | null>(null);
-  const { run, loading: estimating, error: estimateError } = useAsyncAction(estimatePrice);
+  const {
+    run,
+    loading: estimating,
+    error: estimateError,
+    clearError,
+  } = useAsyncAction(estimatePrice);
   const {
     register,
     handleSubmit,
@@ -66,37 +71,43 @@ export function EstimatePage(): JSX.Element {
           <form
             onSubmit={(e) => void handleSubmit(onSubmit)(e)}
             noValidate
-            className="flex flex-col gap-4"
+            onChange={() => {
+              setResult(null);
+              clearError();
+            }}
+            className="grid gap-4 sm:grid-cols-2"
           >
-            <Select label="من محافظة" error={errors.from?.message} {...register('from')}>
-              <option value="">اختر المحافظة</option>
-              {options}
-            </Select>
-            <Select label="إلى محافظة" error={errors.to?.message} {...register('to')}>
-              <option value="">اختر المحافظة</option>
-              {options}
-            </Select>
-            <Input
-              label="الوزن (كغ)"
-              type="number"
-              step="0.01"
-              dir="ltr"
-              className="text-start"
-              error={errors.weightKg?.message}
-              {...register('weightKg')}
-            />
-            <Select
-              label="نوع البضاعة"
-              error={errors.goodsType?.message}
-              {...register('goodsType')}
-            >
-              {GOODS.map((g) => (
-                <option key={g} value={g}>
-                  {GOODS_TYPE_LABEL[g]}
-                </option>
-              ))}
-            </Select>
-            <Button type="submit" loading={estimating}>
+            <fieldset disabled={estimating} className="contents">
+              <Select label="من محافظة" error={errors.from?.message} {...register('from')}>
+                <option value="">اختر المحافظة</option>
+                {options}
+              </Select>
+              <Select label="إلى محافظة" error={errors.to?.message} {...register('to')}>
+                <option value="">اختر المحافظة</option>
+                {options}
+              </Select>
+              <Input
+                label="الوزن (كغ)"
+                type="number"
+                step="0.01"
+                dir="ltr"
+                className="text-start"
+                error={errors.weightKg?.message}
+                {...register('weightKg')}
+              />
+              <Select
+                label="نوع البضاعة"
+                error={errors.goodsType?.message}
+                {...register('goodsType')}
+              >
+                {GOODS.map((g) => (
+                  <option key={g} value={g}>
+                    {GOODS_TYPE_LABEL[g]}
+                  </option>
+                ))}
+              </Select>
+            </fieldset>
+            <Button className="sm:col-span-2" type="submit" loading={estimating}>
               احسب السعر
             </Button>
           </form>

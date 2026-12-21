@@ -13,6 +13,7 @@ import {
   X,
   Search,
   Route,
+  ExternalLink,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
@@ -114,6 +115,13 @@ function Navigation({ role }: { role: Role }): JSX.Element {
           <LogOut size={18} /> خروج
         </button>
       </nav>
+      <Link
+        to="/"
+        className="mx-4 mt-auto mb-5 hidden items-center gap-3 rounded-md border border-white/20 px-4 py-3 font-semibold text-white hover:bg-white/10 lg:flex"
+      >
+        <ExternalLink size={18} className="text-[#efc56b]" />
+        واجهة العميل
+      </Link>
     </div>
   );
 }
@@ -129,6 +137,9 @@ export function AppLayout(): JSX.Element {
   if (!user) return <></>;
   const search =
     ['branch_staff', 'company_admin'].includes(user.role) && pathname !== '/branch/shipments';
+  const section = links[user.role].find(
+    (link) => pathname === link.to || pathname.startsWith(link.to + '/'),
+  );
   return (
     <div className="min-h-screen bg-tint lg:flex print:block print:bg-white">
       <Navigation key={pathname} role={user.role} />
@@ -137,6 +148,12 @@ export function AppLayout(): JSX.Element {
           className={clsx('no-print border-b border-line bg-white', !search && 'max-sm:hidden')}
         >
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-7">
+            {!search && (
+              <p className="hidden items-center gap-2 text-sm text-muted sm:flex">
+                مساحة العمل <span aria-hidden="true">/</span>{' '}
+                <strong className="text-navy-900">{section?.label ?? 'الرئيسية'}</strong>
+              </p>
+            )}
             {search && (
               <form
                 key={pathname}
@@ -181,7 +198,7 @@ export function AppLayout(): JSX.Element {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-7xl p-4 sm:p-7 print:p-0">
+        <main className="workspace-main mx-auto max-w-7xl p-4 sm:p-7 print:p-0">
           <Outlet />
         </main>
       </div>

@@ -66,6 +66,8 @@ describe('EstimatePage', () => {
     fireEvent.change(screen.getByLabelText('نوع البضاعة'), { target: { value: 'fragile' } });
     fireEvent.click(screen.getByText('احسب السعر'));
     expect(await screen.findByText('31,250')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('الوزن (كغ)'), { target: { value: '12' } });
+    expect(screen.queryByText('31,250')).toBeNull();
     expect(estimate).toHaveBeenCalledWith({
       from: 'ALP',
       to: 'DAM',

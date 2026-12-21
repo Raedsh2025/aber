@@ -37,6 +37,18 @@ describe('TrackPage', () => {
     expect(screen.queryByText('private')).toBeNull();
     expect(trackPublic).toHaveBeenCalledWith('AB260000001');
     expect(screen.getByText('سجل الشحنة')).toBeTruthy();
+    expect(screen.getByText(/غادرت الشحنة/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('رقم البوليصة'), { target: { value: 'AB2' } });
+    expect(screen.queryByText('سجل الشحنة')).toBeNull();
+  });
+
+  it('provides pricing and guidance without a customer account', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'احسب سعر الشحن' }).getAttribute('href')).toBe(
+      '/estimate',
+    );
+    expect(screen.getByRole('link', { name: 'دليل العميل' }).getAttribute('href')).toBe('/#guide');
+    expect(screen.getByText(/هل أحتاج إلى حساب/)).toBeTruthy();
   });
 
   it('shows the error for an unknown number', async () => {

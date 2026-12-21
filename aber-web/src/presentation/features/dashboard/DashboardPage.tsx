@@ -12,7 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type JSX } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
 import { ROLE_LABEL, type User } from '@/domain/entities/User';
 import { computeShipmentStats } from '@/domain/services/shipmentStats';
@@ -304,22 +304,19 @@ function SystemAdminOverview(): JSX.Element {
 export function DashboardPage(): JSX.Element {
   const user = useAuthStore((s) => s.user);
   if (!user) return <></>;
+  if (user.role === 'customer') return <Navigate to="/" replace />;
   const hasShipments = user.role === 'branch_staff' || user.role === 'company_admin';
 
   return (
     <div className="flex flex-col gap-6">
       <Hero user={user} showNewShipment={hasShipments} />
-      {user.role !== 'customer' && <TaskCenter key={user.id} role={user.role} />}
+      <TaskCenter key={user.id} role={user.role} />
       {user.role === 'system_admin' ? (
         <SystemAdminOverview />
       ) : user.role === 'line_driver' ? (
         <DriverTripsPage overview />
-      ) : hasShipments ? (
-        <ShipmentOverview />
       ) : (
-        <Card variant="highlight">
-          <p className="text-muted">شاشات هذا الدور تُضاف في المراحل القادمة.</p>
-        </Card>
+        <ShipmentOverview />
       )}
     </div>
   );

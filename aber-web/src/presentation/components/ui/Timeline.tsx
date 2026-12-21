@@ -20,7 +20,7 @@ export function Timeline({
         <li key={`${item.status}-${item.changedAt}-${index}`} className="relative pb-4">
           <span className="absolute -start-[31px] top-1.5 h-3 w-3 rounded-full border-2 border-gold-500 bg-navy-900 ring-4 ring-surface" />
           <p className="font-semibold text-navy-900">{SHIPMENT_STATUS_LABEL[item.status]}</p>
-          <p dir="ltr" className="text-small text-muted text-start">
+          <p dir="ltr" className="text-sm text-muted text-right">
             {formatter.format(new Date(item.changedAt))}
           </p>
           {showNotes && item.actorName && (
