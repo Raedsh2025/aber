@@ -1,5 +1,6 @@
 import { companyRepository } from '@/app/container';
 import { useRemoteList } from '@/presentation/hooks/useRemoteList';
+import { useAuthStore } from '@/presentation/stores/authStore';
 import type { JSX } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -34,16 +35,29 @@ export function ShipmentsPage({ companies }: { companies?: Map<string, string> }
   const search: string = typeof location.state?.search === 'string' ? location.state.search : '';
   const filter = new URLSearchParams(location.search).get('status');
   const status = STATUSES.find((value) => value === filter) ?? '';
-  const update = (text: string, next: string) =>
+  const branch = useAuthStore((s) => s.user?.role === 'branch_staff');
+  const current = new URLSearchParams(location.search).get('direction');
+  const direction =
+    branch && (current === 'incoming' || current === 'outgoing' || current === 'pending')
+      ? current
+      : '';
+  const update = (text: string, next: string, scope: string = direction) =>
     navigate(
-      { pathname: location.pathname, search: next ? '?status=' + next : '' },
+      {
+        pathname: location.pathname,
+        search: new URLSearchParams({
+          ...(next ? { status: next } : {}),
+          ...(scope ? { direction: scope } : {}),
+        }).toString(),
+      },
       { replace: true, state: { search: text } },
     );
   const debouncedSearch = useDebounce(search);
 
   const { shipments, loading, error, refresh } = useShipments({
+    direction: direction || undefined,
     search: debouncedSearch || undefined,
-    status: status || undefined,
+    status: direction === 'pending' ? undefined : status || undefined,
   });
 
   return (
@@ -64,6 +78,29 @@ export function ShipmentsPage({ companies }: { companies?: Map<string, string> }
         )}
       </div>
 
+      {branch && (
+        <div className="flex flex-wrap gap-2">
+          {[
+            ['', 'الكل'],
+            ['incoming', 'الوارد'],
+            ['outgoing', 'الصادر'],
+            ['pending', 'بانتظار استلام العهدة'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              aria-pressed={direction === value}
+              className={
+                direction === value
+                  ? 'rounded-lg bg-navy-900 px-4 py-2 font-bold text-white'
+                  : 'rounded-lg border border-line bg-white px-4 py-2 text-navy-900'
+              }
+              onClick={() => update(search, value === 'pending' ? '' : status, value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
         <Input
           label="بحث (رقم البوليصة أو اسم المستلم)"
@@ -73,7 +110,12 @@ export function ShipmentsPage({ companies }: { companies?: Map<string, string> }
           value={search}
           onChange={(e) => update(e.target.value, status)}
         />
-        <Select label="الحالة" value={status} onChange={(e) => update(search, e.target.value)}>
+        <Select
+          label="الحالة"
+          value={direction === 'pending' ? 'arrived' : status}
+          disabled={direction === 'pending'}
+          onChange={(e) => update(search, e.target.value)}
+        >
           <option value="">الكل</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -93,10 +135,10 @@ export function ShipmentsPage({ companies }: { companies?: Map<string, string> }
                 ? 'أحدث 200 نتيجة'
                 : 'عدد النتائج · ' + shipments.length}
         </p>
-        {(search || status) && (
+        {(search || status || direction) && (
           <button
             className="min-h-11 font-semibold text-navy-700 underline"
-            onClick={() => update('', '')}
+            onClick={() => update('', '', '')}
           >
             مسح الفلاتر
           </button>

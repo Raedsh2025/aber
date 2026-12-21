@@ -4,6 +4,9 @@ export type ShipmentStatus =
 export type GoodsType = 'normal' | 'fragile' | 'refrigerated';
 
 export interface Shipment {
+  acceptedAt?: string | null;
+  acceptedByName?: string | null;
+  deliveredAt?: string | null;
   id: string;
   trackingNumber: string;
   companyId: string;

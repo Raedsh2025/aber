@@ -4,7 +4,7 @@ import { authorize } from '../../middlewares/authorize';
 import { validateBody } from '../../middlewares/validateBody';
 import { asyncHandler as h } from '../../shared/asyncHandler';
 import { createShipmentController } from './shipment.controller';
-import { createShipmentBody, deliverBody, statusBody } from './shipment.schema';
+import { createShipmentBody, deliverBody, statusBody, reissueBody } from './shipment.schema';
 import type { ShipmentService } from './shipment.service';
 
 const PUBLIC_TRACK_WINDOW_MS = 60_000;
@@ -38,6 +38,13 @@ export function createShipmentRouters(
     authorize('branch_staff', 'company_admin'),
     validateBody(statusBody),
     h(c.changeStatus),
+  );
+  shipmentRouter.post('/:id/accept', authorize('branch_staff'), h(c.accept));
+  shipmentRouter.post(
+    '/:id/reissue',
+    authorize('company_admin'),
+    validateBody(reissueBody),
+    h(c.reissue),
   );
   shipmentRouter.post('/:id/deliver', staff, validateBody(deliverBody), h(c.deliver));
 

@@ -12,6 +12,7 @@
 2. من SQL Editor شغّل بالترتيب (يدويًا، مرة واحدة):
    - `aber-api/db/migrations/001_init.sql`
    - `aber-api/db/migrations/002_seed_demo.sql`
+   - `aber-api/db/migrations/003_shipment_handover.sql` قبل نشر الخادم. للقاعدة الموجودة شغّل هذا الملف وحده. لا يسجّل استلاماً افتراضياً للشحنات القديمة.
 3. أنشئ حساب مدير النظام من جهازك (الكلمة تُعطى بمتغير بيئة):
 
        cd aber-api

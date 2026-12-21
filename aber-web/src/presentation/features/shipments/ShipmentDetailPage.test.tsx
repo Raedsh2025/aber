@@ -22,6 +22,7 @@ vi.mock('@/app/container', () => ({
 const { ShipmentDetailPage } = await import('./ShipmentDetailPage');
 
 const shipment = (status: ShipmentStatus): ShipmentDetail => ({
+  acceptedAt: status === 'arrived' ? new Date().toISOString() : null,
   tracking: {
     trackingNumber: 'AB260000001',
     status,
@@ -97,10 +98,11 @@ describe('ShipmentDetailPage status actions', () => {
 
   it('offers only the allowed next statuses for a received shipment', async () => {
     getByTracking.mockResolvedValue(shipment('received'));
-    renderPage();
+    suggest.mockResolvedValue([]);
+    renderPage('o');
     await screen.findByText('تغيير الحالة');
     expect(buttons()).toEqual(expect.arrayContaining(['مرتجعة', 'مشكلة']));
-    expect(screen.queryByText('الرحلات المقترحة')).toBeNull();
+
     expect(buttons()).not.toContain('في الطريق');
     expect(buttons()).not.toContain('محمّلة');
     expect(screen.getByText('private')).toBeTruthy();
@@ -146,4 +148,12 @@ it('shows system admins the history without shipment actions', async () => {
   expect(screen.queryByText('تسليم')).toBeNull();
   expect(screen.queryByText('صفحة الطباعة')).toBeNull();
   expect(screen.getByText('العودة إلى القائمة').getAttribute('href')).toBe('/system/shipments');
+});
+
+it('holds delivery until the destination accepts custody', async () => {
+  getByTracking.mockResolvedValue({ ...shipment('arrived'), acceptedAt: null });
+  renderPage();
+  await screen.findByText('تأكيد استلام العهدة');
+  expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
+  expect(buttons()).not.toContain('مرتجعة');
 });

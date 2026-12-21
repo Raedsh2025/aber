@@ -4,6 +4,8 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Trip } from '@/domain/entities/Trip';
 import { useAuthStore } from '@/presentation/stores/authStore';
+import { AcceptShipment } from '../shipments/Handover';
+import { IncidentReport } from './IncidentReport';
 import { PrintButton } from '@/presentation/components/ui/PrintButton';
 import { TripResourcesForm } from './TripResourcesForm';
 import {
@@ -91,8 +93,9 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
 
 export function TripManifestPage(): JSX.Element {
   const [pendingOnly, setPendingOnly] = useState(false);
-  const branch = useAuthStore((s) => s.user?.role === 'branch_staff');
-  const manager = useAuthStore((s) => s.user?.role === 'company_admin');
+  const user = useAuthStore((s) => s.user);
+  const branch = user?.role === 'branch_staff';
+  const manager = user?.role === 'company_admin';
   const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);
   const { branches } = useBranches();
@@ -103,6 +106,9 @@ export function TripManifestPage(): JSX.Element {
     return <ErrorState message={error ?? 'الرحلة غير موجودة'} onRetry={reload} />;
 
   const { trip, shipments, summary } = manifest;
+  const destination = branch && user?.branchId === trip.toBranchId;
+  const waiting = shipments.filter((s) => s.status === 'arrived' && !s.acceptedAt).length;
+  const issues = shipments.filter((s) => s.status === 'issue').length;
   const next = branch
     ? null
     : manager
@@ -113,7 +119,8 @@ export function TripManifestPage(): JSX.Element {
       ? summary.notLoaded.length > 0 ||
         !summary.loaded ||
         shipments.some((s) => s.status === 'issue')
-      : next === 'closed' && (summary.notLoaded.length > 0 || summary.missing.length > 0);
+      : next === 'closed' &&
+        (summary.notLoaded.length > 0 || summary.missing.length > 0 || waiting > 0 || issues > 0);
   const scanType = scanTypeFor(trip.status);
   const arrival = scanType === 'arrive' || trip.status === 'closed';
   const outstanding = arrival ? summary.missing : summary.notLoaded;
@@ -132,7 +139,7 @@ export function TripManifestPage(): JSX.Element {
           العودة إلى الرحلات
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          {branch && <span className="text-sm text-muted">للاطلاع فقط</span>}
+          {branch && !destination && <span className="text-sm text-muted">للاطلاع فقط</span>}
           <h2 className="font-bold">كشف الرحلة · {trip.id.slice(0, 8)}</h2>
           <Button className="no-print" variant="secondary" onClick={reload}>
             تحديث البيان
@@ -171,13 +178,20 @@ export function TripManifestPage(): JSX.Element {
               الوزن المسند {trip.loadedKg} كغ · المتبقي {trip.freeKg} كغ · السعة {trip.capacityKg}{' '}
               كغ
             </p>
+            {waiting > 0 && (
+              <p className="rounded-md bg-gold-100 p-2">بانتظار تأكيد العهدة · {waiting}</p>
+            )}
             {blocked && next === 'in_transit' && (
               <p className="text-sm text-danger">بانتظار التحميل · {summary.notLoaded.length}</p>
             )}
             {blocked && (
               <p role="alert">
                 {next === 'closed'
-                  ? 'أكمل مطابقة البيان قبل الإغلاق'
+                  ? issues
+                    ? 'عالج بلاغات الشحنات قبل الإغلاق'
+                    : waiting
+                      ? 'بانتظار تأكيد استلام الفرع'
+                      : 'أكمل مطابقة البيان قبل الإغلاق'
                   : summary.notLoaded.length
                     ? 'أكمل التحميل أو اطلب فك إسناد الشحنات المتبقية.'
                     : !summary.loaded
@@ -309,6 +323,18 @@ export function TripManifestPage(): JSX.Element {
                       </span>
 
                       <StatusBadge status={row.status} />
+                      {row.acceptedAt && (
+                        <span className="text-sm text-success">استلمها الفرع</span>
+                      )}
+                      {destination && row.status === 'arrived' && !row.acceptedAt && (
+                        <AcceptShipment shipment={row} reload={reload} />
+                      )}
+                      {user?.role === 'line_driver' &&
+                        trip.status !== 'closed' &&
+                        !row.acceptedAt &&
+                        ['received', 'loaded', 'in_transit', 'arrived'].includes(row.status) && (
+                          <IncidentReport trip={trip.id} row={row} reload={reload} />
+                        )}
                       {(manager || branch) && (
                         <Link
                           className="no-print underline"

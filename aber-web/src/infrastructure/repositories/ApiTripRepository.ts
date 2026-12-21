@@ -12,6 +12,9 @@ interface Envelope<T> {
 }
 
 export class ApiTripRepository implements TripRepository {
+  async incident(trip: string, shipmentId: string, category: string, note: string) {
+    await http.post('/trips/' + trip + '/incident', { shipmentId, category, note });
+  }
   async suggest(
     originBranchId: string,
     destBranchId: string,

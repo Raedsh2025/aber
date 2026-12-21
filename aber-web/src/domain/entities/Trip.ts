@@ -28,6 +28,7 @@ export interface Trip {
 }
 
 export interface ManifestRow {
+  acceptedAt?: string | null;
   id: string;
   trackingNumber: string;
   weightKg: number;

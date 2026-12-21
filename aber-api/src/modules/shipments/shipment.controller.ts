@@ -38,6 +38,17 @@ export function createShipmentController(service: ShipmentService) {
       const id = idParam.parse(req.params.id);
       res.json({ data: await service.changeStatus(currentUser(req), id, status, note) });
     },
+    async accept(req: Request, res: Response) {
+      await service.accept(currentUser(req), idParam.parse(req.params.id));
+      res.status(204).end();
+    },
+    async reissue(req: Request, res: Response) {
+      res
+        .set('Cache-Control', 'no-store')
+        .json({
+          data: await service.reissue(currentUser(req), idParam.parse(req.params.id), req.body),
+        });
+    },
     async deliver(req: Request, res: Response): Promise<void> {
       const { otp } = req.body as DeliverBody;
       const id = idParam.parse(req.params.id);

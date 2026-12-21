@@ -28,6 +28,7 @@ export const listQuery = z.object({
   status: statusBody.shape.status.optional(),
   branchId: z.uuid().optional(),
   tripId: z.uuid().optional(),
+  direction: z.enum(['incoming', 'outgoing', 'pending']).optional(),
   search: z.string().trim().max(50).optional(),
 });
 
@@ -38,3 +39,9 @@ export type CreateShipmentBody = z.infer<typeof createShipmentBody>;
 export type StatusBody = z.infer<typeof statusBody>;
 export type DeliverBody = z.infer<typeof deliverBody>;
 export type ListQuery = z.infer<typeof listQuery>;
+
+export const reissueBody = z.strictObject({
+  identityChecked: z.literal(true),
+  reason: z.enum(['lost', 'locked', 'not_received']),
+});
+export type ReissueBody = z.infer<typeof reissueBody>;

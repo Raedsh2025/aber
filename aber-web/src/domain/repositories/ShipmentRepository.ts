@@ -19,6 +19,7 @@ export interface CreateShipmentInput {
 }
 
 export interface ShipmentFilters {
+  direction?: 'incoming' | 'outgoing' | 'pending';
   status?: ShipmentStatus;
   branchId?: string;
   tripId?: string;

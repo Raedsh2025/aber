@@ -50,3 +50,10 @@ export type CreateTripBody = z.infer<typeof createTripBody>;
 export type ScanBody = z.infer<typeof scanBody>;
 export type TripListQuery = z.infer<typeof tripListQuery>;
 export type SuggestQuery = z.infer<typeof suggestQuery>;
+
+export const incidentBody = z.strictObject({
+  shipmentId: z.uuid(),
+  category: z.enum(['damage', 'missing', 'delay', 'other']),
+  note: z.string().trim().min(3).max(240),
+});
+export type IncidentBody = z.infer<typeof incidentBody>;

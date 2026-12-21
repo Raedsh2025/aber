@@ -28,6 +28,15 @@ function createFakeRepo() {
   const logs: { id: string; status: ShipmentStatus }[] = [];
   const collections: NewCollection[] = [];
   const repo: ShipmentRepository = {
+    accept: async (id) => {
+      shipments.find((s) => s.id === id)!.acceptedAt = new Date().toISOString();
+    },
+    replaceOtp: async (id, hash) => {
+      const s = shipments.find((s) => s.id === id)!;
+      s.otpHash = hash;
+      s.attempts = 0;
+      return true;
+    },
     findById: (id) => Promise.resolve(shipments.find((s) => s.id === id)),
     findByTracking: (t) => Promise.resolve(shipments.find((s) => s.trackingNumber === t)),
     list: (_f, companyId, branchId) =>
@@ -284,6 +293,7 @@ describe('shipmentService.deliver', () => {
     const s = await service.create(originUser, body);
     fake.shipments[0]!.status = 'arrived';
     const destinationUser = makeUser('branch_staff', { branchId: branchAlp });
+    await service.accept(destinationUser, s.id);
     return { id: s.id, otp: s.deliveryOtp, originUser, destinationUser };
   }
 
@@ -420,4 +430,48 @@ describe('shipment routes', () => {
     expect(res.body.data.trackingNumber).toBe(s.trackingNumber);
     expect(res.body.data.senderPhone).toBeUndefined();
   });
+});
+
+it('requires destination custody, records it once, and invalidates the previous code', async () => {
+  const origin = makeUser('branch_staff'),
+    dest = makeUser('branch_staff', { branchId: branchAlp }),
+    manager = makeUser('company_admin');
+  const s = await service.create(origin, body);
+  await expect(service.accept(dest, s.id)).rejects.toMatchObject({ code: 'NOT_ARRIVED' });
+  fake.shipments[0].status = 'arrived';
+  await expect(service.deliver(manager, s.id, s.deliveryOtp)).rejects.toMatchObject({
+    code: 'HANDOVER_REQUIRED',
+  });
+  await expect(service.accept(origin, s.id)).rejects.toMatchObject({ status: 403 });
+  await expect(
+    service.accept(makeUser('branch_staff', { companyId: companyB, branchId: branchAlp }), s.id),
+  ).rejects.toMatchObject({ status: 403 });
+  await service.accept(dest, s.id);
+  await service.accept(dest, s.id);
+  expect(fake.logs.filter((l) => l.status === 'arrived')).toHaveLength(1);
+  const input = { identityChecked: true, reason: 'locked' } as const;
+  await expect(service.reissue(dest, s.id, input)).rejects.toMatchObject({ status: 403 });
+  fake.shipments[0].attempts = 5;
+  const code = await service.reissue(manager, s.id, input);
+  await expect(service.deliver(dest, s.id, s.deliveryOtp)).rejects.toMatchObject({
+    code: 'WRONG_OTP',
+  });
+  expect((await service.deliver(dest, s.id, code.deliveryOtp)).status).toBe('delivered');
+  await expect(service.reissue(manager, s.id, input)).rejects.toMatchObject({ status: 409 });
+});
+it('requires reasons and restricts pre-loading returns to the origin', async () => {
+  const origin = makeUser('branch_staff'),
+    s = await service.create(origin, body);
+  await expect(service.changeStatus(origin, s.id, 'returned')).rejects.toMatchObject({
+    code: 'REASON_REQUIRED',
+  });
+  await expect(
+    service.changeStatus(
+      makeUser('branch_staff', { branchId: branchAlp }),
+      s.id,
+      'returned',
+      'رفض',
+    ),
+  ).rejects.toMatchObject({ status: 403 });
+  expect((await service.changeStatus(origin, s.id, 'returned', 'إلغاء')).status).toBe('returned');
 });

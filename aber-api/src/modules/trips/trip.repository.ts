@@ -219,7 +219,7 @@ export function createTripRepository(db: Queryable): TripRepository {
     async manifest(tripId) {
       const { rows } = await db.query<ManifestRow>(
         `SELECT s.id, s.tracking_number AS "trackingNumber", s.weight_kg::float AS "weightKg",
-                s.status,
+                s.status,s.accepted_at AS "acceptedAt",
                 EXISTS (SELECT 1 FROM manifest_scans m
                          WHERE m.trip_id = $1 AND m.shipment_id = s.id AND m.scan_type = 'load') AS loaded,
                 EXISTS (SELECT 1 FROM manifest_scans m

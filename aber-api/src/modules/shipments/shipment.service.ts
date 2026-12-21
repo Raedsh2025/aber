@@ -5,7 +5,7 @@ import { canTransition, type ShipmentStatus } from '../../shared/domain/shipment
 import { calculatePrice } from './pricing';
 import bcrypt from 'bcryptjs';
 import type { TrackingDetails, ShipmentDto, ShipmentRepository } from './shipment.repository';
-import type { CreateShipmentBody, ListQuery } from './shipment.schema';
+import type { CreateShipmentBody, ListQuery, ReissueBody } from './shipment.schema';
 
 export const MAX_OTP_ATTEMPTS = 5;
 const OTP_MIN = 100_000;
@@ -40,6 +40,8 @@ export interface ShipmentService {
     next: ShipmentStatus,
     note?: string,
   ): Promise<ShipmentDto>;
+  accept(user: AuthUser, id: string): Promise<void>;
+  reissue(user: AuthUser, id: string, body: ReissueBody): Promise<{ deliveryOtp: string }>;
   deliver(user: AuthUser, id: string, otp: string): Promise<ShipmentDto>;
   trackPublic(trackingNumber: string): Promise<PublicTracking>;
 }
@@ -105,6 +107,8 @@ export function createShipmentService(
       if (user.role === 'branch_staff' && !user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
       }
+      if (filters.direction && user.role !== 'branch_staff')
+        throw new AppError(400, 'BRANCH_REQUIRED', 'اختر نطاق الفرع من حساب موظف الفرع');
       const branchScope = user.role === 'branch_staff' ? user.branchId : null;
       return repo.list(filters, scope, branchScope);
     },
@@ -169,12 +173,70 @@ export function createShipmentService(
         if (!canTransition(current.status, next)) {
           throw new AppError(409, 'INVALID_TRANSITION', 'انتقال الحالة غير مسموح');
         }
+        if (next === 'returned') {
+          if (
+            current.status === 'received' &&
+            user.role === 'branch_staff' &&
+            current.originBranchId !== user.branchId
+          )
+            throw new AppError(403, 'FORBIDDEN', 'الإرجاع قبل التحميل لفرع الإرسال فقط');
+          if (current.status === 'arrived' && !current.acceptedAt)
+            throw new AppError(409, 'HANDOVER_REQUIRED', 'أكد استلام العهدة قبل الإرجاع');
+        }
+        if ((next === 'issue' || next === 'returned') && (!note || note.trim().length < 3))
+          throw new AppError(400, 'REASON_REQUIRED', 'أدخل سبب المشكلة أو الإرجاع');
         await tx.updateStatus(id, next);
         await tx.insertLog(id, next, note ?? null, user.id);
         return mustFind(tx, id);
       });
     },
 
+    async accept(user, id) {
+      return transaction(async (tx) => {
+        const current = await mustFind(tx, id, true);
+        assertSameCompany(user, current.companyId);
+        if (user.role !== 'branch_staff' || user.branchId !== current.destBranchId)
+          throw new AppError(403, 'FORBIDDEN', 'تأكيد العهدة لموظف فرع الوجهة فقط');
+        if (current.status !== 'arrived')
+          throw new AppError(409, 'NOT_ARRIVED', 'يجب تسجيل الوصول أولاً ومعالجة أي مشكلة');
+        if (current.acceptedAt) return;
+        await tx.accept(id, user.id);
+        await tx.insertLog(id, 'arrived', 'تأكيد استلام العهدة في فرع الوجهة', user.id);
+      });
+    },
+    async reissue(user, id, body) {
+      if (user.role !== 'company_admin' || !body.identityChecked)
+        throw new AppError(403, 'FORBIDDEN', 'يتطلب تحقق مدير الشركة من الهوية');
+      return transaction(async (tx) => {
+        const current = await mustFind(tx, id, true);
+        assertSameCompany(user, current.companyId);
+        if (current.status !== 'arrived' || !current.acceptedAt)
+          throw new AppError(
+            409,
+            'HANDOVER_REQUIRED',
+            'تتاح إعادة الإصدار بعد الاستلام في فرع الوجهة وقبل التسليم',
+          );
+        const state = await tx.getOtpState(id);
+        if (!state) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
+        let otp = String(randomInt(OTP_MIN, OTP_MAX_EXCLUSIVE));
+        while (await matchesOtp(otp, state.hash))
+          otp = String(randomInt(OTP_MIN, OTP_MAX_EXCLUSIVE));
+        if (!(await tx.replaceOtp(id, await bcrypt.hash(otp, OTP_COST))))
+          throw new AppError(429, 'WAIT', 'انتظر دقيقة بين طلبات إعادة الإصدار');
+        const reason = {
+          lost: 'فقدان الرمز',
+          locked: 'تجاوز المحاولات',
+          not_received: 'عدم وصول الرمز',
+        }[body.reason];
+        await tx.insertLog(
+          id,
+          'arrived',
+          'أعاد المدير إصدار رمز التسليم بعد التحقق من الهوية · ' + reason,
+          user.id,
+        );
+        return { deliveryOtp: otp };
+      });
+    },
     async deliver(user, id, otp) {
       const shipment = await mustFind(repo, id);
       assertSameCompany(user, shipment.companyId);
@@ -188,6 +250,8 @@ export function createShipmentService(
         throw new AppError(409, 'NOT_ARRIVED', 'لا يمكن التسليم قبل وصول الشحنة');
       }
 
+      if (!shipment.acceptedAt)
+        throw new AppError(409, 'HANDOVER_REQUIRED', 'يجب أن يؤكد موظف الوجهة استلام العهدة أولاً');
       // Attempts are counted outside the transaction so a rejection does not roll the counter back.
       const state = await repo.getOtpState(id);
       if (!state) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
@@ -195,7 +259,7 @@ export function createShipmentService(
         throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
       }
       if (!(await matchesOtp(otp, state.hash))) {
-        const attempts = await repo.bumpOtpAttempts(id, MAX_OTP_ATTEMPTS);
+        const attempts = await repo.bumpOtpAttempts(id, MAX_OTP_ATTEMPTS, state.hash);
         if (attempts === undefined || attempts >= MAX_OTP_ATTEMPTS) {
           throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
         }
@@ -204,7 +268,7 @@ export function createShipmentService(
 
       return transaction(async (tx) => {
         const current = await mustFind(tx, id, true);
-        if (current.status !== 'arrived') {
+        if (current.status !== 'arrived' || !current.acceptedAt) {
           throw new AppError(409, 'NOT_ARRIVED', 'حالة الشحنة تغيّرت');
         }
         const lockedState = await tx.getOtpState(id);

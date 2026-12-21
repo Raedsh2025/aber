@@ -77,6 +77,10 @@ export const routes: RouteObject[] = [
               { path: '/branch/shipments', element: <ShipmentsPage /> },
               { path: '/branch/shipments/new', element: <NewShipmentPage /> },
               { path: '/branch/shipments/:trackingNumber', element: <ShipmentDetailPage /> },
+              {
+                path: '/branch/shipments/:trackingNumber/receipt',
+                element: <ShipmentLabelPage receipt />,
+              },
               { path: '/branch/shipments/:trackingNumber/label', element: <ShipmentLabelPage /> },
               { path: '/branch/report', element: <BranchDailyReportPage /> },
             ],

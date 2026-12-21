@@ -131,6 +131,7 @@ function setup() {
             trackingNumber: s.trackingNumber,
             weightKg: s.weightKg,
             status: s.status,
+            acceptedAt: s.acceptedAt,
             loaded: scans.some(
               (x) => x.tripId === tripId && x.shipmentId === s.id && x.type === 'load',
             ),
@@ -160,6 +161,8 @@ function setup() {
     findBranches: unused,
     findRoutePrice: unused,
     insert: unused,
+    accept: unused,
+    replaceOtp: unused,
     getOtpState: unused,
     bumpOtpAttempts: unused,
     insertCollection: unused,
@@ -288,6 +291,22 @@ describe('assign (capacity check)', () => {
 });
 
 describe('full trip flow with manifest matching', () => {
+  it('only the assigned driver can report a problem and it stops loading', async () => {
+    const trip = await openTrip(),
+      s = ctx.addShipment();
+    await ctx.service.assign(admin, trip.id, s.id);
+    const report = { shipmentId: s.id, category: 'damage', note: 'تلف الغلاف' } as const;
+    await expect(
+      ctx.service.incident(makeUser('line_driver', { id: randomUUID() }), trip.id, report),
+    ).rejects.toMatchObject({ status: 403 });
+    const driver = makeUser('line_driver', { id: driverId });
+    await ctx.service.incident(driver, trip.id, report);
+    expect(s.status).toBe('issue');
+    await expect(
+      ctx.service.scan(driver, trip.id, { trackingNumber: s.trackingNumber, type: 'load' }),
+    ).rejects.toMatchObject({ code: 'UNRESOLVED_ISSUE' });
+  });
+
   it('loads, departs, scans arrival, detects a shortage and blocks closing', async () => {
     const trip = await openTrip();
     const a = ctx.addShipment({ weightKg: 10 });
@@ -326,6 +345,12 @@ describe('full trip flow with manifest matching', () => {
     });
 
     await ctx.service.scan(driver, trip.id, { trackingNumber: b.trackingNumber, type: 'arrive' });
+    await expect(ctx.service.changeStatus(admin, trip.id, 'closed')).rejects.toMatchObject({
+      code: 'HANDOVER_REQUIRED',
+    });
+    ctx.shipments.forEach((s) => {
+      s.acceptedAt = new Date().toISOString();
+    });
     expect((await ctx.service.changeStatus(admin, trip.id, 'closed')).status).toBe('closed');
   });
 

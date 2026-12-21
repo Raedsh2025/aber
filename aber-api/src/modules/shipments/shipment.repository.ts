@@ -5,6 +5,9 @@ import type { CreateShipmentBody, ListQuery } from './shipment.schema';
 export type GoodsType = 'normal' | 'fragile' | 'refrigerated';
 
 export interface ShipmentDto {
+  acceptedAt?: string | null;
+  acceptedByName?: string | null;
+  deliveredAt?: string | null;
   id: string;
   trackingNumber: string;
   companyId: string;
@@ -58,9 +61,15 @@ export interface TrackingDetails {
 }
 
 export interface ShipmentRepository {
+  accept(id: string, actor: string): Promise<void>;
+  replaceOtp(id: string, hash: string): Promise<boolean>;
   findById(id: string, lock?: boolean): Promise<ShipmentDto | undefined>;
   findByTracking(trackingNumber: string): Promise<ShipmentDto | undefined>;
-  list(filters: ListQuery, companyId: string | null, branchId?: string | null): Promise<ShipmentDto[]>;
+  list(
+    filters: ListQuery,
+    companyId: string | null,
+    branchId?: string | null,
+  ): Promise<ShipmentDto[]>;
   findBranches(ids: string[]): Promise<BranchRow[]>;
   findRoutePrice(from: string, to: string): Promise<RoutePriceRow | undefined>;
   insert(data: NewShipment): Promise<string>;
@@ -72,7 +81,7 @@ export interface ShipmentRepository {
     by: string | null,
   ): Promise<void>;
   getOtpState(id: string): Promise<{ hash: string; attempts: number } | undefined>;
-  bumpOtpAttempts(id: string, maxAttempts: number): Promise<number | undefined>;
+  bumpOtpAttempts(id: string, maxAttempts: number, hash: string): Promise<number | undefined>;
   insertCollection(collection: NewCollection): Promise<void>;
   trackingDetails(trackingNumber: string): Promise<TrackingDetails | undefined>;
 }
@@ -87,12 +96,27 @@ const SELECT = `
          s.receiver_name AS "receiverName", s.receiver_phone AS "receiverPhone",
          s.goods_type AS "goodsType", s.weight_kg::float AS "weightKg",
          s.price::float AS price, s.cod_amount::float AS "codAmount",
-         s.status, s.created_at AS "createdAt"
+         s.accepted_at AS "acceptedAt", (SELECT full_name FROM users WHERE id=s.accepted_by) AS "acceptedByName",
+ s.delivered_at AS "deliveredAt",s.status, s.created_at AS "createdAt"
     FROM shipments s`;
 
 // Repository: SQL only. No business rules here.
 export function createShipmentRepository(db: Queryable): ShipmentRepository {
   return {
+    async accept(id, actor) {
+      await db.query(
+        'UPDATE shipments SET accepted_at=now(),accepted_by=$2,updated_at=now() WHERE id=$1',
+        [id, actor],
+      );
+    },
+    async replaceOtp(id, hash) {
+      const result = await db.query(
+        `UPDATE shipments SET delivery_otp_hash=$2,otp_attempts=0,otp_reissued_at=now(),updated_at=now()
+ WHERE id=$1 AND (otp_reissued_at IS NULL OR otp_reissued_at <= now()-interval '1 minute')`,
+        [id, hash],
+      );
+      return result.rowCount === 1;
+    },
     async findById(id, lock = false) {
       const { rows } = await db.query<ShipmentDto>(
         `${SELECT} WHERE s.id = $1 ${lock ? 'FOR UPDATE OF s' : ''}`,
@@ -119,6 +143,14 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
 
       if (companyId) add('s.company_id = ?', companyId);
       if (branchId) add('(s.origin_branch_id = ? OR s.dest_branch_id = ?)', branchId);
+      if (branchId && filters.direction) {
+        add(
+          filters.direction === 'outgoing' ? 's.origin_branch_id = ?' : 's.dest_branch_id = ?',
+          branchId,
+        );
+        if (filters.direction === 'pending')
+          where.push("s.status='arrived' AND s.accepted_at IS NULL");
+      }
       if (filters.status) add('s.status = ?', filters.status);
       if (filters.tripId) add('s.trip_id = ?', filters.tripId);
       if (filters.branchId) {
@@ -209,13 +241,13 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       return rows[0];
     },
 
-    async bumpOtpAttempts(id, maxAttempts) {
+    async bumpOtpAttempts(id, maxAttempts, hash) {
       const { rows } = await db.query<{ attempts: number }>(
         `UPDATE shipments
             SET otp_attempts = otp_attempts + 1
-          WHERE id = $1 AND otp_attempts < $2
+          WHERE id = $1 AND otp_attempts < $2 AND delivery_otp_hash=$3
           RETURNING otp_attempts AS attempts`,
-        [id, maxAttempts],
+        [id, maxAttempts, hash],
       );
       return rows[0]?.attempts;
     },

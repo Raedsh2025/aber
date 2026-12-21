@@ -1,3 +1,4 @@
+import { AcceptShipment, ReissueCode } from './Handover';
 import { ShipmentProgress } from './ShipmentProgress';
 import { ArrowLeft, Phone, Banknote } from 'lucide-react';
 import type { JSX } from 'react';
@@ -66,7 +67,8 @@ export function ShipmentDetailPage(): JSX.Element {
   const destination = user?.role === 'branch_staff' && user.branchId === shipment.destBranchId;
   const origin = user?.role === 'branch_staff' && user.branchId === shipment.originBranchId;
   const operator = user?.companyId === shipment.companyId && (manager || origin || destination);
-  const canDeliver = operator && (manager || destination) && shipment.status === 'arrived';
+  const canDeliver =
+    !!shipment.acceptedAt && operator && (manager || destination) && shipment.status === 'arrived';
   const previous = tracking.history
     .slice()
     .reverse()
@@ -74,7 +76,10 @@ export function ShipmentDetailPage(): JSX.Element {
   const options = nextStatuses(shipment.status).filter((status) => {
     if (!operator) return false;
     if (shipment.status === 'issue') return status === previous;
-    if (status === 'returned') return manager || destination || shipment.status === 'received';
+    if (status === 'returned')
+      return shipment.status === 'received'
+        ? manager || origin
+        : !!shipment.acceptedAt && (manager || destination);
     return status === 'issue' || status === 'received';
   });
 
@@ -192,6 +197,32 @@ export function ShipmentDetailPage(): JSX.Element {
               reload={reload}
             />
           )}
+          {operator && shipment.status === 'arrived' && !shipment.acceptedAt && (
+            <Card variant="highlight" className="grid gap-3">
+              <h3 className="font-bold text-navy-900">بانتظار استلام فرع الوجهة</h3>
+              <p>سُجّل وصول الشحنة. يتطلب التسليم تأكيد الاستلام الفعلي من موظف الوجهة.</p>
+              {destination && <AcceptShipment shipment={shipment} reload={reload} />}
+            </Card>
+          )}
+          {shipment.acceptedAt && (
+            <Card>
+              <strong className="text-success">تسلّم الفرع العهدة</strong>
+              <p>
+                {shipment.acceptedByName} ·{' '}
+                {new Date(shipment.acceptedAt).toLocaleString('ar-SY', {
+                  timeZone: 'Asia/Damascus',
+                })}
+              </p>
+            </Card>
+          )}
+          {operator && shipment.status === 'delivered' && (
+            <Link
+              className="no-print rounded-lg bg-navy-900 p-3 text-center font-bold text-white"
+              to={'/branch/shipments/' + shipment.trackingNumber + '/receipt'}
+            >
+              طباعة إيصال التسليم
+            </Link>
+          )}
           {canDeliver && (
             <Card className="no-print">
               <h3 className="mb-3 font-bold text-navy-900">التسليم برمز التحقق</h3>
@@ -224,6 +255,17 @@ export function ShipmentDetailPage(): JSX.Element {
                   تسليم
                 </Button>
               </form>
+              {manager && (
+                <ReissueCode
+                  key={shipment.id}
+                  shipment={shipment}
+                  reload={() => {
+                    setOtp('');
+                    deliver.clearError();
+                    reload();
+                  }}
+                />
+              )}
               {deliver.error && (
                 <p role="alert" className="mt-3 text-danger">
                   {deliver.error}
@@ -237,7 +279,14 @@ export function ShipmentDetailPage(): JSX.Element {
               <h3 className="mb-3 font-bold text-navy-900">تغيير الحالة</h3>
               <div className="mb-3">
                 <Input
-                  label="ملاحظة داخلية (مثل سبب التأخير أو التلف أو الإرجاع)"
+                  label={
+                    shipment.status === 'issue'
+                      ? 'تفاصيل معالجة المشكلة'
+                      : 'سبب المشكلة أو الإرجاع (مطلوب)'
+                  }
+                  hint={
+                    shipment.status === 'issue' ? undefined : 'اكتب 3 أحرف على الأقل لتفعيل الإجراء'
+                  }
                   value={note}
                   maxLength={300}
                   onChange={(e) => setNote(e.target.value)}
@@ -247,6 +296,7 @@ export function ShipmentDetailPage(): JSX.Element {
                 {options.map((next) => (
                   <Button
                     key={next}
+                    disabled={(next === 'returned' || next === 'issue') && note.trim().length < 3}
                     variant={next === 'issue' ? 'danger' : 'secondary'}
                     loading={advance.loading}
                     onClick={() => {

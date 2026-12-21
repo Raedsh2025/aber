@@ -7,7 +7,7 @@ export function App(): JSX.Element {
   return (
     <>
       <RouterProvider router={router} />
-      <Toaster position="top-center" />
+      <Toaster position="top-center" containerClassName="no-print" />
     </>
   );
 }

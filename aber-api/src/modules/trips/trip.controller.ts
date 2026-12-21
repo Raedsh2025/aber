@@ -49,6 +49,10 @@ export function createTripController(service: TripService) {
         data: await service.resources(currentUser(req), tripId(req), resourcesBody.parse(req.body)),
       });
     },
+    async incident(req: Request, res: Response) {
+      await service.incident(currentUser(req), tripId(req), req.body);
+      res.status(204).end();
+    },
     async scan(req: Request, res: Response): Promise<void> {
       res.json({ data: await service.scan(currentUser(req), tripId(req), req.body as ScanBody) });
     },

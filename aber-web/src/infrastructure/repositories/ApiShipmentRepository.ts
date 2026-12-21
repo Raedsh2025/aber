@@ -16,6 +16,16 @@ interface Envelope<T> {
 }
 
 export class ApiShipmentRepository implements ShipmentRepository {
+  async accept(id: string) {
+    await http.post('/shipments/' + id + '/accept');
+  }
+  async reissue(id: string, reason: string) {
+    const result = await http.post<Envelope<{ deliveryOtp: string }>>(
+      '/shipments/' + id + '/reissue',
+      { reason, identityChecked: true },
+    );
+    return result.data.data.deliveryOtp;
+  }
   async create(input: CreateShipmentInput): Promise<Shipment> {
     const res = await http.post<Envelope<Shipment>>('/shipments', input);
     return res.data.data;

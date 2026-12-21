@@ -71,7 +71,14 @@ describe('BranchDailyReportPage', () => {
 
   it('shows COD collections even when no new shipments were created that day', async () => {
     useAuthStore.setState({ user: user('branch_staff') });
-    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, totalCod: 0, totalWeightKg: 0, totalPrice: 0, byStatus: {} });
+    branchDaily.mockResolvedValueOnce({
+      ...report,
+      shipmentsCount: 0,
+      totalCod: 0,
+      totalWeightKg: 0,
+      totalPrice: 0,
+      byStatus: {},
+    });
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('COD المحصّل')).toBeTruthy();
     expect(screen.queryByText('لا توجد شحنات في هذا اليوم')).toBeNull();
@@ -92,7 +99,14 @@ describe('BranchDailyReportPage', () => {
 
   it('shows an empty state for a day without shipments and an error with retry', async () => {
     useAuthStore.setState({ user: user('branch_staff') });
-    branchDaily.mockResolvedValueOnce({ ...report, shipmentsCount: 0, collectedCod: 0, settledCod: 0, pendingCod: 0, byStatus: {} });
+    branchDaily.mockResolvedValueOnce({
+      ...report,
+      shipmentsCount: 0,
+      collectedCod: 0,
+      settledCod: 0,
+      pendingCod: 0,
+      byStatus: {},
+    });
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('لا توجد شحنات في هذا اليوم')).toBeTruthy();
     cleanup();
@@ -103,16 +117,43 @@ describe('BranchDailyReportPage', () => {
 });
 
 describe('ShipmentLabelPage', () => {
-  const renderLabel = (): void => {
+  const renderLabel = (receipt = false): void => {
     render(
       <MemoryRouter initialEntries={['/branch/shipments/AB260000001/label']}>
         <Routes>
-          <Route path="/branch/shipments/:trackingNumber/label" element={<ShipmentLabelPage />} />
+          <Route
+            path="/branch/shipments/:trackingNumber/label"
+            element={<ShipmentLabelPage receipt={receipt} />}
+          />
         </Routes>
       </MemoryRouter>,
     );
   };
 
+  it('prints only a delivered shipment and omits private history', async () => {
+    getByTracking.mockResolvedValue({
+      trackingNumber: 'AB260000001',
+      receiverName: 'مريم',
+      status: 'delivered',
+      codAmount: 75000,
+      weightKg: 8,
+      tracking: {
+        originGovernorate: 'حلب',
+        destGovernorate: 'دمشق',
+        history: [{ status: 'delivered', changedAt: '2026-01-01T12:00:00Z', note: 'internal' }],
+      },
+    });
+    renderLabel(true);
+    expect(await screen.findByText('إيصال تسليم شحنة')).toBeTruthy();
+    expect(screen.getByText('75,000 ل.س')).toBeTruthy();
+    expect(screen.queryByText('internal')).toBeNull();
+  });
+  it('does not offer a receipt before delivery', async () => {
+    getByTracking.mockResolvedValue({ trackingNumber: 'AB260000001', status: 'arrived' });
+    renderLabel(true);
+    await screen.findByText(/يتوفر الإيصال بعد التسليم/);
+    expect(screen.queryByText('طباعة / حفظ PDF')).toBeNull();
+  });
   it('shows the tracking number and receiver on the label', async () => {
     getByTracking.mockResolvedValue({
       trackingNumber: 'AB260000001',

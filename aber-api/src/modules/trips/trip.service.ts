@@ -6,6 +6,7 @@ import type { ShipmentDto, ShipmentRepository } from '../shipments/shipment.repo
 import { matchManifest, type ManifestRow, type ManifestSummary } from './manifest';
 import type { TripDto, TripRepository, TripSuggestion } from './trip.repository';
 import type {
+  IncidentBody,
   Resources,
   CreateTripBody,
   ScanBody,
@@ -37,6 +38,7 @@ export interface TripService {
   assign(user: AuthUser, tripId: string, shipmentId: string): Promise<TripDto>;
   unassign(user: AuthUser, tripId: string, shipmentId: string): Promise<TripDto>;
   resources(user: AuthUser, tripId: string, body: Resources): Promise<TripDto>;
+  incident(user: AuthUser, tripId: string, body: IncidentBody): Promise<void>;
   scan(user: AuthUser, tripId: string, body: ScanBody): Promise<ScanResult>;
   changeStatus(user: AuthUser, tripId: string, next: TripStatus): Promise<TripDto>;
 }
@@ -252,6 +254,29 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         return mustFindTrip(tx.trips, tripId);
       });
     },
+    async incident(user, tripId, body) {
+      return transaction(async (tx) => {
+        const trip = await mustFindTrip(tx.trips, tripId, true);
+        assertTripAccess(user, trip);
+        if (user.role !== 'line_driver' || trip.status === 'closed')
+          throw new AppError(403, 'FORBIDDEN', 'البلاغ لسائق الرحلة المفتوحة فقط');
+        const s = await tx.shipments.findById(body.shipmentId, true);
+        if (!s || s.companyId !== trip.companyId || s.tripId !== trip.id)
+          throw new AppError(409, 'NOT_IN_TRIP', 'الشحنة خارج البيان');
+        if (s.acceptedAt || !canTransition(s.status, 'issue'))
+          throw new AppError(409, 'INVALID_STATE', 'لا يمكن تسجيل بلاغ في الحالة الحالية');
+        const label = { damage: 'تلف', missing: 'فقدان', delay: 'تأخير', other: 'أخرى' }[
+          body.category
+        ];
+        await tx.shipments.updateStatus(s.id, 'issue');
+        await tx.shipments.insertLog(
+          s.id,
+          'issue',
+          'بلاغ السائق · ' + label + ' · ' + body.note,
+          user.id,
+        );
+      });
+    },
     async scan(user, tripId, body) {
       if (user.role !== 'line_driver' && user.role !== 'company_admin') {
         throw new AppError(403, 'FORBIDDEN', 'مسح بيان الرحلة متاح للسائق أو مدير الشركة');
@@ -351,8 +376,19 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
               { notLoaded, missing },
             );
           }
+          const pending = rows.filter(
+            (r) =>
+              r.status === 'issue' ||
+              (r.arrived && !r.acceptedAt && r.status !== 'delivered' && r.status !== 'returned'),
+          );
+          if (pending.length)
+            throw new AppError(
+              409,
+              'HANDOVER_REQUIRED',
+              'أكمل تأكيد العهدة وعالج المشكلات قبل الإغلاق',
+              { pending: pending.map((r) => r.trackingNumber) },
+            );
         }
-
         await tx.trips.updateStatus(tripId, next);
         return mustFindTrip(tx.trips, tripId);
       });
