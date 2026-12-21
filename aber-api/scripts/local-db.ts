@@ -1,12 +1,34 @@
 import 'dotenv/config';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { Client, DatabaseError } from 'pg';
-import { localConfig, upgradeBody } from './localDatabase';
+import { installationFiles, createDatabaseSQL, localConfig, upgradeBody } from './localDatabase';
 
-const migration = (name: string) => readFileSync('db/migrations/' + name + '.sql', 'utf8');
+const migration = (name: string) => readFileSync('db/migrations/' + name, 'utf8');
 async function run() {
   const init = process.argv.includes('--init');
   const config = localConfig(process.env.DATABASE_URL);
+  // New installs include every migration. Only explicitly replayable upgrades run on existing databases.
+  const files = init ? installationFiles(readdirSync('db/migrations')) : [];
+  const upgrades = (init ? files.slice(2) : ['003_shipment_handover.sql', '004_dispatch.sql']).map(
+    (file) => ({ file, sql: upgradeBody(migration(file)) }),
+  );
+  if (init && process.argv.includes('--create')) {
+    const sql = createDatabaseSQL(config.database);
+    const admin = new Client({ ...config, database: 'postgres' });
+    await admin.connect();
+    try {
+      await admin.query(sql);
+      console.log('تم إنشاء القاعدة المحلية.');
+    } catch (error) {
+      if (error instanceof DatabaseError && error.code === '42501')
+        throw new Error('يتطلب إنشاء القاعدة حساب PostgreSQL محلياً يملك صلاحية CREATEDB.', {
+          cause: error,
+        });
+      throw error;
+    } finally {
+      await admin.end();
+    }
+  }
   const db = new Client(config);
   await db.connect();
   try {
@@ -22,8 +44,8 @@ async function run() {
       );
       if (used.rowCount)
         throw new Error('القاعدة غير فارغة. لتحديث قاعدة عابر الحالية استخدم npm run db:update.');
-      await db.query(migration('001_init'));
-      await db.query(migration('002_seed_demo'));
+      await db.query(migration(files[0]));
+      await db.query(migration(files[1]));
     }
     const base =
       await db.query(`SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema='public' AND (table_name,column_name) IN (
@@ -32,9 +54,9 @@ async function run() {
       throw new Error(
         'لم أجد جداول عابر الأساسية. راجع اسم القاعدة. استخدم npm run db:init فقط لقاعدة جديدة فارغة.',
       );
-    for (const file of ['003_shipment_handover', '004_dispatch']) {
+    for (const { file, sql } of upgrades) {
       console.log('تطبيق', file);
-      await db.query(upgradeBody(migration(file)));
+      await db.query(sql);
     }
     const result =
       await db.query(`SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema='public' AND (table_name,column_name,udt_name) IN (
@@ -61,6 +83,8 @@ async function run() {
 run().catch((error: Error & { code?: string }) => {
   const messages: Record<string, string> = {
     ECONNREFUSED: 'تحقق من تشغيل PostgreSQL ورقم المنفذ.',
+    '42P04':
+      'القاعدة موجودة. استخدم npm run db:init إذا كانت فارغة أو npm run db:update لتحديث عابر.',
     '28P01': 'تحقق من اسم المستخدم وكلمة المرور المحلية.',
     '3D000': 'قاعدة البيانات غير موجودة. تحقق من الاسم أو أنشئ قاعدة فارغة أولاً.',
     '42501': 'استخدم حساب مالك جداول عابر.',

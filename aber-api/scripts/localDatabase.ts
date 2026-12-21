@@ -47,3 +47,19 @@ export function upgradeBody(sql: string): string {
     throw new Error('تعذر التحقق من حدود معاملة التحديث.');
   return match[2];
 }
+
+export function installationFiles(files: string[]): string[] {
+  const sql = files.filter((name) => name.endsWith('.sql')).sort();
+  if (
+    sql.length < 4 ||
+    sql.some((name, i) => !name.startsWith(String(i + 1).padStart(3, '0') + '_'))
+  )
+    throw new Error('ملفات تأسيس قاعدة البيانات ناقصة أو مكررة. راجع db/migrations.');
+  return sql;
+}
+
+export function createDatabaseSQL(name: string | undefined): string {
+  if (!name || !/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(name))
+    throw new Error('استخدم اسم قاعدة محلية بسيطاً مثل aber_local.');
+  return `CREATE DATABASE "${name}" TEMPLATE template0 ENCODING 'UTF8'`;
+}

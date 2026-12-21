@@ -6,17 +6,14 @@ Graduation project. Product reference: `docs/aber_project_blueprint.md`. Coding 
 
 ## Project status
 
-The project now supports two database environments:
-
-- **Local development:** PostgreSQL running on the developer's machine.
-- **Hosted environment:** Supabase PostgreSQL, retained for hosted use and deployment.
+[دليل التأسيس على لابتوب جديد](docs/NEW_LAPTOP.md) · Local PostgreSQL only.
 
 The local environment has been initialized and manually verified:
 
 - PostgreSQL 19 local service and database `aber_local`.
 - Database schema created from the SQL migrations.
 - 14 governorates, 1 demo company, 3 branches and 6 initial route prices.
-- Demo seed created 5 user accounts, 4 trips and 15 shipments.
+- Demo seed created 7 user accounts, 4 trips and 15 shipments.
 - API database health check returned `status: ok`.
 - Admin login through the local API returned a JWT.
 
@@ -102,36 +99,26 @@ npm run db:update
 
 Check each command succeeded before continuing. The updater runs 003 and 004 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
 
-### 1. Create a new local database only if needed
+### 1. Configure a new laptop
 
-Install PostgreSQL and make sure its Windows service is running. Create an empty database in pgAdmin or use the following command.
-
-```powershell
-psql -U postgres -h localhost -p 5432 -c "CREATE DATABASE aber_local"
-```
-
-### 2. Configure the API and initialize the empty database
-
-The API reads `DATABASE_URL` and `DATABASE_SSL` from `aber-api/.env`. Configure them for your local PostgreSQL instance.
-
-For a local PowerShell session, set the local connection in the same terminal before running the API or database scripts:
+Install Node.js 22 LTS and PostgreSQL. Start the local PostgreSQL service. In a fresh VS Code PowerShell terminal at the repository root, run:
 
 ```powershell
 cd aber-api
-$env:DATABASE_URL = "postgresql://postgres:YOUR_URL_ENCODED_PASSWORD@localhost:5432/aber_local"
-$env:DATABASE_SSL = "false"
+npm ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-Replace the placeholder with your local PostgreSQL password. URL-encode special characters in the password. Do not commit credentials or paste them into issues or chat.
+Save the generated value as JWT_SECRET in .env. Replace YOUR_LOCAL_PASSWORD with the URL-encoded local PostgreSQL password. Check DATABASE_URL points to aber_local and DATABASE_SSL is false. Shell variables override .env.
 
-These PowerShell environment variables apply only to the current terminal session. Set them again in each new terminal that runs an API command. The API's `dotenv/config` loads `.env`; the shell variables above take precedence over values loaded from that file.
-
-With the connection configured, initialize a new empty database once. This runs migrations 001 through 004. No extra PostgreSQL roles are required.
+### 2. Create and initialize the database
 
 ```powershell
-npm ci
-npm run db:init
+npm run db:setup
 ```
+
+Requires CREATEDB. This refuses existing names and creates the database before applying all numbered SQL files in one transaction. If the schema transaction fails, fix the error and run `npm run db:init` on the empty database. Use `npm run db:update` for an existing installation. New migrations after 002 must use the same outer BEGIN/COMMIT format as 003. Add only replayable upgrades to the existing-database list in scripts/local-db.ts.
 
 ### 3. Seed demo users and operational data
 
@@ -198,17 +185,6 @@ Demo delivery OTP: `123456`.
 
 A 5-minute demo script (Arabic) is in `docs/DEMO.md`.
 
-### Switching between local PostgreSQL and Supabase
-
-The API uses the database URL supplied through the environment:
-
-| Environment | `DATABASE_URL` | `DATABASE_SSL` |
-| --- | --- | --- |
-| Local development | Local PostgreSQL database `aber_local` | `false` |
-| Hosted Supabase | Supabase Session pooler connection string | `true` |
-
-Set the correct values in the terminal/environment used to start the API. Do not point local seed scripts at production unless that is explicitly intended. Keep the Supabase credentials private and separate from local credentials.
-
 ## Environment variables
 
 API (`aber-api/.env`, see `.env.example`):
@@ -217,7 +193,7 @@ API (`aber-api/.env`, see `.env.example`):
 | --- | --- |
 | `NODE_ENV` | Runtime environment: development, test or production |
 | `DATABASE_URL` | PostgreSQL connection string |
-| `DATABASE_SSL` | `true` for the configured Supabase connection; `false` for local PostgreSQL |
+| `DATABASE_SSL` | `false` for local PostgreSQL |
 | `JWT_SECRET` | Random text, at least 32 characters. Keep it the same between runs |
 | `JWT_EXPIRES_IN` | Token lifetime, default `8h` |
 | `CORS_ORIGIN` | Allowed web origin(s), comma separated |
@@ -235,17 +211,6 @@ Optional script variables:
 Web (`aber-web/.env`): `VITE_API_URL`, the API base URL including `/api`. It is public, not a secret.
 
 Never commit `.env` files, database URLs containing passwords, JWT secrets or real account passwords. The repository's root `.gitignore` excludes `.env` and `.env.*`, while allowing `.env.example`.
-
-## Supabase setup (hosted database)
-
-1. Create or select the Supabase project.
-2. Use the **Session pooler** connection string for `DATABASE_URL`; URL-encode special characters in the password.
-3. In the Supabase SQL editor, run `aber-api/db/migrations/001_init.sql` and then `002_seed_demo.sql` only if the schema has not already been created. Apply `003_shipment_handover.sql` then `004_dispatch.sql` to both new and existing databases before deploying the API.
-4. Configure `DATABASE_SSL=true` for the hosted connection.
-5. Create or update demo data with `npm run seed:demo` only when intentionally targeting that environment. Set the required environment variables first.
-6. Run `npm run verify:env` (see `docs/VERIFY.md`) to check database connectivity, RLS, privileges and route prices.
-
-The file `aber-api/db/demo/003_demo_data.sql` is an alternative SQL demo-data script written for the Supabase setup (it references the `extensions` schema and `pgcrypto`). Prefer the TypeScript `npm run seed:demo` script for local development.
 
 ## Tests and checks
 
@@ -279,7 +244,6 @@ Full Arabic guide: `deploy/DEPLOYMENT_AR.md`.
 
 - **API on Render or Railway.** Root directory `aber-api`. Build: `npm ci && npm run build`. Start: `npm start`. Set `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN` (your web URL). Check `GET /health` and `GET /health/db`.
 - **Web on Vercel or Netlify.** Root directory `aber-web`. Build: `npm run build`, output `dist`. Set `VITE_API_URL=https://<your-api>/api`. The SPA fallback is already configured (`vercel.json`, `public/_redirects`), so opening an inner URL directly works.
-- **Keep-alive.** `deploy/keepalive.yml` is a GitHub Actions workflow that calls `/health/db` every 3 days. Copy it to `.github/workflows/keepalive.yml` and set a repository variable `API_URL`. This lowers the chance that a free Supabase project is paused for inactivity. It is not a guarantee.
 - After deploying, run the checks in `docs/VERIFY.md`.
 
 ## Scope and known limitations

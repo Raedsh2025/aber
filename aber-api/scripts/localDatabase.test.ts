@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localConfig, upgradeBody } from './localDatabase';
+import { installationFiles, createDatabaseSQL, localConfig, upgradeBody } from './localDatabase';
 describe('local database updates', () => {
   it('uses the database in the local connection URL', () => {
     expect(localConfig('postgresql://postgres:a%40b@localhost:5433/aber_db')).toMatchObject({
@@ -18,5 +18,19 @@ describe('local database updates', () => {
   it('preserves PL/pgSQL blocks but rejects a premature commit', () => {
     expect(upgradeBody('-- test\r\nBEGIN;\r\nDO $$ BEGIN END $$;\nCOMMIT;')).toContain('BEGIN END');
     expect(() => upgradeBody('BEGIN;\nCOMMIT;\nCOMMIT;')).toThrow();
+  });
+});
+
+describe('new laptop', () => {
+  it('orders all installation scripts and rejects gaps or duplicates', () => {
+    const files = ['001_a.sql', '002_b.sql', '003_c.sql', '004_d.sql', '005_e.sql'];
+    expect(installationFiles([...files].reverse())).toEqual(files);
+    expect(() => installationFiles(files.slice(1))).toThrow();
+    expect(() => installationFiles([...files, '005_f.sql'])).toThrow();
+  });
+  it('validates database identifiers before creation', () => {
+    expect(createDatabaseSQL('aber_local')).toContain('"aber_local"');
+    for (const name of [undefined, 'a'.repeat(64), 'db"test', 'bad-name'])
+      expect(() => createDatabaseSQL(name)).toThrow();
   });
 });
