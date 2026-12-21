@@ -21,6 +21,7 @@ import { Timeline } from '@/presentation/components/ui/Timeline';
 import { useAdvanceStatus } from './hooks/useAdvanceStatus';
 import { useDeliver } from './hooks/useDeliver';
 
+import { TripAssignment } from './TripAssignment';
 import { useAuthStore } from '@/presentation/stores/authStore';
 
 export function ShipmentDetailPage(): JSX.Element {
@@ -28,6 +29,7 @@ export function ShipmentDetailPage(): JSX.Element {
   const user = useAuthStore((state) => state.user);
   const [shipment, setShipment] = useState<ShipmentDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [note, setNote] = useState('');
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState<string | null>(null);
   const advance = useAdvanceStatus();
@@ -61,15 +63,21 @@ export function ShipmentDetailPage(): JSX.Element {
   const origin = user?.role === 'branch_staff' && user.branchId === shipment.originBranchId;
   const operator = user?.companyId === shipment.companyId && (manager || origin || destination);
   const canDeliver = operator && (manager || destination) && shipment.status === 'arrived';
+  const previous = tracking.history
+    .slice()
+    .reverse()
+    .find((item) => item.status !== 'issue')?.status;
   const options = nextStatuses(shipment.status).filter((status) => {
     if (!operator) return false;
+    if (shipment.status === 'issue') return status === previous;
     if (status === 'returned') return manager || destination || shipment.status === 'received';
     return status === 'issue' || status === 'received';
   });
 
   const onAdvance = async (next: (typeof options)[number]): Promise<void> => {
     try {
-      await advance.run(shipment, next);
+      await advance.run(shipment, next, note.trim() || undefined);
+      setNote('');
       reload();
     } catch {
       // Shown through advance.error.
@@ -145,9 +153,24 @@ export function ShipmentDetailPage(): JSX.Element {
         </dl>
       </Card>
 
+      {operator && (manager || origin) && shipment.status === 'received' && (
+        <TripAssignment
+          key={shipment.id + (shipment.tripId ?? '')}
+          shipment={shipment}
+          reload={reload}
+        />
+      )}
       {options.length > 0 && (
         <Card className="no-print">
           <h3 className="mb-3 font-bold text-navy-900">تغيير الحالة</h3>
+          <div className="mb-3">
+            <Input
+              label="ملاحظة داخلية (مثل سبب التأخير أو التلف أو الإرجاع)"
+              value={note}
+              maxLength={300}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
           <div className="flex flex-wrap gap-3">
             {options.map((next) => (
               <Button
@@ -156,6 +179,7 @@ export function ShipmentDetailPage(): JSX.Element {
                 loading={advance.loading}
                 onClick={() => void onAdvance(next)}
               >
+                {shipment.status === 'issue' ? 'حل المشكلة والعودة إلى ' : ''}
                 {SHIPMENT_STATUS_LABEL[next]}
               </Button>
             ))}

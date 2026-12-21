@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import type { JSX } from 'react';
 import { useForm } from 'react-hook-form';
@@ -123,7 +124,12 @@ export function AdminTripsPage(): JSX.Element {
                     </span>
                   </p>
                 </span>
-                <TripStatusBadge status={t.status} />
+                <div className="flex items-center gap-3">
+                  <TripStatusBadge status={t.status} />
+                  <Link className="font-bold text-navy-700 underline" to={'/admin/trips/' + t.id}>
+                    بيان الرحلة
+                  </Link>
+                </div>
               </li>
             ))}
           </ul>

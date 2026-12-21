@@ -251,7 +251,7 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
 
       const history = await db.query<TrackingDetails['history'][number]>(
         `SELECT status, changed_at AS "changedAt", note
-           FROM shipment_status_log WHERE shipment_id = $1 ORDER BY changed_at ASC`,
+           FROM shipment_status_log WHERE shipment_id = $1 ORDER BY id ASC`,
         [row.id],
       );
       // Internal history includes staff notes. Public responses are projected in the service.

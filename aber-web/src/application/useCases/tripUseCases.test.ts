@@ -23,6 +23,9 @@ const trip = (status: Trip['status']): Trip => ({
 const fakeRepo = (): TripRepository => ({
   create: vi.fn().mockResolvedValue({}),
   list: vi.fn(),
+  suggest: vi.fn(),
+  setAssignment: vi.fn(),
+  updateResources: vi.fn(),
   getManifest: vi.fn(),
   scan: vi.fn().mockResolvedValue({ duplicate: false }),
   changeStatus: vi.fn().mockResolvedValue({}),

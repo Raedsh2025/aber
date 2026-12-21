@@ -105,6 +105,10 @@ function setup() {
       Promise.resolve(
         id === vehicleId ? { company_id: companyA, capacity_kg: 80, is_active: true } : undefined,
       ),
+    updateResources: async (id, driverId, vehicleId, capacityKg) => {
+      const trip = trips.find((t) => t.id === id);
+      if (trip) Object.assign(trip, { driverId, vehicleId, capacityKg });
+    },
     assignShipment: (tripId, shipmentId) => {
       const s = shipments.find((x) => x.id === shipmentId);
       if (s) s.tripId = tripId;
@@ -325,6 +329,47 @@ describe('full trip flow with manifest matching', () => {
     expect((await ctx.service.changeStatus(admin, trip.id, 'closed')).status).toBe('closed');
   });
 
+  it('rejects incomplete departure and lets the origin reassign only unscanned cargo', async () => {
+    const trip = await openTrip();
+    const other = await openTrip();
+    const a = ctx.addShipment(),
+      b = ctx.addShipment();
+    await ctx.service.assign(admin, trip.id, a.id);
+    await ctx.service.assign(admin, trip.id, b.id);
+    await ctx.service.scan(admin, trip.id, { trackingNumber: a.trackingNumber, type: 'load' });
+    await expect(ctx.service.changeStatus(admin, trip.id, 'in_transit')).rejects.toMatchObject({
+      code: 'INCOMPLETE_LOAD',
+    });
+    expect(a.status).toBe('loaded');
+    await expect(ctx.service.unassign(admin, trip.id, a.id)).rejects.toMatchObject({
+      code: 'INVALID_STATE',
+    });
+    await expect(
+      ctx.service.unassign(makeUser('branch_staff', { branchId: branchAlp }), trip.id, b.id),
+    ).rejects.toMatchObject({ status: 403 });
+    const origin = makeUser('branch_staff');
+    await ctx.service.unassign(origin, trip.id, b.id);
+    await ctx.service.assign(origin, other.id, b.id);
+    expect(b.tripId).toBe(other.id);
+    await ctx.service.changeStatus(admin, trip.id, 'in_transit');
+    expect(a.status).toBe('in_transit');
+    await expect(ctx.service.resources(admin, trip.id, { driverId })).rejects.toMatchObject({
+      code: 'TRIP_NOT_OPEN',
+    });
+  });
+
+  it('validates replacement resources and reserved weight', async () => {
+    const t = await ctx.service.create(admin, { ...tripBody, driverId: undefined });
+    await expect(
+      ctx.service.resources(admin, t.id, { driverId: randomUUID() }),
+    ).rejects.toMatchObject({ code: 'INVALID_DRIVER' });
+    expect((await ctx.service.resources(admin, t.id, { driverId })).driverId).toBe(driverId);
+    await ctx.service.assign(admin, t.id, ctx.addShipment({ weightKg: 90 }).id);
+    await expect(ctx.service.resources(admin, t.id, { vehicleId })).rejects.toMatchObject({
+      code: 'CAPACITY_EXCEEDED',
+    });
+  });
+
   it('blocks closing when an assigned shipment was never loaded', async () => {
     const trip = await openTrip();
     const loaded = ctx.addShipment({ weightKg: 10 });
@@ -333,10 +378,18 @@ describe('full trip flow with manifest matching', () => {
     await ctx.service.assign(admin, trip.id, notLoaded.id);
     const driver = makeUser('line_driver', { id: driverId });
 
-    await ctx.service.scan(driver, trip.id, { trackingNumber: loaded.trackingNumber, type: 'load' });
-    await ctx.service.changeStatus(driver, trip.id, 'in_transit');
+    await ctx.service.scan(driver, trip.id, {
+      trackingNumber: loaded.trackingNumber,
+      type: 'load',
+    });
+    // Simulate a trip that departed before the new completeness rule.
+    ctx.trips[0]!.status = 'in_transit';
+    loaded.status = 'in_transit';
     await ctx.service.changeStatus(driver, trip.id, 'arrived');
-    await ctx.service.scan(driver, trip.id, { trackingNumber: loaded.trackingNumber, type: 'arrive' });
+    await ctx.service.scan(driver, trip.id, {
+      trackingNumber: loaded.trackingNumber,
+      type: 'arrive',
+    });
 
     await expect(ctx.service.changeStatus(admin, trip.id, 'closed')).rejects.toMatchObject({
       code: 'MANIFEST_MISMATCH',
@@ -361,7 +414,13 @@ describe('full trip flow with manifest matching', () => {
     const trip = await openTrip();
     const remoteStaff = makeUser('branch_staff', { branchId: branchOther });
     await expect(ctx.service.manifest(remoteStaff, trip.id)).rejects.toMatchObject({ status: 403 });
-    expect(() => ctx.service.suggest(remoteStaff, { originBranchId: branchDam, destBranchId: branchAlp, weightKg: 5 })).toThrow('يمكنك اقتراح رحلات الانطلاق من فرعك فقط');
+    expect(() =>
+      ctx.service.suggest(remoteStaff, {
+        originBranchId: branchDam,
+        destBranchId: branchAlp,
+        weightKg: 5,
+      }),
+    ).toThrow('يمكنك اقتراح رحلات الانطلاق من فرعك فقط');
   });
 
   it('only lets the assigned driver work on the trip, and drivers cannot close it', async () => {

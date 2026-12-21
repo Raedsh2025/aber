@@ -3,7 +3,7 @@ import { authorize } from '../../middlewares/authorize';
 import { validateBody } from '../../middlewares/validateBody';
 import { asyncHandler as h } from '../../shared/asyncHandler';
 import { createTripController } from './trip.controller';
-import { assignBody, createTripBody, scanBody, tripStatusBody } from './trip.schema';
+import { resourcesBody, assignBody, createTripBody, scanBody, tripStatusBody } from './trip.schema';
 import type { TripService } from './trip.service';
 
 // authenticate is injected so the router can be tested without real secrets.
@@ -21,8 +21,14 @@ export function createTripRouter(service: TripService, authenticate: RequestHand
   router.get('/', operators, h(c.list));
   // "/suggest" must be declared before "/:id" routes.
   router.get('/suggest', staff, h(c.suggest));
-  router.get('/:id/manifest', authorize('branch_staff', 'company_admin', 'line_driver'), h(c.manifest));
+  router.get(
+    '/:id/manifest',
+    authorize('branch_staff', 'company_admin', 'line_driver'),
+    h(c.manifest),
+  );
   router.post('/:id/assign', staff, validateBody(assignBody), h(c.assign));
+  router.post('/:id/unassign', staff, validateBody(assignBody), h(c.unassign));
+  router.patch('/:id/resources', manager, validateBody(resourcesBody), h(c.resources));
   router.post('/:id/scan', field, validateBody(scanBody), h(c.scan));
   router.patch('/:id/status', field, validateBody(tripStatusBody), h(c.changeStatus));
   return router;

@@ -8,7 +8,7 @@ import {
   type CreateTripBody,
   type ScanBody,
 } from './trip.schema';
-import { assignBody, tripStatusBody } from './trip.schema';
+import { resourcesBody, assignBody, tripStatusBody } from './trip.schema';
 import type { TripService } from './trip.service';
 
 // authenticate guarantees req.user on protected routes. This only narrows the type.
@@ -39,6 +39,15 @@ export function createTripController(service: TripService) {
     async assign(req: Request, res: Response): Promise<void> {
       const { shipmentId } = assignBody.parse(req.body);
       res.json({ data: await service.assign(currentUser(req), tripId(req), shipmentId) });
+    },
+    async unassign(req: Request, res: Response): Promise<void> {
+      const { shipmentId } = assignBody.parse(req.body);
+      res.json({ data: await service.unassign(currentUser(req), tripId(req), shipmentId) });
+    },
+    async resources(req: Request, res: Response): Promise<void> {
+      res.json({
+        data: await service.resources(currentUser(req), tripId(req), resourcesBody.parse(req.body)),
+      });
     },
     async scan(req: Request, res: Response): Promise<void> {
       res.json({ data: await service.scan(currentUser(req), tripId(req), req.body as ScanBody) });

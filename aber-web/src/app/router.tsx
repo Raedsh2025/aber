@@ -40,6 +40,7 @@ export const routes: RouteObject[] = [
               { path: '/admin/branches', element: <BranchesPage /> },
               { path: '/admin/staff', element: <StaffPage /> },
               { path: '/admin/vehicles', element: <VehiclesPage /> },
+              { path: '/admin/trips/:tripId', element: <TripManifestPage /> },
               { path: '/admin/trips', element: <AdminTripsPage /> },
             ],
           },

@@ -203,6 +203,26 @@ describe('shipmentService.changeStatus', () => {
     });
   });
 
+  it('restores the recorded stage after an incident without inventing a scan', async () => {
+    const user = makeUser('branch_staff');
+    const s = await service.create(user, body);
+    fake.shipments[0].status = 'loaded';
+    await service.changeStatus(user, s.id, 'issue', 'تلف');
+    const get = fake.repo.trackingDetails;
+    fake.repo.trackingDetails = async (number) => {
+      const data = await get(number);
+      data?.history.unshift({ status: 'loaded', changedAt: s.createdAt, note: null });
+      return data;
+    };
+    await expect(service.changeStatus(user, s.id, 'arrived')).rejects.toMatchObject({
+      code: 'RESOLVE_ISSUE',
+    });
+    await expect(service.changeStatus(user, s.id, 'returned')).rejects.toMatchObject({
+      code: 'RESOLVE_ISSUE',
+    });
+    expect((await service.changeStatus(user, s.id, 'loaded')).status).toBe('loaded');
+  });
+
   it('forces delivery through the OTP endpoint', async () => {
     const user = makeUser('branch_staff');
     const s = await service.create(user, body);

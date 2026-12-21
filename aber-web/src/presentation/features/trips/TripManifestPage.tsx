@@ -3,7 +3,15 @@ import type { JSX } from 'react';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Trip } from '@/domain/entities/Trip';
-import { nextDriverStatus, scanTypeFor, TRIP_ACTION_LABEL } from '@/domain/services/tripStatus';
+import { useAuthStore } from '@/presentation/stores/authStore';
+import { PrintButton } from '@/presentation/components/ui/PrintButton';
+import { TripResourcesForm } from './TripResourcesForm';
+import {
+  nextTripStatus,
+  nextDriverStatus,
+  scanTypeFor,
+  TRIP_ACTION_LABEL,
+} from '@/domain/services/tripStatus';
 import { QrScanner } from '@/presentation/components/shared/QrScanner';
 import { Button } from '@/presentation/components/ui/Button';
 import { Card } from '@/presentation/components/ui/Card';
@@ -73,6 +81,7 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
 }
 
 export function TripManifestPage(): JSX.Element {
+  const manager = useAuthStore((s) => s.user?.role === 'company_admin');
   const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);
   const { branches } = useBranches();
@@ -83,16 +92,29 @@ export function TripManifestPage(): JSX.Element {
     return <ErrorState message={error ?? 'الرحلة غير موجودة'} onRetry={reload} />;
 
   const { trip, shipments, summary } = manifest;
-  const next = nextDriverStatus(trip.status);
+  const next = manager ? nextTripStatus(trip.status) : nextDriverStatus(trip.status);
+  const blocked =
+    next === 'in_transit'
+      ? summary.notLoaded.length > 0 ||
+        !summary.loaded ||
+        shipments.some((s) => s.status === 'issue')
+      : next === 'closed' && (summary.notLoaded.length > 0 || summary.missing.length > 0);
   const scanType = scanTypeFor(trip.status);
   const done = scanType === 'arrive' ? summary.arrived : summary.loaded;
   const percent = summary.assigned > 0 ? (done / summary.assigned) * 100 : 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/driver/trips" className="text-navy-700 underline-offset-4 hover:underline">
-        العودة إلى رحلاتي
+      <Link
+        to={manager ? '/admin/trips' : '/driver/trips'}
+        className="no-print text-navy-700 underline-offset-4 hover:underline"
+      >
+        العودة إلى الرحلات
       </Link>
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold">كشف الرحلة · {trip.id.slice(0, 8)}</h2>
+        <PrintButton />
+      </div>
 
       <Card variant="highlight" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -118,11 +140,35 @@ export function TripManifestPage(): JSX.Element {
             />
           </div>
         </div>
+        <p>
+          الوزن المسند {trip.loadedKg} كغ · المتبقي {trip.freeKg} كغ · السعة {trip.capacityKg} كغ
+        </p>
+        <p>
+          المسندة {summary.assigned} · المحمّلة {summary.loaded} · الواصلة {summary.arrived}
+        </p>
+        {summary.notLoaded.length > 0 && (
+          <p className="text-warning">
+            بانتظار التحميل أو فك الإسناد من تفاصيل الشحنة · {summary.notLoaded.join('، ')}
+          </p>
+        )}
+        {blocked && (
+          <p role="alert">
+            {next === 'closed'
+              ? 'أكمل مطابقة البيان قبل الإغلاق'
+              : 'يجب تحميل شحنة واحدة على الأقل ومعالجة النواقص والمشكلات قبل الانطلاق'}
+          </p>
+        )}
         {next && (
           <Button
+            className="no-print"
+            disabled={blocked}
             size="lg"
             loading={advance.loading}
-            onClick={() => advance.run(trip).catch(() => undefined)}
+            onClick={() => {
+              if (next === 'closed' && !window.confirm('تأكيد إغلاق الرحلة بعد مطابقة البيان؟'))
+                return;
+              void advance.run(trip).catch(() => undefined);
+            }}
           >
             {TRIP_ACTION_LABEL[trip.status]}
           </Button>
@@ -134,7 +180,19 @@ export function TripManifestPage(): JSX.Element {
         )}
       </Card>
 
-      <ScanPanel trip={trip} onDone={reload} />
+      {manager && scanType === 'load' && (
+        <TripResourcesForm
+          key={trip.id + trip.driverId + trip.vehicleId}
+          trip={trip}
+          loaded={summary.loaded > 0}
+          reload={reload}
+        />
+      )}
+      {scanType && (
+        <div className="no-print">
+          <ScanPanel trip={trip} onDone={reload} />
+        </div>
+      )}
 
       {scanType === 'arrive' && summary.missing.length > 0 && (
         <Card className="flex gap-3 border-warning/40 bg-gold-100">
@@ -177,7 +235,16 @@ export function TripManifestPage(): JSX.Element {
                   <span dir="ltr" className="text-small text-muted">
                     {row.weightKg} kg
                   </span>
+                  {row.arrived && <span className="text-success">تم مسح الوصول</span>}
                   <StatusBadge status={row.status} />
+                  {manager && (
+                    <Link
+                      className="no-print underline"
+                      to={'/branch/shipments/' + row.trackingNumber}
+                    >
+                      التفاصيل
+                    </Link>
+                  )}
                 </span>
               </li>
             ))}

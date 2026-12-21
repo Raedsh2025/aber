@@ -135,7 +135,20 @@ export function createShipmentService(
       return transaction(async (tx) => {
         const current = await mustFind(tx, id, true); // Row lock prevents concurrent changes.
         assertSameCompany(user, current.companyId);
-        if (next === 'loaded' || next === 'in_transit' || next === 'arrived') {
+        // Restore only the last recorded stage. An incident cannot invent a scan.
+        if (current.status === 'issue') {
+          const tracking = await tx.trackingDetails(current.trackingNumber);
+          const previous = tracking?.history
+            .slice()
+            .reverse()
+            .find((item) => item.status !== 'issue')?.status;
+          if (!previous || next !== previous)
+            throw new AppError(
+              409,
+              'RESOLVE_ISSUE',
+              'عالج المشكلة بالعودة إلى آخر حالة مسجلة أولاً',
+            );
+        } else if (next === 'loaded' || next === 'in_transit' || next === 'arrived') {
           throw new AppError(409, 'SCAN_REQUIRED', 'هذه الحالة لا تُحدّث إلا عبر مسح بيان الرحلة');
         }
         if (
@@ -224,7 +237,9 @@ export function createShipmentService(
         status,
         originGovernorate,
         destGovernorate,
-        history: history.map(({ status, changedAt }) => ({ status, changedAt })),
+        history: history
+          .filter((event, index) => event.status !== history[index - 1]?.status)
+          .map(({ status, changedAt }) => ({ status, changedAt })),
       };
     },
   };

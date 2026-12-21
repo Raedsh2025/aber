@@ -40,7 +40,12 @@ export interface NewTrip {
 
 export interface TripRepository {
   findById(id: string, lock?: boolean): Promise<TripDto | undefined>;
-  list(filters: TripListQuery, companyId: string, driverId: string | null, branchId?: string | null): Promise<TripDto[]>;
+  list(
+    filters: TripListQuery,
+    companyId: string,
+    driverId: string | null,
+    branchId?: string | null,
+  ): Promise<TripDto[]>;
   suggest(companyId: string, from: string, to: string, weightKg: number): Promise<TripSuggestion[]>;
   insert(trip: NewTrip): Promise<string>;
   updateStatus(id: string, status: TripStatus): Promise<void>;
@@ -51,7 +56,13 @@ export interface TripRepository {
   findVehicle(
     id: string,
   ): Promise<{ company_id: string; capacity_kg: number; is_active: boolean } | undefined>;
-  assignShipment(tripId: string, shipmentId: string): Promise<void>;
+  updateResources(
+    id: string,
+    driver: string | null,
+    vehicle: string | null,
+    capacity: number,
+  ): Promise<void>;
+  assignShipment(tripId: string | null, shipmentId: string): Promise<void>;
   hasScan(tripId: string, shipmentId: string, type: ScanType): Promise<boolean>;
   insertScan(tripId: string, shipmentId: string, type: ScanType, by: string): Promise<void>;
   manifest(tripId: string): Promise<ManifestRow[]>;
@@ -173,6 +184,14 @@ export function createTripRepository(db: Queryable): TripRepository {
       return rows[0];
     },
 
+    async updateResources(id, driver, vehicle, capacity) {
+      await db.query('UPDATE trips SET driver_id=$2, vehicle_id=$3, capacity_kg=$4 WHERE id=$1', [
+        id,
+        driver,
+        vehicle,
+        capacity,
+      ]);
+    },
     async assignShipment(tripId, shipmentId) {
       await db.query('UPDATE shipments SET trip_id = $1, updated_at = now() WHERE id = $2', [
         tripId,

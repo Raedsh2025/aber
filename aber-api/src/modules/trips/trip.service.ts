@@ -5,7 +5,13 @@ import { canTripTransition, type TripStatus } from '../../shared/domain/tripStat
 import type { ShipmentDto, ShipmentRepository } from '../shipments/shipment.repository';
 import { matchManifest, type ManifestRow, type ManifestSummary } from './manifest';
 import type { TripDto, TripRepository, TripSuggestion } from './trip.repository';
-import type { CreateTripBody, ScanBody, SuggestQuery, TripListQuery } from './trip.schema';
+import type {
+  Resources,
+  CreateTripBody,
+  ScanBody,
+  SuggestQuery,
+  TripListQuery,
+} from './trip.schema';
 
 export interface TripRepos {
   trips: TripRepository;
@@ -29,6 +35,8 @@ export interface TripService {
     tripId: string,
   ): Promise<{ trip: TripDto; shipments: ManifestRow[]; summary: ManifestSummary }>;
   assign(user: AuthUser, tripId: string, shipmentId: string): Promise<TripDto>;
+  unassign(user: AuthUser, tripId: string, shipmentId: string): Promise<TripDto>;
+  resources(user: AuthUser, tripId: string, body: Resources): Promise<TripDto>;
   scan(user: AuthUser, tripId: string, body: ScanBody): Promise<ScanResult>;
   changeStatus(user: AuthUser, tripId: string, next: TripStatus): Promise<TripDto>;
 }
@@ -46,7 +54,11 @@ function assertTripAccess(user: AuthUser, trip: TripDto): void {
   if (user.role === 'line_driver' && trip.driverId !== user.id) {
     throw new AppError(403, 'FORBIDDEN', 'هذه الرحلة ليست مسندة إليك');
   }
-  if (user.role === 'branch_staff' && user.branchId !== trip.fromBranchId && user.branchId !== trip.toBranchId) {
+  if (
+    user.role === 'branch_staff' &&
+    user.branchId !== trip.fromBranchId &&
+    user.branchId !== trip.toBranchId
+  ) {
     throw new AppError(403, 'FORBIDDEN', 'هذه الرحلة ليست ضمن نطاق فرعك');
   }
 }
@@ -55,6 +67,36 @@ async function mustFindTrip(repo: TripRepository, id: string, lock = false): Pro
   const trip = await repo.findById(id, lock);
   if (!trip) throw new AppError(404, 'NOT_FOUND', 'الرحلة غير موجودة');
   return trip;
+}
+
+async function validateResources(
+  repo: TripRepository,
+  companyId: string,
+  body: Resources & { capacityKg?: number },
+): Promise<number> {
+  if (body.driverId) {
+    const driver = await repo.findDriver(body.driverId);
+    if (
+      !driver ||
+      driver.company_id !== companyId ||
+      driver.role !== 'line_driver' ||
+      !driver.is_active
+    ) {
+      throw new AppError(422, 'INVALID_DRIVER', 'سائق غير صالح');
+    }
+  }
+
+  let capacityKg = body.capacityKg;
+  if (body.vehicleId) {
+    const vehicle = await repo.findVehicle(body.vehicleId);
+    if (!vehicle || vehicle.company_id !== companyId || !vehicle.is_active) {
+      throw new AppError(422, 'INVALID_VEHICLE', 'مركبة غير صالحة');
+    }
+    capacityKg = Math.min(capacityKg ?? vehicle.capacity_kg, vehicle.capacity_kg);
+  }
+  if (capacityKg === undefined) throw new AppError(400, 'VALIDATION_ERROR', 'السعة مطلوبة');
+
+  return capacityKg;
 }
 
 export function createTripService(repos: TripRepos, transaction: TripTransaction): TripService {
@@ -66,28 +108,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         branches.length === 2 && branches.every((b) => b.company_id === companyId);
       if (!sameCompany) throw new AppError(422, 'INVALID_BRANCH', 'فرع غير صالح');
 
-      if (body.driverId) {
-        const driver = await repos.trips.findDriver(body.driverId);
-        if (
-          !driver ||
-          driver.company_id !== companyId ||
-          driver.role !== 'line_driver' ||
-          !driver.is_active
-        ) {
-          throw new AppError(422, 'INVALID_DRIVER', 'سائق غير صالح');
-        }
-      }
-
-      let capacityKg = body.capacityKg;
-      if (body.vehicleId) {
-        const vehicle = await repos.trips.findVehicle(body.vehicleId);
-        if (!vehicle || vehicle.company_id !== companyId || !vehicle.is_active) {
-          throw new AppError(422, 'INVALID_VEHICLE', 'مركبة غير صالحة');
-        }
-        capacityKg = Math.min(capacityKg ?? vehicle.capacity_kg, vehicle.capacity_kg);
-      }
-      if (capacityKg === undefined) throw new AppError(400, 'VALIDATION_ERROR', 'السعة مطلوبة');
-
+      const capacityKg = await validateResources(repos.trips, companyId, body);
       const id = await repos.trips.insert({
         companyId,
         fromBranchId: body.fromBranchId,
@@ -168,10 +189,67 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         }
 
         await tx.trips.assignShipment(tripId, shipmentId);
+        await tx.shipments.insertLog(shipmentId, 'received', 'إسناد إلى الرحلة ' + tripId, user.id);
         return mustFindTrip(tx.trips, tripId);
       });
     },
 
+    async resources(user, tripId, body) {
+      return transaction(async (tx) => {
+        const trip = await mustFindTrip(tx.trips, tripId, true);
+        assertTripAccess(user, trip);
+        if (user.role !== 'company_admin')
+          throw new AppError(403, 'FORBIDDEN', 'التعديل لمدير الشركة فقط');
+        if (trip.status !== 'scheduled' && trip.status !== 'loading')
+          throw new AppError(409, 'TRIP_NOT_OPEN', 'انطلقت الرحلة بالفعل');
+        if (
+          body.vehicleId &&
+          body.vehicleId !== trip.vehicleId &&
+          (await tx.trips.manifest(tripId)).some((row) => row.loaded)
+        )
+          throw new AppError(409, 'ALREADY_LOADED', 'لا يمكن تبديل المركبة بعد تحميل الشحنات');
+        const capacity = await validateResources(tx.trips, trip.companyId, {
+          ...body,
+          capacityKg:
+            body.vehicleId && body.vehicleId !== trip.vehicleId ? undefined : trip.capacityKg,
+        });
+        if (capacity < trip.loadedKg)
+          throw new AppError(409, 'CAPACITY_EXCEEDED', 'سعة المركبة أقل من الوزن المسند');
+        await tx.trips.updateResources(
+          tripId,
+          body.driverId ?? trip.driverId,
+          body.vehicleId ?? trip.vehicleId,
+          capacity,
+        );
+        return mustFindTrip(tx.trips, tripId);
+      });
+    },
+    async unassign(user, tripId, shipmentId) {
+      return transaction(async (tx) => {
+        const trip = await mustFindTrip(tx.trips, tripId, true);
+        assertTripAccess(user, trip);
+        if (
+          user.role !== 'company_admin' &&
+          !(user.role === 'branch_staff' && user.branchId === trip.fromBranchId)
+        )
+          throw new AppError(403, 'FORBIDDEN', 'فك الإسناد متاح لفرع الانطلاق أو مدير الشركة');
+        if (trip.status !== 'scheduled' && trip.status !== 'loading')
+          throw new AppError(409, 'TRIP_NOT_OPEN', 'انطلقت الرحلة بالفعل');
+        const shipment = await tx.shipments.findById(shipmentId, true);
+        if (!shipment || shipment.tripId !== tripId || shipment.companyId !== trip.companyId)
+          throw new AppError(409, 'NOT_IN_TRIP', 'الشحنة غير مسندة لهذه الرحلة');
+        if (shipment.status !== 'received' || (await tx.trips.hasScan(tripId, shipmentId, 'load')))
+          throw new AppError(409, 'INVALID_STATE', 'يمكن فك إسناد الشحنة المستلمة قبل التحميل فقط');
+        await tx.trips.assignShipment(null, shipmentId);
+        await tx.shipments.insertLog(
+          shipmentId,
+          'received',
+          'فك الإسناد عن الرحلة ' + tripId,
+          user.id,
+        );
+        return mustFindTrip(tx.trips, tripId);
+      });
+    },
     async scan(user, tripId, body) {
       if (user.role !== 'line_driver' && user.role !== 'company_admin') {
         throw new AppError(403, 'FORBIDDEN', 'مسح بيان الرحلة متاح للسائق أو مدير الشركة');
@@ -191,6 +269,8 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
           return { duplicate: true, shipment };
         }
 
+        if (shipment.status === 'issue')
+          throw new AppError(409, 'UNRESOLVED_ISSUE', 'عالج مشكلة الشحنة قبل المسح');
         if (body.type === 'load') {
           if (trip.status !== 'scheduled' && trip.status !== 'loading') {
             throw new AppError(409, 'TRIP_NOT_LOADING', 'التحميل غير متاح في حالة الرحلة الحالية');
@@ -237,9 +317,22 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
 
         const rows = await tx.trips.manifest(tripId);
         if (next === 'in_transit') {
-          const loaded = rows.filter((r) => r.loaded);
+          const { notLoaded } = matchManifest(rows);
+          if (notLoaded.length)
+            throw new AppError(
+              409,
+              'INCOMPLETE_LOAD',
+              'أكمل التحميل أو فك إسناد الشحنات المتبقية',
+              { notLoaded },
+            );
+          const loaded = rows.filter((r) => r.loaded && r.status !== 'returned');
           if (loaded.length === 0) {
             throw new AppError(409, 'EMPTY_TRIP', 'لا توجد شحنات محمّلة في الرحلة');
+          }
+          for (const row of loaded) {
+            const current = await tx.shipments.findById(row.id, true);
+            if (current?.status !== 'loaded')
+              throw new AppError(409, 'UNRESOLVED_ISSUE', 'عالج مشكلات الشحنات قبل الانطلاق');
           }
           for (const row of loaded) {
             await tx.shipments.updateStatus(row.id, 'in_transit');

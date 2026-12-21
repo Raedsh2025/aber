@@ -24,6 +24,13 @@ export const createTripBody = z
 export const tripStatusEnum = z.enum(['scheduled', 'loading', 'in_transit', 'arrived', 'closed']);
 
 export const tripStatusBody = z.object({ status: tripStatusEnum });
+export const resourcesBody = z
+  .object({
+    driverId: z.uuid().optional(),
+    vehicleId: z.uuid().optional(),
+  })
+  .refine((value) => value.driverId || value.vehicleId);
+export type Resources = z.infer<typeof resourcesBody>;
 export const assignBody = z.object({ shipmentId: z.uuid() });
 export const scanBody = z.object({
   trackingNumber: z.string().trim().min(1).max(30),

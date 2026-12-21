@@ -1,11 +1,17 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { fireEvent, waitFor, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import type { ShipmentDetail, ShipmentStatus } from '@/domain/entities/Shipment';
 
+const suggest = vi.fn();
+const setAssignment = vi.fn();
 const getByTracking = vi.fn();
 vi.mock('@/app/container', () => ({
+  tripRepository: {
+    suggest: (...args: unknown[]) => suggest(...args),
+    setAssignment: (...args: unknown[]) => setAssignment(...args),
+  },
   advanceShipmentStatus: vi.fn(),
   deliverShipment: vi.fn(),
   shipmentRepository: {
@@ -69,11 +75,32 @@ afterEach(() => {
 });
 
 describe('ShipmentDetailPage status actions', () => {
+  it('loads suitable trips and assigns at the origin', async () => {
+    getByTracking.mockResolvedValue(shipment('received'));
+    suggest.mockResolvedValue([{ id: 't1', departureAt: '2026-04-04T10:00:00Z', freeKg: 45 }]);
+    setAssignment.mockResolvedValue({});
+    renderPage('o');
+    fireEvent.click(await screen.findByText('إسناد الشحنة'));
+    expect(suggest).toHaveBeenCalledWith('o', 'd', 5);
+    expect(setAssignment).toHaveBeenCalledWith('t1', 's1', true);
+    await waitFor(() => expect(getByTracking).toHaveBeenCalledTimes(2));
+  });
+
+  it('offers only the last stage for incident resolution', async () => {
+    const s = shipment('issue');
+    s.tracking.history.unshift({ status: 'loaded', changedAt: s.createdAt });
+    getByTracking.mockResolvedValue(s);
+    renderPage('o');
+    await screen.findByText('حل المشكلة والعودة إلى محمّلة');
+    expect(buttons()).not.toContain('مرتجعة');
+  });
+
   it('offers only the allowed next statuses for a received shipment', async () => {
     getByTracking.mockResolvedValue(shipment('received'));
     renderPage();
     await screen.findByText('تغيير الحالة');
     expect(buttons()).toEqual(expect.arrayContaining(['مرتجعة', 'مشكلة']));
+    expect(screen.queryByText('الرحلات المقترحة')).toBeNull();
     expect(buttons()).not.toContain('في الطريق');
     expect(buttons()).not.toContain('محمّلة');
     expect(screen.getByText('private')).toBeTruthy();
