@@ -1,3 +1,4 @@
+import { ActivityLog } from './ActivityLog';
 import { CollectionsTable } from './CollectionsTable';
 import { Banknote, Boxes, HandCoins, Scale } from 'lucide-react';
 import type { JSX } from 'react';
@@ -30,6 +31,12 @@ export function BranchDailyReportPage(): JSX.Element {
   const isAdmin = role === 'company_admin';
   const branches = useBranchList();
   const [date, setDate] = useState('');
+  const [period, setPeriod] = useState(1);
+  const end = date || damascusDate(0);
+  const fromDate =
+    period === 1
+      ? undefined
+      : new Date(Date.parse(end) - (period - 1) * 86400000).toISOString().slice(0, 10);
   const [branchId, setBranchId] = useState('');
   const [result, setResult] = useState<Loaded>(null);
   const [version, setVersion] = useState(0);
@@ -44,7 +51,11 @@ export function BranchDailyReportPage(): JSX.Element {
     if (needsBranch) return;
     let cancelled = false;
     reportRepository
-      .branchDaily({ date: date || undefined, branchId: branchId || undefined })
+      .branchDaily({
+        date: period === 1 ? date || undefined : end,
+        fromDate,
+        branchId: branchId || undefined,
+      })
       .then((report) => {
         if (!cancelled) setResult({ report });
       })
@@ -56,7 +67,7 @@ export function BranchDailyReportPage(): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [date, branchId, needsBranch, version]);
+  }, [date, end, fromDate, period, branchId, needsBranch, version]);
 
   const changeDate = (value: string): void => {
     if (value === date) return;
@@ -74,7 +85,9 @@ export function BranchDailyReportPage(): JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-extrabold text-navy-900">تقرير الفرع اليومي</h2>
+        <h2 className="text-2xl font-extrabold text-navy-900">
+          {period === 1 ? 'تقرير الفرع اليومي' : 'تقرير الفرع خلال الفترة'}
+        </h2>
         {report && (
           <div className="no-print flex gap-2">
             <Button variant="secondary" onClick={retry}>
@@ -87,13 +100,25 @@ export function BranchDailyReportPage(): JSX.Element {
       <Card className="no-print">
         <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-44 [&>div]:flex-1">
           <Input
-            label="التاريخ (الافتراضي اليوم)"
+            label={period === 1 ? 'التاريخ (الافتراضي اليوم)' : 'حتى تاريخ'}
             type="date"
             dir="ltr"
             className="text-start"
             value={date || damascusDate(0)}
             onChange={(e) => changeDate(e.target.value)}
           />
+          <Select
+            label="الفترة"
+            value={period}
+            onChange={(e) => {
+              setResult(null);
+              setPeriod(Number(e.target.value));
+            }}
+          >
+            <option value={1}>يوم واحد</option>
+            <option value={7}>7 أيام</option>
+            <option value={30}>30 يوماً</option>
+          </Select>
           {isAdmin && (
             <Select label="الفرع" value={branchId} onChange={(e) => changeBranch(e.target.value)}>
               <option value="">اختر...</option>
@@ -133,11 +158,22 @@ export function BranchDailyReportPage(): JSX.Element {
         <>
           <p className="text-muted">
             <strong className="text-navy-900">{report.branchName}</strong> ·{' '}
+            {report.fromDate && report.fromDate !== report.date && (
+              <>
+                من <bdi>{report.fromDate}</bdi> إلى{' '}
+              </>
+            )}
             <span dir="ltr">{report.date}</span> · توقيت دمشق · المبالغ بالليرة السورية
           </p>
           {report.shipmentsCount === 0 && report.collectedCod === 0 ? (
             <Card>
-              <EmptyState title="لا توجد شحنات في هذا اليوم" />
+              <EmptyState
+                title={
+                  period === 1
+                    ? 'لا توجد شحنات في هذا اليوم'
+                    : 'لا توجد شحنات منشأة أو تحصيلات خلال الفترة'
+                }
+              />
             </Card>
           ) : (
             <>
@@ -171,7 +207,7 @@ export function BranchDailyReportPage(): JSX.Element {
                 <Card>
                   <h3 className="mb-3 text-lg font-bold text-navy-900">تحصيلات الفرع</h3>
                   <p className="mb-3 text-sm text-muted">
-                    مبالغ استلمها الفرع في هذا اليوم، وقد تشمل شحنات أُنشئت في أيام سابقة.
+                    مبالغ استلمها الفرع خلال الفترة المحددة، وقد تشمل شحنات أُنشئت في أيام سابقة.
                   </p>
                   <dl>
                     {(
@@ -198,7 +234,7 @@ export function BranchDailyReportPage(): JSX.Element {
                   {report.shipmentsCount ? (
                     <StatusChart counts={report.byStatus} />
                   ) : (
-                    <p className="text-muted">لم تُنشأ شحنات في هذا اليوم.</p>
+                    <p className="text-muted">لم تُنشأ شحنات في الفترة المحددة.</p>
                   )}
                 </Card>
               </div>
@@ -207,6 +243,7 @@ export function BranchDailyReportPage(): JSX.Element {
               )}
             </>
           )}
+          {!!report.activity?.length && <ActivityLog rows={report.activity} />}
         </>
       )}
     </div>

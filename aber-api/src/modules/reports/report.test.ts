@@ -27,6 +27,7 @@ const repo: ReportRepository = {
     return Promise.resolve({
       shipmentsCount: 2,
       collections: [],
+      activity: [],
       totalWeightKg: 10,
       totalPrice: 50,
       totalCod: 20,
@@ -110,4 +111,12 @@ it('scopes the task feed to the authenticated role and branch', async () => {
   expect((await request(app()).get(url)).status).toBe(401);
   const result = await request(app()).get(url).set('Authorization', auth('branch_staff', myBranch));
   expect(result.body.data[0]).toMatchObject({ ref: 'branch_staff', label: myBranch });
+});
+
+it('accepts 31 inclusive days but rejects reversed or longer periods', async () => {
+  const period = (start: string) =>
+    get(auth('branch_staff', myBranch), '?date=2026-10-31&fromDate=' + start);
+  expect((await period('2026-10-01')).body.data.fromDate).toBe('2026-10-01');
+  expect((await period('2026-09-30')).status).toBe(400);
+  expect((await period('2026-11-01')).status).toBe(400);
 });

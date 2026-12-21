@@ -37,8 +37,12 @@ export function createReportService(
       const branchName = await repo.findBranchName(user.companyId, branchId);
       if (!branchName) throw new AppError(404, 'BRANCH_NOT_FOUND', 'الفرع غير موجود');
       const date = query.date ?? now();
-      const totals = await repo.branchDaily(user.companyId, branchId, date);
-      return { date, branchId, branchName, ...totals };
+      const start = query.fromDate ?? date;
+      const days = (Date.parse(date) - Date.parse(start)) / 86400000;
+      if (days < 0 || days > 30)
+        throw new AppError(400, 'INVALID_RANGE', 'اختر فترة مرتبة لا تتجاوز 31 يوماً');
+      const totals = await repo.branchDaily(user.companyId, branchId, date, start);
+      return { date, fromDate: start, branchId, branchName, ...totals };
     },
   };
 }

@@ -9,7 +9,16 @@ export interface CollectionEntry {
   settledBy: string | null;
 }
 
+export interface Activity {
+  at: string;
+  actor: string | null;
+  category: 'shipment' | 'trip' | 'settlement';
+  action: string;
+  reference: string;
+}
 export interface BranchDailyReport {
+  activity: Activity[];
+  fromDate?: string;
   collections: CollectionEntry[];
   date: string; // YYYY-MM-DD
   branchId: string;

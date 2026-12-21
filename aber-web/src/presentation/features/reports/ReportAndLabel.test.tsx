@@ -214,3 +214,29 @@ it('requires confirmation before settling and reloads the branch report', async 
   expect(settle).toHaveBeenCalledWith('p1');
   expect(screen.queryByText('تسجيل التسوية')).toBeNull();
 });
+
+it('includes the end date in weekly totals and filters operational history', async () => {
+  useAuthStore.setState({ user: user('branch_staff') });
+  branchDaily.mockResolvedValue({
+    ...report,
+    activity: [
+      {
+        at: '2026-11-25T05:30:00Z',
+        actor: 'منفذ العملية',
+        category: 'trip',
+        action: 'accept',
+        reference: 'حلب',
+      },
+    ],
+  });
+  render(<BranchDailyReportPage />);
+  await screen.findByText('منفذ العملية');
+  fireEvent.change(screen.getByLabelText(/التاريخ/), { target: { value: '2026-11-25' } });
+  fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '7' } });
+  await screen.findByText('منفذ العملية');
+  expect(branchDaily).toHaveBeenLastCalledWith(
+    expect.objectContaining({ fromDate: '2026-11-19', date: '2026-11-25' }),
+  );
+  fireEvent.change(screen.getByLabelText('نوع العملية'), { target: { value: 'settlement' } });
+  expect(screen.getByText('لا توجد عمليات مطابقة')).toBeTruthy();
+});

@@ -1,6 +1,7 @@
 import type { BranchDailyReport } from '../entities/BranchDailyReport';
 
 export interface BranchDailyQuery {
+  fromDate?: string;
   date?: string;
   branchId?: string;
 }
