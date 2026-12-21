@@ -3,14 +3,24 @@ import type { AuthUser } from '../../middlewares/authenticate';
 import { AppError } from '../../shared/AppError';
 import { canTransition, type ShipmentStatus } from '../../shared/domain/shipmentStatus';
 import { calculatePrice } from './pricing';
-import type { PublicTracking, ShipmentDto, ShipmentRepository } from './shipment.repository';
+import bcrypt from 'bcryptjs';
+import type { TrackingDetails, ShipmentDto, ShipmentRepository } from './shipment.repository';
 import type { CreateShipmentBody, ListQuery } from './shipment.schema';
 
 export const MAX_OTP_ATTEMPTS = 5;
 const OTP_MIN = 100_000;
 const OTP_MAX_EXCLUSIVE = 1_000_000;
 
-const hashOtp = (otp: string): string => createHash('sha256').update(otp).digest('hex');
+type PublicTracking = Omit<TrackingDetails, 'history'> & {
+  history: Pick<TrackingDetails['history'][number], 'status' | 'changedAt'>[];
+};
+
+const OTP_COST = 10;
+const legacyHash = (otp: string): string => createHash('sha256').update(otp).digest('hex');
+
+// Existing shipments and demo seeds use a SHA-256 digest.
+const matchesOtp = async (otp: string, hash: string): Promise<boolean> =>
+  /^[a-f0-9]{64}$/.test(hash) ? legacyHash(otp) === hash : bcrypt.compare(otp, hash);
 
 /** Runs the work in one database transaction. The real one is wired in server.ts. */
 export type Transaction = <T>(work: (tx: ShipmentRepository) => Promise<T>) => Promise<T>;
@@ -20,7 +30,10 @@ export type CreatedShipment = ShipmentDto & { deliveryOtp: string };
 export interface ShipmentService {
   create(user: AuthUser, body: CreateShipmentBody): Promise<CreatedShipment>;
   list(user: AuthUser, filters: ListQuery): Promise<ShipmentDto[]>;
-  getByTracking(user: AuthUser, trackingNumber: string): Promise<ShipmentDto>;
+  getByTracking(
+    user: AuthUser,
+    trackingNumber: string,
+  ): Promise<ShipmentDto & { tracking: TrackingDetails }>;
   changeStatus(
     user: AuthUser,
     id: string,
@@ -68,13 +81,14 @@ export function createShipmentService(
       // The official price is always computed here and never accepted from the client.
       const price = calculatePrice(route, body.weightKg, body.goodsType);
       const otp = String(randomInt(OTP_MIN, OTP_MAX_EXCLUSIVE));
+      const otpHash = await bcrypt.hash(otp, OTP_COST);
 
       return transaction(async (tx) => {
         const id = await tx.insert({
           ...body,
           companyId,
           price,
-          otpHash: hashOtp(otp),
+          otpHash,
           createdBy: user.id,
         });
         await tx.insertLog(id, 'received', null, user.id);
@@ -99,10 +113,16 @@ export function createShipmentService(
       const shipment = await repo.findByTracking(trackingNumber);
       if (!shipment) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
       assertSameCompany(user, shipment.companyId);
-      if (user.role === 'branch_staff' && user.branchId !== shipment.originBranchId && user.branchId !== shipment.destBranchId) {
+      if (
+        user.role === 'branch_staff' &&
+        user.branchId !== shipment.originBranchId &&
+        user.branchId !== shipment.destBranchId
+      ) {
         throw new AppError(403, 'FORBIDDEN', 'الشحنة ليست ضمن نطاق فرعك');
       }
-      return shipment;
+      const tracking = await repo.trackingDetails(trackingNumber);
+      if (!tracking) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
+      return { ...shipment, tracking };
     },
 
     async changeStatus(user, id, next, note) {
@@ -118,10 +138,19 @@ export function createShipmentService(
         if (next === 'loaded' || next === 'in_transit' || next === 'arrived') {
           throw new AppError(409, 'SCAN_REQUIRED', 'هذه الحالة لا تُحدّث إلا عبر مسح بيان الرحلة');
         }
-        if (user.role === 'branch_staff' && (!user.branchId || (user.branchId !== current.originBranchId && user.branchId !== current.destBranchId))) {
+        if (
+          user.role === 'branch_staff' &&
+          (!user.branchId ||
+            (user.branchId !== current.originBranchId && user.branchId !== current.destBranchId))
+        ) {
           throw new AppError(403, 'FORBIDDEN', 'الشحنة ليست ضمن نطاق فرعك');
         }
-        if (user.role === 'branch_staff' && next === 'returned' && user.branchId !== current.destBranchId && current.status !== 'received') {
+        if (
+          user.role === 'branch_staff' &&
+          next === 'returned' &&
+          user.branchId !== current.destBranchId &&
+          current.status !== 'received'
+        ) {
           throw new AppError(403, 'FORBIDDEN', 'إرجاع الشحنة يتطلب فرع الوجهة');
         }
         if (!canTransition(current.status, next)) {
@@ -136,7 +165,10 @@ export function createShipmentService(
     async deliver(user, id, otp) {
       const shipment = await mustFind(repo, id);
       assertSameCompany(user, shipment.companyId);
-      if (user.role !== 'company_admin' && (user.role !== 'branch_staff' || user.branchId !== shipment.destBranchId)) {
+      if (
+        user.role !== 'company_admin' &&
+        (user.role !== 'branch_staff' || user.branchId !== shipment.destBranchId)
+      ) {
         throw new AppError(403, 'FORBIDDEN', 'التسليم متاح لفرع الوجهة فقط');
       }
       if (shipment.status !== 'arrived') {
@@ -147,12 +179,12 @@ export function createShipmentService(
       const state = await repo.getOtpState(id);
       if (!state) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
       if (state.attempts >= MAX_OTP_ATTEMPTS) {
-        throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الفرع');
+        throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
       }
-      if (state.hash !== hashOtp(otp)) {
+      if (!(await matchesOtp(otp, state.hash))) {
         const attempts = await repo.bumpOtpAttempts(id, MAX_OTP_ATTEMPTS);
-        if (attempts === undefined) {
-          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الفرع');
+        if (attempts === undefined || attempts >= MAX_OTP_ATTEMPTS) {
+          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
         }
         throw new AppError(400, 'WRONG_OTP', 'رمز التحقق غير صحيح');
       }
@@ -164,9 +196,9 @@ export function createShipmentService(
         }
         const lockedState = await tx.getOtpState(id);
         if (!lockedState || lockedState.attempts >= MAX_OTP_ATTEMPTS) {
-          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الفرع');
+          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
         }
-        if (lockedState.hash !== hashOtp(otp)) {
+        if (lockedState.hash !== state.hash) {
           throw new AppError(400, 'WRONG_OTP', 'رمز التحقق غير صحيح');
         }
         await tx.updateStatus(id, 'delivered');
@@ -184,9 +216,16 @@ export function createShipmentService(
     },
 
     async trackPublic(trackingNumber) {
-      const data = await repo.publicTracking(trackingNumber);
+      const data = await repo.trackingDetails(trackingNumber);
       if (!data) throw new AppError(404, 'NOT_FOUND', 'رقم البوليصة غير صحيح');
-      return data;
+      const { trackingNumber: number, status, originGovernorate, destGovernorate, history } = data;
+      return {
+        trackingNumber: number,
+        status,
+        originGovernorate,
+        destGovernorate,
+        history: history.map(({ status, changedAt }) => ({ status, changedAt })),
+      };
     },
   };
 }

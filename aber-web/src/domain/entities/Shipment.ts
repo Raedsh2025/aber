@@ -26,7 +26,7 @@ export interface Shipment {
 export interface StatusHistoryItem {
   status: ShipmentStatus;
   changedAt: string;
-  note: string | null;
+  note?: string | null;
 }
 
 /** What a customer sees on the public tracking page (no sensitive data). */
@@ -35,7 +35,11 @@ export interface PublicTracking {
   status: ShipmentStatus;
   originGovernorate: string;
   destGovernorate: string;
-  history: StatusHistoryItem[];
+  history: Omit<StatusHistoryItem, 'note'>[];
+}
+
+export interface ShipmentDetail extends Shipment {
+  tracking: Omit<PublicTracking, 'history'> & { history: StatusHistoryItem[] };
 }
 
 export const SHIPMENT_STATUS_LABEL: Record<ShipmentStatus, string> = {

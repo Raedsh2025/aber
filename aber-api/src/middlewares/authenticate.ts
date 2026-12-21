@@ -24,7 +24,7 @@ export type LoadCurrentUser = (userId: string) => Promise<AuthUser | null>;
 // The secret and live-user lookup are injected so the middleware remains independently testable.
 export function createAuthenticate(
   jwtSecret: string,
-  isCompanySuspended?: (companyId: string) => Promise<boolean>,
+  loadCompanyStatus?: (companyId: string) => Promise<'pending' | 'approved' | 'suspended' | null>,
   loadCurrentUser?: LoadCurrentUser,
 ): RequestHandler {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
@@ -56,8 +56,22 @@ export function createAuthenticate(
       branchId: (payload.branchId as string | null) ?? null,
     };
 
-    if (user.companyId && isCompanySuspended && await isCompanySuspended(user.companyId)) {
-      throw new AppError(403, 'COMPANY_SUSPENDED', 'تم إيقاف الشركة، يرجى التواصل مع إدارة المنصة');
+    if (user.companyId && loadCompanyStatus) {
+      const status = await loadCompanyStatus(user.companyId);
+      if (status !== 'approved' && status !== 'suspended') {
+        throw new AppError(
+          403,
+          'COMPANY_NOT_APPROVED',
+          'يتطلب الدخول اعتماد الشركة من إدارة المنصة',
+        );
+      }
+      if (status === 'suspended') {
+        throw new AppError(
+          403,
+          'COMPANY_SUSPENDED',
+          'تم إيقاف الشركة، يرجى التواصل مع إدارة المنصة',
+        );
+      }
     }
     req.user = user;
     next();

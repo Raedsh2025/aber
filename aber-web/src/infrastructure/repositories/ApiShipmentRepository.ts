@@ -1,4 +1,9 @@
-import type { PublicTracking, Shipment, ShipmentStatus } from '@/domain/entities/Shipment';
+import type {
+  PublicTracking,
+  ShipmentDetail,
+  Shipment,
+  ShipmentStatus,
+} from '@/domain/entities/Shipment';
 import type {
   CreateShipmentInput,
   ShipmentFilters,
@@ -21,8 +26,8 @@ export class ApiShipmentRepository implements ShipmentRepository {
     return res.data.data;
   }
 
-  async getByTrackingNumber(trackingNumber: string): Promise<Shipment> {
-    const res = await http.get<Envelope<Shipment>>(
+  async getByTrackingNumber(trackingNumber: string): Promise<ShipmentDetail> {
+    const res = await http.get<Envelope<ShipmentDetail>>(
       `/shipments/by-tracking/${encodeURIComponent(trackingNumber)}`,
     );
     return res.data.data;

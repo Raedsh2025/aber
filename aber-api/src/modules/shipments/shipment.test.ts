@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
@@ -31,7 +31,13 @@ function createFakeRepo() {
     findById: (id) => Promise.resolve(shipments.find((s) => s.id === id)),
     findByTracking: (t) => Promise.resolve(shipments.find((s) => s.trackingNumber === t)),
     list: (_f, companyId, branchId) =>
-      Promise.resolve(shipments.filter((s) => (!companyId || s.companyId === companyId) && (!branchId || s.originBranchId === branchId || s.destBranchId === branchId))),
+      Promise.resolve(
+        shipments.filter(
+          (s) =>
+            (!companyId || s.companyId === companyId) &&
+            (!branchId || s.originBranchId === branchId || s.destBranchId === branchId),
+        ),
+      ),
     findBranches: (ids) =>
       Promise.resolve(
         [
@@ -93,7 +99,7 @@ function createFakeRepo() {
       collections.push(c);
       return Promise.resolve();
     },
-    publicTracking: (t) => {
+    trackingDetails: (t) => {
       const s = shipments.find((x) => x.trackingNumber === t);
       return Promise.resolve(
         s
@@ -102,7 +108,7 @@ function createFakeRepo() {
               status: s.status,
               originGovernorate: 'دمشق',
               destGovernorate: 'حلب',
-              history: [],
+              history: [{ status: s.status, changedAt: s.createdAt, note: 'private' }],
             }
           : undefined,
       );
@@ -151,7 +157,7 @@ describe('shipmentService.create', () => {
     expect(created.status).toBe('received');
     expect(created.deliveryOtp).toMatch(/^[0-9]{6}$/);
     expect(fake.logs).toEqual([{ id: created.id, status: 'received' }]);
-    expect(JSON.stringify(fake.shipments[0])).not.toContain(created.deliveryOtp);
+    expect(fake.shipments[0].otpHash).toMatch(/^\$2[aby]\$/);
   });
 
   it('refuses a branch staff member creating from another branch', async () => {
@@ -178,8 +184,14 @@ describe('shipmentService.changeStatus', () => {
   it('requires manifest scans for loaded, in-transit and arrived states', async () => {
     const user = makeUser('branch_staff');
     const s = await service.create(user, body);
-    await expect(service.changeStatus(user, s.id, 'loaded')).rejects.toMatchObject({ status: 409, code: 'SCAN_REQUIRED' });
-    await expect(service.changeStatus(user, s.id, 'arrived')).rejects.toMatchObject({ status: 409, code: 'SCAN_REQUIRED' });
+    await expect(service.changeStatus(user, s.id, 'loaded')).rejects.toMatchObject({
+      status: 409,
+      code: 'SCAN_REQUIRED',
+    });
+    await expect(service.changeStatus(user, s.id, 'arrived')).rejects.toMatchObject({
+      status: 409,
+      code: 'SCAN_REQUIRED',
+    });
   });
 
   it('rejects a skipped stage with 409', async () => {
@@ -212,16 +224,24 @@ describe('shipmentService.changeStatus', () => {
     const remoteStaff = makeUser('branch_staff', { branchId: branchOther });
     await expect(service.list(remoteStaff, {})).resolves.toEqual([]);
     await expect(service.list(makeUser('branch_staff'), {})).resolves.toHaveLength(1);
-    await expect(service.getByTracking(remoteStaff, created.trackingNumber)).rejects.toMatchObject({ status: 403 });
+    await expect(service.getByTracking(remoteStaff, created.trackingNumber)).rejects.toMatchObject({
+      status: 403,
+    });
   });
 
   it('rejects shipment listing for operators without a company', async () => {
     await service.create(makeUser('branch_staff'), body);
     for (const role of ['company_admin', 'branch_staff'] as const) {
-      await expect(service.list(makeUser(role, { companyId: null }), {})).rejects.toMatchObject({ status: 403 });
+      await expect(service.list(makeUser(role, { companyId: null }), {})).rejects.toMatchObject({
+        status: 403,
+      });
     }
-    await expect(service.list(makeUser('system_admin', { companyId: null }), {})).resolves.toHaveLength(1);
-    await expect(service.list(makeUser('company_admin', { companyId: companyB }), {})).resolves.toEqual([]);
+    await expect(
+      service.list(makeUser('system_admin', { companyId: null }), {}),
+    ).resolves.toHaveLength(1);
+    await expect(
+      service.list(makeUser('company_admin', { companyId: companyB }), {}),
+    ).resolves.toEqual([]);
   });
 
   it('blocks users from another company', async () => {
@@ -234,7 +254,12 @@ describe('shipmentService.changeStatus', () => {
 });
 
 describe('shipmentService.deliver', () => {
-  async function arrivedShipment(): Promise<{ id: string; otp: string; originUser: AuthUser; destinationUser: AuthUser }> {
+  async function arrivedShipment(): Promise<{
+    id: string;
+    otp: string;
+    originUser: AuthUser;
+    destinationUser: AuthUser;
+  }> {
     const originUser = makeUser('branch_staff');
     const s = await service.create(originUser, body);
     fake.shipments[0]!.status = 'arrived';
@@ -266,17 +291,31 @@ describe('shipmentService.deliver', () => {
       fake.shipments[0]!.attempts = MAX_OTP_ATTEMPTS;
       return work(fake.repo);
     });
-    await expect(concurrentService.deliver(destinationUser, id, otp)).rejects.toMatchObject({ status: 429, code: 'OTP_LOCKED' });
+    await expect(concurrentService.deliver(destinationUser, id, otp)).rejects.toMatchObject({
+      status: 429,
+      code: 'OTP_LOCKED',
+    });
     expect(fake.shipments[0]!.status).toBe('arrived');
     expect(fake.collections).toHaveLength(0);
+  });
+
+  it('still delivers shipments created with the legacy digest', async () => {
+    const { id, otp, destinationUser } = await arrivedShipment();
+    fake.shipments[0].otpHash = createHash('sha256').update(otp).digest('hex');
+    expect((await service.deliver(destinationUser, id, otp)).status).toBe('delivered');
   });
 
   it('rejects a wrong OTP and locks after the maximum attempts', async () => {
     const { id, otp, destinationUser } = await arrivedShipment();
     const wrong = otp === '000000' ? '111111' : '000000';
-    for (let i = 0; i < MAX_OTP_ATTEMPTS; i += 1) {
-      await expect(service.deliver(destinationUser, id, wrong)).rejects.toMatchObject({ code: 'WRONG_OTP' });
+    for (let i = 0; i < MAX_OTP_ATTEMPTS - 1; i += 1) {
+      await expect(service.deliver(destinationUser, id, wrong)).rejects.toMatchObject({
+        code: 'WRONG_OTP',
+      });
     }
+    await expect(service.deliver(destinationUser, id, wrong)).rejects.toMatchObject({
+      code: 'OTP_LOCKED',
+    });
     await expect(service.deliver(destinationUser, id, otp)).rejects.toMatchObject({
       status: 429,
       code: 'OTP_LOCKED',
@@ -288,6 +327,9 @@ describe('shipmentService.trackPublic', () => {
   it('returns only public fields', async () => {
     const s = await service.create(makeUser('branch_staff'), body);
     const data = await service.trackPublic(s.trackingNumber);
+    expect(data.history).toEqual([{ status: s.status, changedAt: s.createdAt }]);
+    const detail = await service.getByTracking(makeUser('branch_staff'), s.trackingNumber);
+    expect(detail.tracking.history[0].note).toBe('private');
     expect(Object.keys(data).sort()).toEqual(
       ['destGovernorate', 'history', 'originGovernorate', 'status', 'trackingNumber'].sort(),
     );
@@ -341,6 +383,7 @@ describe('shipment routes', () => {
       .set(...auth(user))
       .send(body);
     expect(created.status).toBe(201);
+    expect(created.headers['cache-control']).toBe('no-store');
     expect(created.body.data.deliveryOtp).toMatch(/^[0-9]{6}$/);
 
     const bad = await request(buildApp())

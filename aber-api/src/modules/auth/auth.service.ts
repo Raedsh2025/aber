@@ -29,7 +29,13 @@ export function createAuthService(repo: AuthRepository, config: AuthServiceConfi
     async login(email, password) {
       const row = await repo.findByEmail(email);
       const isValid = row?.isActive && (await bcrypt.compare(password, row.passwordHash));
-      if (!row || !isValid || row.companyStatus === 'suspended') throw badCredentials();
+      if (
+        !row ||
+        !isValid ||
+        row.companyStatus === 'suspended' ||
+        (row.companyId && row.companyStatus !== 'approved')
+      )
+        throw badCredentials();
 
       const token = jwt.sign(
         { role: row.role, companyId: row.companyId, branchId: row.branchId },

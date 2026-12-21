@@ -1,4 +1,10 @@
-import type { GoodsType, PublicTracking, Shipment, ShipmentStatus } from '../entities/Shipment';
+import type {
+  GoodsType,
+  PublicTracking,
+  ShipmentDetail,
+  Shipment,
+  ShipmentStatus,
+} from '../entities/Shipment';
 
 export interface CreateShipmentInput {
   originBranchId: string;
@@ -22,7 +28,7 @@ export interface ShipmentFilters {
 export interface ShipmentRepository {
   create(input: CreateShipmentInput): Promise<Shipment>;
   list(filters?: ShipmentFilters): Promise<Shipment[]>;
-  getByTrackingNumber(trackingNumber: string): Promise<Shipment>;
+  getByTrackingNumber(trackingNumber: string): Promise<ShipmentDetail>;
   changeStatus(id: string, status: ShipmentStatus, note?: string): Promise<Shipment>;
   deliver(id: string, otp: string): Promise<Shipment>;
   trackPublic(trackingNumber: string): Promise<PublicTracking>;

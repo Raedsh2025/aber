@@ -39,11 +39,11 @@ import { createSystemUserRouter } from './modules/systemUsers/systemUser.routes'
 const authenticate = createAuthenticate(
   env.JWT_SECRET,
   async (companyId) => {
-    const { rows } = await pool.query<{ suspended: boolean }>(
-      "SELECT status = 'suspended' AS suspended FROM companies WHERE id = $1",
+    const { rows } = await pool.query<{ status: 'approved' | 'pending' | 'suspended' }>(
+      "SELECT status FROM companies WHERE id = $1",
       [companyId],
     );
-    return rows[0]?.suspended ?? true;
+    return rows[0]?.status ?? null;
   },
   async (userId) => {
     const { rows } = await pool.query<{

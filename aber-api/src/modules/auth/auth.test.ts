@@ -86,12 +86,22 @@ describe('POST /api/auth/login', () => {
   });
 
   it('rejects an account belonging to a suspended company', async () => {
-    users = users.map((u) => u.id === 'u1' ? { ...u, companyStatus: 'suspended' } : u);
+    users = users.map((u) => (u.id === 'u1' ? { ...u, companyStatus: 'suspended' } : u));
     const res = await login({ email: 'admin@example.test', password });
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('BAD_CREDENTIALS');
-    users = users.map((u) => u.id === 'u1' ? { ...u, companyStatus: undefined } : u);
+    users = users.map((u) => (u.id === 'u1' ? { ...u, companyStatus: undefined } : u));
   });
+
+  it.each(['pending', 'approved', 'suspended'] as const)(
+    'checks %s company at login',
+    async (companyStatus) => {
+      const email = companyStatus + '@example.test';
+      users.push({ ...users[0], email, companyId: 'c1', role: 'company_admin', companyStatus });
+      const res = await login({ email, password });
+      expect(res.status).toBe(companyStatus === 'approved' ? 200 : 401);
+    },
+  );
 
   it('rejects an invalid body with a 400', async () => {
     const res = await login({ email: 'not-an-email' });

@@ -28,15 +28,40 @@ const tokenFor = (role: string, key = secret): string =>
 describe('authenticate', () => {
   it('rejects existing tokens when their company is suspended', async () => {
     const app = express();
-    app.get('/protected', createAuthenticate(secret, async () => true), (_req, res) => {
-      res.json({ data: 'ok' });
-    });
+    app.get(
+      '/protected',
+      createAuthenticate(secret, async () => 'suspended'),
+      (_req, res) => {
+        res.json({ data: 'ok' });
+      },
+    );
     app.use(errorHandler);
     const res = await request(app)
       .get('/protected')
       .set('Authorization', `Bearer ${tokenFor('company_admin')}`);
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('COMPANY_SUSPENDED');
+  });
+
+  it('rechecks approval for the same session on every request', async () => {
+    const app = express();
+    let status: 'approved' | 'pending' | null = 'approved';
+    app.get(
+      '/protected',
+      createAuthenticate(secret, async () => status),
+      (_req, res) => res.sendStatus(200),
+    );
+    app.use(errorHandler);
+    const token = tokenFor('company_admin');
+    const access = () =>
+      request(app)
+        .get('/protected')
+        .set('Authorization', 'Bearer ' + token);
+    expect((await access()).status).toBe(200);
+    status = 'pending';
+    expect((await access()).body.code).toBe('COMPANY_NOT_APPROVED');
+    status = null;
+    expect((await access()).status).toBe(403);
   });
 
   it('rejects a request without a token', async () => {

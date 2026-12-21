@@ -159,7 +159,7 @@ function setup() {
     getOtpState: unused,
     bumpOtpAttempts: unused,
     insertCollection: unused,
-    publicTracking: unused,
+    trackingDetails: unused,
   };
 
   const addShipment = (over: Partial<ShipmentDto> = {}): ShipmentDto => {

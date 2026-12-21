@@ -28,12 +28,13 @@ describe('TrackPage', () => {
       status: 'in_transit',
       originGovernorate: 'دمشق',
       destGovernorate: 'حلب',
-      history: [{ status: 'received', changedAt: '2026-11-24T10:00:00Z', note: null }],
+      history: [{ status: 'received', changedAt: '2026-11-24T10:00:00Z', note: 'private' }],
     });
     renderPage();
     fireEvent.change(screen.getByLabelText('رقم البوليصة'), { target: { value: ' AB260000001 ' } });
     fireEvent.click(screen.getByRole('button', { name: 'تتبّع' }));
     expect(await screen.findByText('في الطريق')).toBeTruthy();
+    expect(screen.queryByText('private')).toBeNull();
     expect(trackPublic).toHaveBeenCalledWith('AB260000001');
     expect(screen.getByText('سجل الشحنة')).toBeTruthy();
   });

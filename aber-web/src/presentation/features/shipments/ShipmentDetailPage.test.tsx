@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Shipment, ShipmentStatus } from '@/domain/entities/Shipment';
+import { useAuthStore } from '@/presentation/stores/authStore';
+import type { ShipmentDetail, ShipmentStatus } from '@/domain/entities/Shipment';
 
 const getByTracking = vi.fn();
 vi.mock('@/app/container', () => ({
@@ -9,20 +10,19 @@ vi.mock('@/app/container', () => ({
   deliverShipment: vi.fn(),
   shipmentRepository: {
     getByTrackingNumber: (...a: unknown[]) => getByTracking(...a),
-    trackPublic: () =>
-      Promise.resolve({
-        trackingNumber: 'AB260000001',
-        status: 'received',
-        originGovernorate: 'حلب',
-        destGovernorate: 'دمشق',
-        history: [],
-      }),
   },
 }));
 
 const { ShipmentDetailPage } = await import('./ShipmentDetailPage');
 
-const shipment = (status: ShipmentStatus): Shipment => ({
+const shipment = (status: ShipmentStatus): ShipmentDetail => ({
+  tracking: {
+    trackingNumber: 'AB260000001',
+    status,
+    originGovernorate: 'حلب',
+    destGovernorate: 'دمشق',
+    history: [{ status, changedAt: '2026-11-25T00:00:00Z', note: 'private' }],
+  },
   id: 's1',
   trackingNumber: 'AB260000001',
   companyId: 'c',
@@ -41,7 +41,17 @@ const shipment = (status: ShipmentStatus): Shipment => ({
   createdAt: '2026-11-25T00:00:00Z',
 });
 
-const renderPage = (): void => {
+const renderPage = (branchId: string | null = 'd'): void => {
+  useAuthStore.setState({
+    user: {
+      id: '1',
+      fullName: 'test',
+      email: 'test@example.test',
+      role: branchId ? 'branch_staff' : 'company_admin',
+      companyId: 'c',
+      branchId,
+    },
+  });
   render(
     <MemoryRouter initialEntries={['/branch/shipments/AB260000001']}>
       <Routes>
@@ -63,8 +73,10 @@ describe('ShipmentDetailPage status actions', () => {
     getByTracking.mockResolvedValue(shipment('received'));
     renderPage();
     await screen.findByText('تغيير الحالة');
-    expect(buttons()).toEqual(expect.arrayContaining(['محمّلة', 'مرتجعة', 'مشكلة']));
+    expect(buttons()).toEqual(expect.arrayContaining(['مرتجعة', 'مشكلة']));
     expect(buttons()).not.toContain('في الطريق');
+    expect(buttons()).not.toContain('محمّلة');
+    expect(screen.getByText('private')).toBeTruthy();
     expect(buttons()).not.toContain('سُلّمت');
   });
 
@@ -74,6 +86,20 @@ describe('ShipmentDetailPage status actions', () => {
     await screen.findByText('التسليم برمز التحقق');
     expect(buttons()).not.toContain('سُلّمت');
     expect(buttons()).toContain('تسليم');
+  });
+
+  it('hides destination actions at the origin after arrival', async () => {
+    getByTracking.mockResolvedValue(shipment('arrived'));
+    renderPage('o');
+    await screen.findByText('تغيير الحالة');
+    expect(buttons()).not.toContain('مرتجعة');
+    expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
+  });
+
+  it('allows company managers to deliver', async () => {
+    getByTracking.mockResolvedValue(shipment('arrived'));
+    renderPage(null);
+    await screen.findByText('التسليم برمز التحقق');
   });
 
   it('offers no status action for a delivered shipment', async () => {

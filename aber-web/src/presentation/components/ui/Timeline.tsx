@@ -6,7 +6,13 @@ const formatter = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
   timeStyle: 'short',
 });
 
-export function Timeline({ items }: { items: StatusHistoryItem[] }): JSX.Element {
+export function Timeline({
+  items,
+  showNotes = false,
+}: {
+  items: StatusHistoryItem[];
+  showNotes?: boolean;
+}): JSX.Element {
   return (
     <ol className="border-s-2 border-gold-500/40 ps-5">
       {items.map((item, index) => (
@@ -16,7 +22,7 @@ export function Timeline({ items }: { items: StatusHistoryItem[] }): JSX.Element
           <p dir="ltr" className="text-small text-muted text-start">
             {formatter.format(new Date(item.changedAt))}
           </p>
-          {item.note && <p className="text-small">{item.note}</p>}
+          {showNotes && item.note && <p className="text-small">{item.note}</p>}
         </li>
       ))}
     </ol>

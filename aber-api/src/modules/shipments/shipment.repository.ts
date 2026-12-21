@@ -49,7 +49,7 @@ export interface NewCollection {
   collectedBy: string;
 }
 
-export interface PublicTracking {
+export interface TrackingDetails {
   trackingNumber: string;
   status: ShipmentStatus;
   originGovernorate: string;
@@ -74,7 +74,7 @@ export interface ShipmentRepository {
   getOtpState(id: string): Promise<{ hash: string; attempts: number } | undefined>;
   bumpOtpAttempts(id: string, maxAttempts: number): Promise<number | undefined>;
   insertCollection(collection: NewCollection): Promise<void>;
-  publicTracking(trackingNumber: string): Promise<PublicTracking | undefined>;
+  trackingDetails(trackingNumber: string): Promise<TrackingDetails | undefined>;
 }
 
 const LIST_LIMIT = 200;
@@ -228,7 +228,7 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       );
     },
 
-    async publicTracking(trackingNumber) {
+    async trackingDetails(trackingNumber) {
       const head = await db.query<{
         id: string;
         trackingNumber: string;
@@ -249,12 +249,12 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       const row = head.rows[0];
       if (!row) return undefined;
 
-      const history = await db.query<PublicTracking['history'][number]>(
+      const history = await db.query<TrackingDetails['history'][number]>(
         `SELECT status, changed_at AS "changedAt", note
            FROM shipment_status_log WHERE shipment_id = $1 ORDER BY changed_at ASC`,
         [row.id],
       );
-      // Public tracking never exposes names, phones, prices or internal ids.
+      // Internal history includes staff notes. Public responses are projected in the service.
       return {
         trackingNumber: row.trackingNumber,
         status: row.status,

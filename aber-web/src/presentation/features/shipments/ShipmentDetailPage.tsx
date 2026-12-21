@@ -6,8 +6,7 @@ import { otpSchema } from '@/application/useCases/deliverShipment';
 import {
   GOODS_TYPE_LABEL,
   SHIPMENT_STATUS_LABEL,
-  type PublicTracking,
-  type Shipment,
+  type ShipmentDetail,
 } from '@/domain/entities/Shipment';
 import { nextStatuses } from '@/domain/services/shipmentStatus';
 import { QrLabel } from '@/presentation/components/shared/QrLabel';
@@ -22,14 +21,12 @@ import { Timeline } from '@/presentation/components/ui/Timeline';
 import { useAdvanceStatus } from './hooks/useAdvanceStatus';
 import { useDeliver } from './hooks/useDeliver';
 
-interface Loaded {
-  shipment: Shipment;
-  tracking: PublicTracking;
-}
+import { useAuthStore } from '@/presentation/stores/authStore';
 
 export function ShipmentDetailPage(): JSX.Element {
   const { trackingNumber = '' } = useParams();
-  const [data, setData] = useState<Loaded | null>(null);
+  const user = useAuthStore((state) => state.user);
+  const [shipment, setShipment] = useState<ShipmentDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -41,13 +38,11 @@ export function ShipmentDetailPage(): JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      shipmentRepository.getByTrackingNumber(trackingNumber),
-      shipmentRepository.trackPublic(trackingNumber),
-    ])
-      .then(([shipment, tracking]) => {
+    shipmentRepository
+      .getByTrackingNumber(trackingNumber)
+      .then((result) => {
         if (cancelled) return;
-        setData({ shipment, tracking });
+        setShipment(result);
         setLoadError(null);
       })
       .catch((e: unknown) => {
@@ -59,11 +54,18 @@ export function ShipmentDetailPage(): JSX.Element {
   }, [trackingNumber, version]);
 
   if (loadError) return <ErrorState message={loadError} onRetry={() => reload()} />;
-  if (!data) return <Spinner />;
-  const { shipment, tracking } = data;
-
-  // Delivery has its own OTP flow, so "delivered" is not offered as a plain status button.
-  const options = nextStatuses(shipment.status).filter((s) => s !== 'delivered');
+  if (!shipment || shipment.trackingNumber !== trackingNumber) return <Spinner />;
+  const { tracking } = shipment;
+  const manager = user?.role === 'company_admin';
+  const destination = user?.role === 'branch_staff' && user.branchId === shipment.destBranchId;
+  const origin = user?.role === 'branch_staff' && user.branchId === shipment.originBranchId;
+  const operator = user?.companyId === shipment.companyId && (manager || origin || destination);
+  const canDeliver = operator && (manager || destination) && shipment.status === 'arrived';
+  const options = nextStatuses(shipment.status).filter((status) => {
+    if (!operator) return false;
+    if (status === 'returned') return manager || destination || shipment.status === 'received';
+    return status === 'issue' || status === 'received';
+  });
 
   const onAdvance = async (next: (typeof options)[number]): Promise<void> => {
     try {
@@ -166,7 +168,7 @@ export function ShipmentDetailPage(): JSX.Element {
         </Card>
       )}
 
-      {shipment.status === 'arrived' && (
+      {canDeliver && (
         <Card className="no-print">
           <h3 className="mb-3 font-bold text-navy-900">التسليم برمز التحقق</h3>
           <div className="flex flex-wrap items-end gap-3">
@@ -195,7 +197,7 @@ export function ShipmentDetailPage(): JSX.Element {
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <h3 className="mb-3 font-bold text-navy-900">سجل الحالات</h3>
-          <Timeline items={tracking.history} />
+          <Timeline items={tracking.history} showNotes />
         </Card>
         <Card className="flex justify-center">
           <QrLabel trackingNumber={shipment.trackingNumber} />
