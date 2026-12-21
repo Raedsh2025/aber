@@ -73,3 +73,19 @@ describe('DriverTripsPage', () => {
     expect(screen.getByText('إعادة المحاولة')).toBeTruthy();
   });
 });
+
+it('shows only the current and nearest scheduled trip on the dashboard', async () => {
+  listTrips.mockResolvedValue([
+    trip,
+    { ...trip, id: 'next', status: 'scheduled' },
+    { ...trip, id: 'closed', status: 'closed' },
+  ]);
+  render(
+    <MemoryRouter>
+      <DriverTripsPage overview />
+    </MemoryRouter>,
+  );
+  await screen.findByText('جارٍ التحميل');
+  expect(screen.getAllByText('مراجعة التكليف')).toHaveLength(2);
+  expect(screen.queryByText('مراجعة البيان')).toBeNull();
+});

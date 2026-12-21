@@ -17,6 +17,7 @@ export function TripResourcesForm({
   loaded: boolean;
   reload: () => void;
 }): JSX.Element {
+  const moving = trip.status === 'in_transit' || trip.status === 'arrived';
   const staff = useStaffList(),
     vehicles = useVehicleList();
   const save = useSubmit(
@@ -34,6 +35,15 @@ export function TripResourcesForm({
           const data = new FormData(e.currentTarget);
           const driverId = String(data.get('driver') || '') || undefined;
           const vehicleId = String(data.get('vehicle') || '') || undefined;
+          if (
+            driverId &&
+            driverId !== trip.driverId &&
+            trip.driverId &&
+            !window.confirm(
+              'سيُسحب الوصول من السائق الحالي فوراً. تأكد من نقل العهدة إلى البديل الذي عليه قبول الرحلة وتأكيد الجاهزية.',
+            )
+          )
+            return;
           if (driverId || vehicleId) void save.run({ driverId, vehicleId }).catch(() => undefined);
         }}
       >
@@ -50,7 +60,7 @@ export function TripResourcesForm({
         <Select
           name="vehicle"
           label={loaded ? 'المركبة (بدأ التحميل)' : 'المركبة'}
-          disabled={loaded}
+          disabled={!!trip.vehicleId && (moving || loaded)}
           defaultValue={trip.vehicleId ?? ''}
         >
           <option value="">دون تغيير</option>
@@ -63,7 +73,7 @@ export function TripResourcesForm({
             ))}
         </Select>
         <Button type="submit" loading={save.loading}>
-          تحديث الرحلة
+          {moving ? 'تعيين البديل' : 'تحديث الرحلة'}
         </Button>
         {(save.error || staff.error || vehicles.error) && (
           <p role="alert" className="text-danger sm:col-span-3">

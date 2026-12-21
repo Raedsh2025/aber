@@ -49,6 +49,9 @@ export function createTripController(service: TripService) {
         data: await service.resources(currentUser(req), tripId(req), resourcesBody.parse(req.body)),
       });
     },
+    async dispatch(req: Request, res: Response) {
+      res.json({ data: await service.dispatch(currentUser(req), tripId(req), req.body) });
+    },
     async incident(req: Request, res: Response) {
       await service.incident(currentUser(req), tripId(req), req.body);
       res.status(204).end();

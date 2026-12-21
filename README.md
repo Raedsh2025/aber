@@ -54,7 +54,7 @@ aber-api/
   src/modules/<name>/      routes, service, repository, tests (auth, shipments, trips, estimate, stats, ...)
   src/middlewares/         authenticate, authorize, error handler
   scripts/                 seed-admin, seed-demo, verify-env
-  db/migrations/           001_init.sql, 002_seed_demo.sql, 003_shipment_handover.sql
+  db/migrations/           001_init.sql, 002_seed_demo.sql, 003_shipment_handover.sql, 004_dispatch.sql
   db/demo/                 003_demo_data.sql (legacy SQL demo alternative; see notes below)
 aber-web/
   src/domain/              entities and repository interfaces
@@ -141,9 +141,10 @@ cd aber-api
 & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\001_init.sql"
 & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\002_seed_demo.sql"
 & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\003_shipment_handover.sql"
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\004_dispatch.sql"
 ```
 
-**Upgrade an existing database before deploying the API.** Apply only `aber-api/db/migrations/003_shipment_handover.sql` for this release. It adds nullable custody and OTP reissue fields. Staff must confirm outstanding arrivals individually. Historical deliveries remain unchanged.
+**Upgrade an existing database before deploying the API.** Apply `003_shipment_handover.sql` if missing, then `aber-api/db/migrations/004_dispatch.sql`. Review overlapping open trips and reassign conflicting drivers before resuming operations. Drivers must accept and confirm readiness for existing trips. Staff must confirm outstanding arrivals individually. Historical deliveries remain unchanged.
 
 The first migration creates the schema, tables, indexes, triggers, views and row-level security settings. The second adds the initial demo company, branches and route prices.
 
@@ -223,7 +224,9 @@ All demo accounts use the password supplied through `DEMO_PASSWORD` when they we
 | `manager@aber.local` | Company admin |
 | `staff@aber.local` | Branch staff, Aleppo |
 | `staff2@aber.local` | Branch staff, Damascus |
+| `staff3@aber.local` | Branch staff, Homs |
 | `driver@aber.local` | Line driver |
+| `driver2@aber.local` | Second line driver |
 
 Demo delivery OTP: `123456`.
 
@@ -271,7 +274,7 @@ Never commit `.env` files, database URLs containing passwords, JWT secrets or re
 
 1. Create or select the Supabase project.
 2. Use the **Session pooler** connection string for `DATABASE_URL`; URL-encode special characters in the password.
-3. In the Supabase SQL editor, run `aber-api/db/migrations/001_init.sql` and then `002_seed_demo.sql` only if the schema has not already been created. Apply `003_shipment_handover.sql` to both new and existing databases before deploying the API.
+3. In the Supabase SQL editor, run `aber-api/db/migrations/001_init.sql` and then `002_seed_demo.sql` only if the schema has not already been created. Apply `003_shipment_handover.sql` then `004_dispatch.sql` to both new and existing databases before deploying the API.
 4. Configure `DATABASE_SSL=true` for the hosted connection.
 5. Create or update demo data with `npm run seed:demo` only when intentionally targeting that environment. Set the required environment variables first.
 6. Run `npm run verify:env` (see `docs/VERIFY.md`) to check database connectivity, RLS, privileges and route prices.

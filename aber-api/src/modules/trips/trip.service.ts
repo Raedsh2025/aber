@@ -6,6 +6,7 @@ import type { ShipmentDto, ShipmentRepository } from '../shipments/shipment.repo
 import { matchManifest, type ManifestRow, type ManifestSummary } from './manifest';
 import type { TripDto, TripRepository, TripSuggestion } from './trip.repository';
 import type {
+  DispatchBody,
   IncidentBody,
   Resources,
   CreateTripBody,
@@ -38,6 +39,7 @@ export interface TripService {
   assign(user: AuthUser, tripId: string, shipmentId: string): Promise<TripDto>;
   unassign(user: AuthUser, tripId: string, shipmentId: string): Promise<TripDto>;
   resources(user: AuthUser, tripId: string, body: Resources): Promise<TripDto>;
+  dispatch(user: AuthUser, tripId: string, body: DispatchBody): Promise<TripDto>;
   incident(user: AuthUser, tripId: string, body: IncidentBody): Promise<void>;
   scan(user: AuthUser, tripId: string, body: ScanBody): Promise<ScanResult>;
   changeStatus(user: AuthUser, tripId: string, next: TripStatus): Promise<TripDto>;
@@ -101,6 +103,32 @@ async function validateResources(
   return capacityKg;
 }
 
+async function checkAvailability(
+  repo: TripRepository,
+  booking: import('./trip.repository').Booking,
+  active: boolean,
+) {
+  const conflict = await repo.conflict(booking, active);
+  if (conflict)
+    throw new AppError(
+      409,
+      'RESOURCE_BUSY',
+      (conflict === 'driver' ? 'السائق مرتبط' : 'المركبة مرتبطة') + ' برحلة أخرى في هذه الفترة',
+    );
+}
+async function checkCrew(repo: TripRepository, trip: TripDto, confirming = false) {
+  if (!trip.driverId || !trip.vehicleId)
+    throw new AppError(409, 'CREW_REQUIRED', 'عيّن سائقاً ومركبة أولاً');
+  if (!trip.driverAcceptedAt || (!confirming && !trip.driverReadyAt))
+    throw new AppError(409, 'DRIVER_NOT_READY', 'بانتظار قبول السائق وتأكيد الجاهزية');
+  if (trip.dispatchAlert && !confirming)
+    throw new AppError(409, 'OPEN_ALERT', 'يجب معالجة بلاغ الرحلة أولاً');
+  await validateResources(repo, trip.companyId, {
+    driverId: trip.driverId,
+    vehicleId: trip.vehicleId,
+  });
+  await checkAvailability(repo, trip, true);
+}
 export function createTripService(repos: TripRepos, transaction: TripTransaction): TripService {
   return {
     async create(user, body) {
@@ -112,6 +140,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
 
       return transaction(async (tx) => {
         const capacityKg = await validateResources(tx.trips, companyId, body);
+        await checkAvailability(tx.trips, body, false);
         const id = await tx.trips.insert({
           companyId,
           fromBranchId: body.fromBranchId,
@@ -198,27 +227,106 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
       });
     },
 
+    async dispatch(user, tripId, body) {
+      return transaction(async (tx) => {
+        const trip = await mustFindTrip(tx.trips, tripId, true);
+        assertTripAccess(user, trip);
+        if (user.role !== (body.action === 'resolve' ? 'company_admin' : 'line_driver'))
+          throw new AppError(403, 'FORBIDDEN', 'الإجراء غير متاح لهذا الحساب');
+        if (trip.status === 'closed' || trip.custodyComplete)
+          throw new AppError(409, 'CLOSED', 'الرحلة مغلقة');
+        let note: string | undefined;
+        switch (body.action) {
+          case 'accept':
+            if (trip.driverAcceptedAt) throw new AppError(409, 'ACCEPTED', 'تم قبول الرحلة مسبقاً');
+            break;
+          case 'decline':
+            if (trip.status !== 'scheduled' || trip.dispatchAlert)
+              throw new AppError(409, 'IN_PROGRESS', 'تواصل مع المدير لتغيير السائق');
+            note = body.note;
+            break;
+          case 'ready':
+            if (body.branchId !== trip.fromBranchId || trip.driverReadyAt)
+              throw new AppError(409, 'CHECK_ORIGIN', 'تحقق من نقطة انطلاق الرحلة أو حدّث الصفحة');
+            await checkCrew(tx.trips, trip, true);
+            note =
+              trip.status === 'in_transit' || trip.status === 'arrived'
+                ? 'تأكيد تسلم العهدة أثناء الرحلة'
+                : 'تأكيد الحضور في فرع الانطلاق';
+            break;
+          case 'report':
+            if (trip.dispatchAlert) throw new AppError(409, 'OPEN_ALERT', 'هناك بلاغ مفتوح');
+            note =
+              { breakdown: 'عطل المركبة', delay: 'تأخير', accident: 'حادث', other: 'أخرى' }[
+                body.category
+              ] +
+              ' · ' +
+              body.note;
+            break;
+          case 'resolve':
+            if (!trip.dispatchAlert) throw new AppError(409, 'NO_ALERT', 'لا يوجد بلاغ مفتوح');
+            note = body.note;
+            break;
+        }
+        await tx.trips.event(trip.id, user.id, body.action, note);
+        return mustFindTrip(tx.trips, trip.id);
+      });
+    },
     async resources(user, tripId, body) {
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
         if (user.role !== 'company_admin')
           throw new AppError(403, 'FORBIDDEN', 'التعديل لمدير الشركة فقط');
-        if (trip.status !== 'scheduled' && trip.status !== 'loading')
-          throw new AppError(409, 'TRIP_NOT_OPEN', 'انطلقت الرحلة بالفعل');
+        const replacement = trip.status === 'in_transit' || trip.status === 'arrived';
+        if (
+          trip.status === 'closed' ||
+          (replacement &&
+            ((body.vehicleId && trip.vehicleId && body.vehicleId !== trip.vehicleId) ||
+              (!(body.vehicleId && !trip.vehicleId) &&
+                (!body.driverId || body.driverId === trip.driverId))))
+        )
+          throw new AppError(409, 'TRIP_NOT_OPEN', 'يمكن تغيير السائق فقط أثناء الرحلة');
+        if (
+          replacement &&
+          trip.status === 'arrived' &&
+          !trip.dispatchAlert &&
+          !(await tx.trips.manifest(tripId)).some(
+            (r) => !r.acceptedAt && r.status !== 'returned' && r.status !== 'delivered',
+          )
+        )
+          throw new AppError(409, 'COMPLETE', 'سُلّمت العهدة بالفعل');
         if (
           body.vehicleId &&
+          trip.vehicleId &&
           body.vehicleId !== trip.vehicleId &&
           (await tx.trips.manifest(tripId)).some((row) => row.loaded)
         )
           throw new AppError(409, 'ALREADY_LOADED', 'لا يمكن تبديل المركبة بعد تحميل الشحنات');
         const capacity = await validateResources(tx.trips, trip.companyId, {
-          ...body,
+          driverId: body.driverId ?? trip.driverId ?? undefined,
+          vehicleId: body.vehicleId ?? trip.vehicleId ?? undefined,
           capacityKg:
             body.vehicleId && body.vehicleId !== trip.vehicleId ? undefined : trip.capacityKg,
         });
         if (capacity < trip.loadedKg)
           throw new AppError(409, 'CAPACITY_EXCEEDED', 'سعة المركبة أقل من الوزن المسند');
+        await checkAvailability(
+          tx.trips,
+          {
+            ...trip,
+            driverId: body.driverId ?? trip.driverId,
+            vehicleId: body.vehicleId ?? trip.vehicleId,
+          },
+          trip.status !== 'scheduled',
+        );
+        if (body.driverId && body.driverId !== trip.driverId)
+          await tx.trips.event(
+            tripId,
+            user.id,
+            'replace',
+            (trip.driverId ?? '—') + ' → ' + body.driverId,
+          );
         await tx.trips.updateResources(
           tripId,
           body.driverId ?? trip.driverId,
@@ -298,6 +406,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
 
         if (shipment.status === 'issue')
           throw new AppError(409, 'UNRESOLVED_ISSUE', 'عالج مشكلة الشحنة قبل المسح');
+        if (body.type === 'load' || trip.status === 'arrived') await checkCrew(tx.trips, trip);
         if (body.type === 'load') {
           if (trip.status !== 'scheduled' && trip.status !== 'loading') {
             throw new AppError(409, 'TRIP_NOT_LOADING', 'التحميل غير متاح في حالة الرحلة الحالية');
@@ -309,8 +418,8 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
           await tx.shipments.updateStatus(shipment.id, 'loaded');
           await tx.shipments.insertLog(shipment.id, 'loaded', null, user.id);
         } else {
-          if (trip.status !== 'in_transit' && trip.status !== 'arrived') {
-            throw new AppError(409, 'TRIP_NOT_ARRIVING', 'مسح الوصول متاح بعد انطلاق الرحلة');
+          if (trip.status !== 'arrived') {
+            throw new AppError(409, 'TRIP_NOT_ARRIVING', 'أكّد وصول الرحلة قبل مسح التفريغ');
           }
           if (!(await tx.trips.hasScan(tripId, shipment.id, 'load'))) {
             throw new AppError(409, 'NOT_LOADED', 'الشحنة لم تُمسح عند التحميل');
@@ -342,6 +451,9 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
           throw new AppError(409, 'INVALID_TRANSITION', 'انتقال حالة الرحلة غير مسموح');
         }
 
+        if (trip.dispatchAlert)
+          throw new AppError(409, 'OPEN_ALERT', 'يجب معالجة بلاغ الرحلة أولاً');
+        if (next !== 'closed') await checkCrew(tx.trips, trip);
         const rows = await tx.trips.manifest(tripId);
         if (next === 'in_transit') {
           const { notLoaded } = matchManifest(rows);

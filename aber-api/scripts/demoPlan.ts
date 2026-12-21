@@ -63,6 +63,20 @@ export const USERS = [
     branch: 'DAM',
   },
   {
+    key: 'staffHms',
+    name: 'موظف فرع حمص',
+    email: 'staff3@aber.local',
+    role: 'branch_staff',
+    branch: 'HMS',
+  },
+  {
+    key: 'backup',
+    name: 'سائق حمص',
+    email: 'driver2@aber.local',
+    role: 'line_driver',
+    branch: null,
+  },
+  {
     key: 'driver',
     name: 'سائق الخط',
     email: 'driver@aber.local',
@@ -81,13 +95,22 @@ export const TRIPS: {
   from: BranchKey;
   to: BranchKey;
   vehicle: 0 | 1;
+  driver?: 'backup';
   departHours: number;
   status: 'scheduled' | 'loading' | 'in_transit' | 'arrived' | 'closed';
 }[] = [
   { key: 'transit', from: 'ALP', to: 'DAM', vehicle: 0, departHours: -2, status: 'in_transit' },
-  { key: 'scheduled', from: 'DAM', to: 'HMS', vehicle: 1, departHours: 24, status: 'scheduled' },
+  { key: 'scheduled', from: 'DAM', to: 'HMS', vehicle: 0, departHours: 24, status: 'scheduled' },
   { key: 'closed', from: 'HMS', to: 'ALP', vehicle: 0, departHours: -48, status: 'closed' },
-  { key: 'loading', from: 'ALP', to: 'HMS', vehicle: 1, departHours: 3, status: 'loading' },
+  {
+    key: 'loading',
+    driver: 'backup',
+    from: 'ALP',
+    to: 'HMS',
+    vehicle: 1,
+    departHours: 3,
+    status: 'loading',
+  },
 ];
 
 export interface ShipmentPlan {
@@ -158,7 +181,7 @@ export const SHIPMENTS: ShipmentPlan[] = [
     goods: 'refrigerated',
     weightKg: 40,
     cod: 0,
-    status: 'loaded',
+    status: 'received',
     trip: 'scheduled',
     daysAgo: 1,
   },

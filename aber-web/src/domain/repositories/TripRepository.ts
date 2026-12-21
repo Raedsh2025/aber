@@ -5,6 +5,7 @@ export interface CreateTripInput {
   toBranchId: string;
   driverId?: string;
   vehicleId?: string;
+  estimatedArrivalAt?: string;
   departureAt: string; // ISO
   capacityKg?: number;
 }

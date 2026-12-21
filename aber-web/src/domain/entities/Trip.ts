@@ -12,6 +12,14 @@ export const TRIP_STATUS_LABEL: Record<TripStatus, string> = {
 };
 
 export interface Trip {
+  custodyComplete?: boolean;
+  driverAcceptedAt?: string | null;
+  driverReadyAt?: string | null;
+  departedAt?: string | null;
+  arrivedAt?: string | null;
+  dispatchAlert?: string | null;
+  declineReason?: string | null;
+  plateNumber?: string | null;
   id: string;
   companyId: string;
   fromBranchId: string;

@@ -37,7 +37,7 @@ export function createVehicleRepository(
         );
         if (!vehicle.rowCount) return false;
         const trips = await tx.query(
-          "SELECT id FROM trips WHERE vehicle_id=$1 AND status <> 'closed' LIMIT 1",
+          'SELECT id FROM v_dispatch_commitments WHERE vehicle_id=$1 LIMIT 1',
           [id],
         );
         if (trips.rowCount) return 'busy' as const;

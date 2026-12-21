@@ -119,9 +119,10 @@ async function main(): Promise<void> {
       userIds[u.key] = id;
     }
     const manager = userIds.manager!;
-    const driver = userIds.driver!;
+    const driverFor = (key: TripKey) =>
+      userIds[TRIPS.find((t) => t.key === key)?.driver ?? 'driver']!;
     const staffFor = (b: BranchKey): string =>
-      b === 'DAM' ? userIds.staffDam! : b === 'ALP' ? userIds.staffAlp! : manager;
+      b === 'DAM' ? userIds.staffDam! : b === 'ALP' ? userIds.staffAlp! : userIds.staffHms!;
 
     // Vehicles.
     const vehicleIds: string[] = [];
@@ -158,7 +159,7 @@ async function main(): Promise<void> {
             companyId,
             branchIds[t.from],
             branchIds[t.to],
-            driver,
+            driverFor(t.key),
             vehicleIds[t.vehicle],
             hours(t.departHours),
             capacity,
@@ -202,6 +203,7 @@ async function main(): Promise<void> {
           ],
         );
 
+        const driver = s.trip ? driverFor(s.trip) : manager;
         const path = historyOf(s.status);
         for (const [i, status] of path.entries()) {
           await client.query(
@@ -217,7 +219,7 @@ async function main(): Promise<void> {
           );
         }
 
-        if (s.trip) {
+        if (s.trip && s.status !== 'received') {
           const tripId = tripIds[s.trip];
           await client.query(
             `INSERT INTO manifest_scans (trip_id, shipment_id, scan_type, scanned_by)

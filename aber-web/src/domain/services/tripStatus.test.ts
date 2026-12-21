@@ -16,7 +16,8 @@ describe('trip status rules', () => {
   it('picks the scan type from the trip status', () => {
     expect(scanTypeFor('scheduled')).toBe('load');
     expect(scanTypeFor('loading')).toBe('load');
-    expect(scanTypeFor('in_transit')).toBe('arrive');
+    expect(scanTypeFor('in_transit')).toBeNull();
+    expect(scanTypeFor('arrived')).toBe('arrive');
     expect(scanTypeFor('closed')).toBeNull();
   });
 });

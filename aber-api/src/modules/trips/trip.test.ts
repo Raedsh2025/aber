@@ -20,7 +20,9 @@ const branchDam = randomUUID();
 const branchAlp = randomUUID();
 const branchOther = randomUUID();
 const driverId = randomUUID();
-const vehicleId = randomUUID();
+const vehicleId = randomUUID(),
+  largeVehicle = randomUUID(),
+  backup = randomUUID();
 const CAPACITY = 100;
 
 function setup() {
@@ -39,6 +41,32 @@ function setup() {
   });
 
   const tripRepo: TripRepository = {
+    async conflict(b, active) {
+      for (const t of trips) {
+        if (t.id === b.id || t.status === 'closed') continue;
+        if (
+          (active && t.status !== 'scheduled') ||
+          new Date(t.departureAt).getTime() === new Date(b.departureAt).getTime()
+        ) {
+          if (b.driverId && t.driverId === b.driverId) return 'driver';
+          if (b.vehicleId && t.vehicleId === b.vehicleId) return 'vehicle';
+        }
+      }
+    },
+    async event(id, actor, action, note) {
+      const t = trips.find((x) => x.id === id)!;
+      if (action === 'ready') t.driverReadyAt = new Date().toISOString();
+      if (action === 'accept') t.driverAcceptedAt = new Date().toISOString();
+      if (action === 'decline')
+        Object.assign(t, {
+          driverId: null,
+          declineReason: note,
+          driverAcceptedAt: null,
+          driverReadyAt: null,
+        });
+      if (action === 'report') t.dispatchAlert = note;
+      if (action === 'resolve') t.dispatchAlert = null;
+    },
     findById: (id) => {
       const t = trips.find((x) => x.id === id);
       return Promise.resolve(t ? withLoad(t) : undefined);
@@ -97,16 +125,22 @@ function setup() {
       ),
     findDriver: (id) =>
       Promise.resolve(
-        id === driverId
+        id === driverId || id === backup
           ? { company_id: companyA, role: 'line_driver', is_active: true }
           : undefined,
       ),
     findVehicle: (id) =>
       Promise.resolve(
-        id === vehicleId ? { company_id: companyA, capacity_kg: 80, is_active: true } : undefined,
+        id === largeVehicle
+          ? { company_id: companyA, capacity_kg: 100, is_active: true }
+          : id === vehicleId
+            ? { company_id: companyA, capacity_kg: 80, is_active: true }
+            : undefined,
       ),
     updateResources: async (id, driverId, vehicleId, capacityKg) => {
       const trip = trips.find((t) => t.id === id);
+      if (trip && trip.driverId !== driverId)
+        Object.assign(trip, { driverAcceptedAt: null, driverReadyAt: null });
       if (trip) Object.assign(trip, { driverId, vehicleId, capacityKg });
     },
     assignShipment: (tripId, shipmentId) => {
@@ -226,7 +260,14 @@ beforeEach(() => {
 });
 
 async function openTrip(): Promise<TripDto> {
-  return ctx.service.create(admin, tripBody);
+  const t = await ctx.service.create(admin, {
+    ...tripBody,
+    vehicleId: largeVehicle,
+    departureAt: new Date(tripBody.departureAt.getTime() + ctx.trips.length * 86400000),
+  });
+  const driver = makeUser('line_driver', { id: driverId });
+  await ctx.service.dispatch(driver, t.id, { action: 'accept' });
+  return ctx.service.dispatch(driver, t.id, { action: 'ready', branchId: branchDam });
 }
 
 describe('trip creation', () => {
@@ -332,6 +373,9 @@ describe('full trip flow with manifest matching', () => {
     await ctx.service.changeStatus(driver, trip.id, 'in_transit');
     expect(ctx.shipments.map((s) => s.status)).toEqual(['in_transit', 'in_transit']);
 
+    await expect(
+      ctx.service.scan(driver, trip.id, { type: 'arrive', trackingNumber: a.trackingNumber }),
+    ).rejects.toMatchObject({ code: 'TRIP_NOT_ARRIVING' });
     await ctx.service.changeStatus(driver, trip.id, 'arrived');
     await ctx.service.scan(driver, trip.id, { trackingNumber: a.trackingNumber, type: 'arrive' });
     expect(ctx.shipments[0]?.status).toBe('arrived');
@@ -512,5 +556,67 @@ describe('trip routes', () => {
       .get('/api/trips/xyz/manifest')
       .set(...auth(admin));
     expect(res.status).toBe(400);
+  });
+});
+
+describe('dispatch safeguards', () => {
+  const driver = makeUser('line_driver', { id: driverId });
+  it('requires both resources and driver confirmation even for manager actions', async () => {
+    const t = await ctx.service.create(admin, { ...tripBody, driverId: undefined });
+    await expect(ctx.service.changeStatus(admin, t.id, 'loading')).rejects.toMatchObject({
+      code: 'CREW_REQUIRED',
+    });
+    await ctx.service.resources(admin, t.id, { driverId, vehicleId: largeVehicle });
+    await expect(ctx.service.changeStatus(admin, t.id, 'loading')).rejects.toMatchObject({
+      code: 'DRIVER_NOT_READY',
+    });
+    await expect(ctx.service.dispatch(admin, t.id, { action: 'accept' })).rejects.toMatchObject({
+      status: 403,
+    });
+    await ctx.service.dispatch(driver, t.id, { action: 'accept' });
+    await expect(
+      ctx.service.dispatch(driver, t.id, { action: 'ready', branchId: branchAlp }),
+    ).rejects.toMatchObject({ code: 'CHECK_ORIGIN' });
+  });
+  it('prevents scheduling either resource twice and running a delayed trip concurrently', async () => {
+    const t = await openTrip();
+    await expect(ctx.service.create(admin, tripBody)).rejects.toMatchObject({
+      code: 'RESOURCE_BUSY',
+    });
+    await expect(
+      ctx.service.create(admin, { ...tripBody, driverId: backup, vehicleId: largeVehicle }),
+    ).rejects.toMatchObject({ code: 'RESOURCE_BUSY' });
+    const later = await openTrip();
+    await ctx.service.changeStatus(driver, t.id, 'loading');
+    await expect(ctx.service.changeStatus(driver, later.id, 'loading')).rejects.toMatchObject({
+      code: 'RESOURCE_BUSY',
+    });
+  });
+  it('releases a declined booking and removes the previous driver access', async () => {
+    const t = await ctx.service.create(admin, tripBody);
+    await ctx.service.dispatch(driver, t.id, { action: 'decline', note: 'مرض' });
+    await expect(ctx.service.manifest(driver, t.id)).rejects.toMatchObject({ status: 403 });
+    await ctx.service.create(admin, tripBody);
+  });
+  it('pauses operations during a breakdown and requires a replacement to accept', async () => {
+    const t = await openTrip();
+    const s = ctx.addShipment();
+    await ctx.service.assign(admin, t.id, s.id);
+    await ctx.service.scan(driver, t.id, { type: 'load', trackingNumber: s.trackingNumber });
+    await ctx.service.changeStatus(driver, t.id, 'in_transit');
+    await ctx.service.dispatch(driver, t.id, {
+      action: 'report',
+      category: 'breakdown',
+      note: 'عطل',
+    });
+    await expect(ctx.service.changeStatus(driver, t.id, 'arrived')).rejects.toMatchObject({
+      code: 'OPEN_ALERT',
+    });
+    await ctx.service.resources(admin, t.id, { driverId: backup });
+    await ctx.service.dispatch(admin, t.id, { action: 'resolve', note: 'إصلاح' });
+    await expect(ctx.service.manifest(driver, t.id)).rejects.toMatchObject({ status: 403 });
+    await expect(ctx.service.changeStatus(admin, t.id, 'arrived')).rejects.toMatchObject({
+      code: 'DRIVER_NOT_READY',
+    });
   });
 });

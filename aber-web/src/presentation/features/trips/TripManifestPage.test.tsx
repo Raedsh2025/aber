@@ -11,6 +11,8 @@ vi.mock('@/app/container', () => ({
   scanShipment: (...args: unknown[]) => scan(...args),
   tripRepository: { getManifest: () => getManifest() },
   branchRepository: { list: async () => [] },
+  staffRepository: { list: async () => [] },
+  vehicleRepository: { list: async () => [] },
   advanceTripStatus: (...args: unknown[]) => advance(...args),
 }));
 afterEach(() => {
@@ -32,6 +34,11 @@ function show(role: 'branch_staff' | 'company_admin' | 'line_driver', missing: s
   getManifest.mockResolvedValue({
     trip: {
       id: 'trip',
+      driverId: 'u',
+      vehicleId: 'v',
+      driverReadyAt: '2026-01-01',
+      driverAcceptedAt: '2026-01-01',
+      custodyComplete: !missing.length,
       status: 'arrived',
       departureAt: '2026-01-01T10:00:00Z',
       loadedKg: 10,

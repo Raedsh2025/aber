@@ -28,6 +28,6 @@ export const nextDriverStatus = (from: TripStatus): TripStatus | null => {
 /** Which scan a trip accepts right now, or null when scanning is not possible. */
 export const scanTypeFor = (status: TripStatus): ScanType | null => {
   if (status === 'scheduled' || status === 'loading') return 'load';
-  if (status === 'in_transit' || status === 'arrived') return 'arrive';
+  if (status === 'arrived') return 'arrive';
   return null;
 };

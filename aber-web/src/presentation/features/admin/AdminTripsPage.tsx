@@ -37,7 +37,10 @@ export function AdminTripsPage(): JSX.Element {
   const plates = new Map(vehicles.items.map((v) => [v.id, v.plateNumber]));
   const visible = trips.items.filter(
     (t) =>
-      (!filter || t.status === filter) &&
+      (!filter ||
+        t.status === filter ||
+        (filter === 'alert' && !!t.dispatchAlert) ||
+        (filter === 'declined' && !!t.declineReason)) &&
       [
         branchName(branches.items, t.fromBranchId),
         branchName(branches.items, t.toBranchId),
@@ -116,6 +119,17 @@ export function AdminTripsPage(): JSX.Element {
               {...register('departureAt')}
             />
             <Input
+              label="الوصول المتوقع (اختياري)"
+              type="datetime-local"
+              dir="ltr"
+              error={errors.estimatedArrivalAt?.message}
+              {...register('estimatedArrivalAt')}
+            />
+            <p className="text-sm text-muted self-center">
+              يمكن جدولة رحلة قبل تعيين السائق والمركبة. عند ترك الوصول فارغاً تُستخدم مدة المسار أو
+              ساعة عند غيابها.
+            </p>
+            <Input
               label="السعة (كغ) إن لم تُحدَّد مركبة"
               type="number"
               dir="ltr"
@@ -147,6 +161,8 @@ export function AdminTripsPage(): JSX.Element {
         />
         <Select label="حالة الرحلة" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">كل الحالات</option>
+          <option value="alert">بلاغات مفتوحة</option>
+          <option value="declined">اعتذارات السائقين</option>
           {Object.entries(TRIP_STATUS_LABEL).map(([id, label]) => (
             <option key={id} value={id}>
               {label}
@@ -200,7 +216,34 @@ export function AdminTripsPage(): JSX.Element {
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <TripStatusBadge status={t.status} />
+                  <div>
+                    <TripStatusBadge status={t.status} />
+                    {t.status !== 'closed' && (
+                      <p
+                        className={
+                          t.dispatchAlert || t.declineReason
+                            ? 'text-sm text-danger'
+                            : 'text-sm text-muted'
+                        }
+                      >
+                        {t.dispatchAlert
+                          ? 'بلاغ مفتوح'
+                          : t.custodyComplete
+                            ? 'اكتمل الاستلام'
+                            : t.declineReason
+                              ? 'اعتذر السائق'
+                              : !t.driverId
+                                ? 'يلزم سائق'
+                                : !t.vehicleId
+                                  ? 'تلزم مركبة'
+                                  : !t.driverAcceptedAt
+                                    ? 'بانتظار القبول'
+                                    : !t.driverReadyAt
+                                      ? 'بانتظار الجاهزية'
+                                      : 'تم تأكيد الجاهزية'}
+                      </p>
+                    )}
+                  </div>
                   <Link
                     className="rounded-md bg-tint px-4 py-2 font-bold text-navy-700 hover:bg-navy-900 hover:text-white"
                     to={'/admin/trips/' + t.id}

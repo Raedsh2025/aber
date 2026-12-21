@@ -53,6 +53,16 @@ function TripCard({
             </span>
           </span>
         </div>
+        <p className="text-sm text-muted">
+          {trip.plateNumber ? 'المركبة · ' + trip.plateNumber : 'لم تُعيّن مركبة'}{' '}
+          {trip.estimatedArrivalAt &&
+            ' · الوصول المتوقع ' + dateTimeFormatter.format(new Date(trip.estimatedArrivalAt))}
+        </p>
+        {trip.dispatchAlert && (
+          <p className="rounded-md bg-gold-100 p-2 text-sm text-danger break-words">
+            بلاغ مفتوح · {trip.dispatchAlert}
+          </p>
+        )}
         <div className="h-2 overflow-hidden rounded-full bg-tint" aria-hidden="true">
           <div
             className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-all duration-700"
@@ -60,36 +70,93 @@ function TripCard({
           />
         </div>
         <span className="rounded-md bg-tint py-2 text-center font-bold text-navy-700">
-          {trip.status === 'closed'
+          {trip.status === 'closed' || trip.custodyComplete
             ? 'مراجعة البيان'
-            : trip.status === 'loading' || trip.status === 'scheduled'
-              ? 'فتح بيان التحميل'
-              : 'فتح بيان الوصول'}
+            : !branch && trip.dispatchAlert
+              ? 'متابعة البلاغ'
+              : !branch && !trip.driverAcceptedAt
+                ? 'مراجعة التكليف'
+                : !branch && !trip.vehicleId
+                  ? 'بانتظار المركبة'
+                  : !branch && !trip.driverReadyAt
+                    ? 'تأكيد الجاهزية'
+                    : trip.status === 'in_transit'
+                      ? 'متابعة الرحلة'
+                      : trip.status === 'loading' || trip.status === 'scheduled'
+                        ? 'فتح بيان التحميل'
+                        : 'فتح بيان الوصول'}
         </span>
       </Card>
     </Link>
   );
 }
 
-export function DriverTripsPage({ branch = false }: { branch?: boolean }): JSX.Element {
+export function DriverTripsPage({
+  branch = false,
+  overview = false,
+}: {
+  branch?: boolean;
+  overview?: boolean;
+}): JSX.Element {
   const { trips, loading, error, refresh } = useTrips();
   const { branches } = useBranches();
   const [openOnly, setOpenOnly] = useState(false);
-  const visible = trips.filter((t) => !openOnly || t.status !== 'closed');
+  const [alerts, setAlerts] = useState(false);
+  const ordered = trips
+    .filter((t) => (!openOnly || t.status !== 'closed') && (!alerts || !!t.dispatchAlert))
+    .sort((a, b) => Date.parse(a.departureAt) - Date.parse(b.departureAt));
+  const current = ordered.find(
+    (t) => !t.custodyComplete && ['loading', 'in_transit', 'arrived'].includes(t.status),
+  );
+  const upcoming = ordered.find((t) => t.status === 'scheduled');
+  const availability = current?.dispatchAlert
+    ? 'متوقف بانتظار معالجة البلاغ'
+    : current?.status === 'arrived'
+      ? 'بانتظار استلام الفرع'
+      : current?.status === 'in_transit'
+        ? 'في الطريق'
+        : current
+          ? 'جارٍ التحميل'
+          : upcoming
+            ? 'لديك رحلة مجدولة'
+            : 'لا توجد رحلة نشطة';
+  const visible = overview ? [current, upcoming].filter((t): t is Trip => !!t) : ordered;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold text-navy-900">{branch ? 'رحلات الفرع' : 'رحلاتي'}</h2>
-        <label className="flex cursor-pointer items-center gap-2">
-          <input
-            className="size-4 accent-navy-900"
-            type="checkbox"
-            checked={openOnly}
-            onChange={(e) => setOpenOnly(e.target.checked)}
-          />
-          إخفاء الرحلات المغلقة
-        </label>
+        <h2 className="text-2xl font-bold text-navy-900">
+          {overview ? 'الرحلة الحالية والقادمة' : branch ? 'رحلات الفرع' : 'رحلاتي'}
+        </h2>
+        {overview && !loading && !error && (
+          <span className="rounded-full bg-gold-100 px-4 py-1 text-sm font-bold text-navy-900">
+            {availability}
+          </span>
+        )}
+        {overview ? (
+          <Link className="font-bold text-navy-700 underline" to="/driver/trips">
+            عرض كل الرحلات
+          </Link>
+        ) : (
+          <>
+            <button
+              aria-pressed={alerts}
+              className="rounded-md border border-line px-3 py-2 aria-pressed:bg-navy-900 aria-pressed:text-white"
+              onClick={() => setAlerts(!alerts)}
+            >
+              البلاغات المفتوحة ({trips.filter((t) => t.dispatchAlert).length})
+            </button>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                className="size-4 accent-navy-900"
+                type="checkbox"
+                checked={openOnly}
+                onChange={(e) => setOpenOnly(e.target.checked)}
+              />
+              إخفاء الرحلات المغلقة
+            </label>
+          </>
+        )}
       </div>
       {loading ? (
         <Spinner />
@@ -99,18 +166,28 @@ export function DriverTripsPage({ branch = false }: { branch?: boolean }): JSX.E
         <Card>
           <EmptyState
             title={
-              trips.length
-                ? 'جميع الرحلات مغلقة'
-                : branch
-                  ? 'لا توجد رحلات مرتبطة بفرعك'
-                  : 'لا توجد رحلات مسندة إليك'
+              alerts
+                ? 'لا توجد بلاغات مفتوحة'
+                : overview
+                  ? 'لا توجد رحلة جارية أو قادمة'
+                  : trips.length
+                    ? 'جميع الرحلات مغلقة'
+                    : branch
+                      ? 'لا توجد رحلات مرتبطة بفرعك'
+                      : 'لا توجد رحلات مسندة إليك'
             }
           >
-            {branch ? 'تظهر هنا رحلات الإرسال والاستلام.' : 'ستظهر هنا عند إسناد رحلة لك.'}
+            {alerts
+              ? 'يمكنك فتح بيان الرحلة لمراجعة التفاصيل.'
+              : branch
+                ? 'تظهر هنا رحلات الإرسال والاستلام.'
+                : 'ستظهر هنا عند إسناد رحلة لك.'}
           </EmptyState>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div
+          className={overview && visible.length === 1 ? 'grid gap-4' : 'grid gap-4 md:grid-cols-2'}
+        >
           {visible.map((trip) => (
             <TripCard branch={branch} key={trip.id} trip={trip} branches={branches} />
           ))}

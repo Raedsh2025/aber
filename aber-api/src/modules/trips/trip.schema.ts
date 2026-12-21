@@ -57,3 +57,16 @@ export const incidentBody = z.strictObject({
   note: z.string().trim().min(3).max(240),
 });
 export type IncidentBody = z.infer<typeof incidentBody>;
+
+export const dispatchBody = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('accept') }),
+  z.strictObject({ action: z.literal('ready'), branchId: z.uuid() }),
+  z.strictObject({ action: z.literal('decline'), note: z.string().trim().min(3).max(240) }),
+  z.strictObject({
+    action: z.literal('report'),
+    category: z.enum(['breakdown', 'delay', 'accident', 'other']),
+    note: z.string().trim().min(3).max(240),
+  }),
+  z.strictObject({ action: z.literal('resolve'), note: z.string().trim().min(3).max(240) }),
+]);
+export type DispatchBody = z.infer<typeof dispatchBody>;

@@ -38,9 +38,10 @@ describe('scan use case', () => {
     expect(repo.scan).toHaveBeenCalledWith('t1', 'AB260000001', 'load');
   });
 
-  it('sends an arrive scan after departure', async () => {
+  it('sends an arrival scan only after confirming arrival', async () => {
     const repo = fakeRepo();
-    await makeScanShipment(repo)(trip('in_transit'), 'AB260000001');
+    expect(() => makeScanShipment(repo)(trip('in_transit'), 'AB260000001')).toThrow();
+    await makeScanShipment(repo)(trip('arrived'), 'AB260000001');
     expect(repo.scan).toHaveBeenCalledWith('t1', 'AB260000001', 'arrive');
   });
 

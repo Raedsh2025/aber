@@ -4,6 +4,7 @@ import { validateBody } from '../../middlewares/validateBody';
 import { asyncHandler as h } from '../../shared/asyncHandler';
 import { createTripController } from './trip.controller';
 import {
+  dispatchBody,
   incidentBody,
   resourcesBody,
   assignBody,
@@ -36,6 +37,7 @@ export function createTripRouter(service: TripService, authenticate: RequestHand
   router.post('/:id/assign', staff, validateBody(assignBody), h(c.assign));
   router.post('/:id/unassign', staff, validateBody(assignBody), h(c.unassign));
   router.patch('/:id/resources', manager, validateBody(resourcesBody), h(c.resources));
+  router.post('/:id/dispatch', field, validateBody(dispatchBody), h(c.dispatch));
   router.post('/:id/incident', authorize('line_driver'), validateBody(incidentBody), h(c.incident));
   router.post('/:id/scan', field, validateBody(scanBody), h(c.scan));
   router.patch('/:id/status', field, validateBody(tripStatusBody), h(c.changeStatus));

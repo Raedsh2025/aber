@@ -12,6 +12,17 @@ interface Envelope<T> {
 }
 
 export class ApiTripRepository implements TripRepository {
+  async dispatch(
+    id: string,
+    body:
+      | { action: 'accept' }
+      | { action: 'ready'; branchId: string }
+      | { action: 'decline' | 'resolve'; note: string }
+      | { action: 'report'; category: string; note: string },
+  ) {
+    const response = await http.post<Envelope<Trip>>('/trips/' + id + '/dispatch', body);
+    return response.data.data;
+  }
   async incident(trip: string, shipmentId: string, category: string, note: string) {
     await http.post('/trips/' + trip + '/incident', { shipmentId, category, note });
   }

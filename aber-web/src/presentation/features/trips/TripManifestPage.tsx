@@ -7,6 +7,7 @@ import { useAuthStore } from '@/presentation/stores/authStore';
 import { AcceptShipment } from '../shipments/Handover';
 import { IncidentReport } from './IncidentReport';
 import { PrintButton } from '@/presentation/components/ui/PrintButton';
+import { DispatchPanel } from './DispatchPanel';
 import { TripResourcesForm } from './TripResourcesForm';
 import {
   nextTripStatus,
@@ -122,6 +123,8 @@ export function TripManifestPage(): JSX.Element {
       : next === 'closed' &&
         (summary.notLoaded.length > 0 || summary.missing.length > 0 || waiting > 0 || issues > 0);
   const scanType = scanTypeFor(trip.status);
+  const ready = !!trip.driverReadyAt && !!trip.vehicleId && !!trip.driverId && !trip.dispatchAlert;
+  const canProceed = next === 'closed' ? !trip.dispatchAlert : ready;
   const arrival = scanType === 'arrive' || trip.status === 'closed';
   const outstanding = arrival ? summary.missing : summary.notLoaded;
   const pending = new Set(outstanding);
@@ -181,6 +184,14 @@ export function TripManifestPage(): JSX.Element {
             {waiting > 0 && (
               <p className="rounded-md bg-gold-100 p-2">بانتظار تأكيد العهدة · {waiting}</p>
             )}
+            {!branch && trip.status !== 'closed' && !trip.custodyComplete && (
+              <DispatchPanel
+                trip={trip}
+                manager={manager}
+                origin={branchName(branches, trip.fromBranchId)}
+                reload={reload}
+              />
+            )}
             {blocked && next === 'in_transit' && (
               <p className="text-sm text-danger">بانتظار التحميل · {summary.notLoaded.length}</p>
             )}
@@ -202,7 +213,7 @@ export function TripManifestPage(): JSX.Element {
             {next && (
               <Button
                 className="no-print"
-                disabled={blocked}
+                disabled={blocked || !canProceed}
                 size="lg"
                 loading={advance.loading}
                 onClick={() => {
@@ -221,13 +232,13 @@ export function TripManifestPage(): JSX.Element {
             )}
           </Card>
 
-          {!branch && scanType && (
+          {!branch && ready && scanType && !trip.custodyComplete && (
             <div className="no-print">
               <ScanPanel trip={trip} onDone={reload} />
             </div>
           )}
 
-          {manager && scanType === 'load' && (
+          {manager && trip.status !== 'closed' && !trip.custodyComplete && (
             <TripResourcesForm
               key={trip.id + trip.driverId + trip.vehicleId}
               trip={trip}

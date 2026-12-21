@@ -6,6 +6,14 @@ import type { TripListQuery } from './trip.schema';
 export type ScanType = 'load' | 'arrive';
 
 export interface TripDto {
+  custodyComplete?: boolean;
+  driverAcceptedAt?: string | null;
+  driverReadyAt?: string | null;
+  departedAt?: string | null;
+  arrivedAt?: string | null;
+  dispatchAlert?: string | null;
+  declineReason?: string | null;
+  plateNumber?: string | null;
   id: string;
   companyId: string;
   fromBranchId: string;
@@ -38,7 +46,23 @@ export interface NewTrip {
   capacityKg: number;
 }
 
+export interface Booking {
+  id?: string;
+  driverId?: string | null;
+  vehicleId?: string | null;
+  departureAt: Date | string;
+  estimatedArrivalAt?: Date | string | null;
+  fromBranchId: string;
+  toBranchId: string;
+}
 export interface TripRepository {
+  conflict(booking: Booking, active: boolean): Promise<'driver' | 'vehicle' | undefined>;
+  event(
+    id: string,
+    actor: string,
+    action: 'accept' | 'ready' | 'decline' | 'report' | 'resolve' | 'replace',
+    note?: string,
+  ): Promise<void>;
   findById(id: string, lock?: boolean): Promise<TripDto | undefined>;
   list(
     filters: TripListQuery,
@@ -70,7 +94,11 @@ export interface TripRepository {
 
 // Capacity numbers come from the v_trip_load view (blueprint section 8).
 const SELECT = `
-  SELECT t.id, t.company_id AS "companyId", t.from_branch_id AS "fromBranchId",
+  SELECT (t.status='arrived' AND NOT EXISTS(SELECT 1 FROM v_dispatch_commitments d WHERE d.id=t.id)) AS "custodyComplete",
+ t.driver_accepted_at AS "driverAcceptedAt",t.driver_ready_at AS "driverReadyAt",
+ t.departed_at AS "departedAt",t.arrived_at AS "arrivedAt",t.dispatch_alert AS "dispatchAlert",t.decline_reason AS "declineReason",
+ (SELECT plate_number FROM vehicles WHERE id=t.vehicle_id) AS "plateNumber",
+ t.id, t.company_id AS "companyId", t.from_branch_id AS "fromBranchId",
          t.to_branch_id AS "toBranchId", t.driver_id AS "driverId", t.vehicle_id AS "vehicleId",
          t.departure_at AS "departureAt", t.estimated_arrival_at AS "estimatedArrivalAt",
          t.capacity_kg::float AS "capacityKg", t.status,
@@ -85,6 +113,50 @@ const SUGGEST_LIMIT = 3;
 // Repository: SQL only. No business rules here.
 export function createTripRepository(db: Queryable): TripRepository {
   return {
+    // Call only after locking the assigned driver and vehicle in this transaction.
+    async conflict(b, active) {
+      const result = await db.query<{ kind: 'driver' | 'vehicle' }>(
+        `SELECT CASE WHEN driver_id=$1 THEN 'driver' ELSE 'vehicle' END AS kind
+ FROM v_dispatch_commitments
+ WHERE id IS DISTINCT FROM $3::uuid AND (driver_id=$1 OR vehicle_id=$2)
+ AND (($4 AND active) OR (departure_at < COALESCE($6::timestamptz,$5::timestamptz+COALESCE((
+ SELECT r.est_hours FROM route_prices r JOIN branches a ON a.governorate_code=r.from_governorate
+ JOIN branches z ON z.governorate_code=r.to_governorate WHERE a.id=$7 AND z.id=$8),1)*interval '1 hour')
+ AND planned_end > $5::timestamptz)) LIMIT 1`,
+        [
+          b.driverId,
+          b.vehicleId,
+          b.id,
+          active,
+          b.departureAt,
+          b.estimatedArrivalAt,
+          b.fromBranchId,
+          b.toBranchId,
+        ],
+      );
+      return result.rows[0]?.kind;
+    },
+    async event(id, actor, action, note) {
+      await db.query(
+        'INSERT INTO trip_dispatch_events(trip_id,actor_id,action,note) VALUES($1,$2,$3,$4)',
+        [id, actor, action, note],
+      );
+      if (action === 'replace') return;
+      if (action === 'accept')
+        await db.query('UPDATE trips SET driver_accepted_at=now() WHERE id=$1', [id]);
+      if (action === 'ready')
+        await db.query('UPDATE trips SET driver_ready_at=now() WHERE id=$1', [id]);
+      if (action === 'decline')
+        await db.query(
+          'UPDATE trips SET driver_id=null,driver_ready_at=null,driver_accepted_at=null,decline_reason=$2 WHERE id=$1',
+          [id, note],
+        );
+      if (action === 'report' || action === 'resolve')
+        await db.query('UPDATE trips SET dispatch_alert=$2 WHERE id=$1', [
+          id,
+          action === 'resolve' ? null : note,
+        ]);
+    },
     async findById(id, lock = false) {
       // The view cannot be locked, so the trips row is locked first when requested.
       if (lock) await db.query('SELECT id FROM trips WHERE id = $1 FOR UPDATE', [id]);
@@ -152,7 +224,12 @@ export function createTripRepository(db: Queryable): TripRepository {
     },
 
     async updateStatus(id, status) {
-      await db.query('UPDATE trips SET status = $2::trip_status WHERE id = $1', [id, status]);
+      await db.query(
+        `UPDATE trips SET status=$2::trip_status,
+ departed_at=CASE WHEN $2='in_transit' THEN now() ELSE departed_at END,
+ arrived_at=CASE WHEN $2='arrived' THEN now() ELSE arrived_at END WHERE id=$1`,
+        [id, status],
+      );
     },
 
     async findBranchCompanies(ids) {
@@ -168,7 +245,7 @@ export function createTripRepository(db: Queryable): TripRepository {
         company_id: string | null;
         role: string;
         is_active: boolean;
-      }>('SELECT company_id, role, is_active FROM users WHERE id = $1', [id]);
+      }>('SELECT company_id, role, is_active FROM users WHERE id = $1 FOR UPDATE', [id]);
       return rows[0];
     },
 
@@ -178,19 +255,20 @@ export function createTripRepository(db: Queryable): TripRepository {
         capacity_kg: number;
         is_active: boolean;
       }>(
-        'SELECT company_id, capacity_kg::float AS capacity_kg, is_active FROM vehicles WHERE id = $1 FOR SHARE',
+        'SELECT company_id, capacity_kg::float AS capacity_kg, is_active FROM vehicles WHERE id = $1 FOR UPDATE',
         [id],
       );
       return rows[0];
     },
 
     async updateResources(id, driver, vehicle, capacity) {
-      await db.query('UPDATE trips SET driver_id=$2, vehicle_id=$3, capacity_kg=$4 WHERE id=$1', [
-        id,
-        driver,
-        vehicle,
-        capacity,
-      ]);
+      await db.query(
+        `UPDATE trips SET driver_id=$2, vehicle_id=$3, capacity_kg=$4,
+ driver_accepted_at=CASE WHEN driver_id IS DISTINCT FROM $2 THEN NULL ELSE driver_accepted_at END,
+ driver_ready_at=CASE WHEN driver_id IS DISTINCT FROM $2 OR vehicle_id IS DISTINCT FROM $3 THEN NULL ELSE driver_ready_at END,
+ decline_reason=CASE WHEN $2 IS NULL THEN decline_reason ELSE NULL END WHERE id=$1`,
+        [id, driver, vehicle, capacity],
+      );
     },
     async assignShipment(tripId, shipmentId) {
       await db.query('UPDATE shipments SET trip_id = $1, updated_at = now() WHERE id = $2', [
