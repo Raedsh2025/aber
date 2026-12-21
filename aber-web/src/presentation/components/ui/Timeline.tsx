@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { SHIPMENT_STATUS_LABEL, type StatusHistoryItem } from '@/domain/entities/Shipment';
 
 const formatter = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
+  timeZone: 'Asia/Damascus',
   dateStyle: 'medium',
   timeStyle: 'short',
 });
@@ -22,6 +23,9 @@ export function Timeline({
           <p dir="ltr" className="text-small text-muted text-start">
             {formatter.format(new Date(item.changedAt))}
           </p>
+          {showNotes && item.actorName && (
+            <p className="text-sm font-bold text-navy-700">{item.actorName}</p>
+          )}
           {showNotes && item.note && <p className="text-small">{item.note}</p>}
         </li>
       ))}

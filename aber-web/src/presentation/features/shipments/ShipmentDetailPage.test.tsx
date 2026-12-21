@@ -92,7 +92,12 @@ describe('ShipmentDetailPage status actions', () => {
     s.tracking.history.unshift({ status: 'loaded', changedAt: s.createdAt });
     getByTracking.mockResolvedValue(s);
     renderPage('o');
-    await screen.findByText('حل المشكلة والعودة إلى محمّلة');
+    const button = await screen.findByText('حل المشكلة والعودة إلى محمّلة');
+    expect(button.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByLabelText(/تفاصيل معالجة المشكلة/), {
+      target: { value: 'تم فحص الطرد' },
+    });
+    expect(button.hasAttribute('disabled')).toBe(false);
     expect(buttons()).not.toContain('مرتجعة');
   });
 

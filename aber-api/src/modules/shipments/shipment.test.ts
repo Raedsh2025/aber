@@ -117,7 +117,7 @@ function createFakeRepo() {
               status: s.status,
               originGovernorate: 'دمشق',
               destGovernorate: 'حلب',
-              history: [{ status: s.status, changedAt: s.createdAt, note: 'private' }],
+              history: [{ status: s.status, changedAt: s.createdAt, note: 'private', actorName: 'موظف' }],
             }
           : undefined,
       );
@@ -229,7 +229,8 @@ describe('shipmentService.changeStatus', () => {
     await expect(service.changeStatus(user, s.id, 'returned')).rejects.toMatchObject({
       code: 'RESOLVE_ISSUE',
     });
-    expect((await service.changeStatus(user, s.id, 'loaded')).status).toBe('loaded');
+    await expect(service.changeStatus(user,s.id,'loaded','  ')).rejects.toMatchObject({code:'RESOLUTION_REQUIRED'});
+    expect((await service.changeStatus(user, s.id, 'loaded','تم فحص الطرد')).status).toBe('loaded');
   });
 
   it('forces delivery through the OTP endpoint', async () => {

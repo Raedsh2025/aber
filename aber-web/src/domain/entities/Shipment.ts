@@ -29,6 +29,7 @@ export interface Shipment {
 export interface StatusHistoryItem {
   status: ShipmentStatus;
   changedAt: string;
+  actorName?: string | null;
   note?: string | null;
 }
 
@@ -38,7 +39,7 @@ export interface PublicTracking {
   status: ShipmentStatus;
   originGovernorate: string;
   destGovernorate: string;
-  history: Omit<StatusHistoryItem, 'note'>[];
+  history: Pick<StatusHistoryItem, 'status' | 'changedAt'>[];
 }
 
 export interface ShipmentDetail extends Shipment {

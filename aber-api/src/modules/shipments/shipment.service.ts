@@ -185,8 +185,10 @@ export function createShipmentService(
         }
         if ((next === 'issue' || next === 'returned') && (!note || note.trim().length < 3))
           throw new AppError(400, 'REASON_REQUIRED', 'أدخل سبب المشكلة أو الإرجاع');
+        if (current.status === 'issue' && (!note || note.trim().length < 3))
+          throw new AppError(400, 'RESOLUTION_REQUIRED', 'وثّق طريقة معالجة المشكلة قبل المتابعة');
         await tx.updateStatus(id, next);
-        await tx.insertLog(id, next, note ?? null, user.id);
+        await tx.insertLog(id, next, note?.trim() ?? null, user.id);
         return mustFind(tx, id);
       });
     },

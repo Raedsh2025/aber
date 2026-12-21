@@ -57,7 +57,7 @@ export interface TrackingDetails {
   status: ShipmentStatus;
   originGovernorate: string;
   destGovernorate: string;
-  history: { status: ShipmentStatus; changedAt: string; note: string | null }[];
+  history: { status: ShipmentStatus; changedAt: string; actorName?: string | null; note: string | null }[];
 }
 
 export interface ShipmentRepository {
@@ -282,8 +282,9 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       if (!row) return undefined;
 
       const history = await db.query<TrackingDetails['history'][number]>(
-        `SELECT status, changed_at AS "changedAt", note
-           FROM shipment_status_log WHERE shipment_id = $1 ORDER BY id ASC`,
+        `SELECT l.status, l.changed_at AS "changedAt", l.note, u.full_name AS "actorName"
+           FROM shipment_status_log l LEFT JOIN users u ON u.id=l.changed_by
+          WHERE l.shipment_id = $1 ORDER BY l.id ASC`,
         [row.id],
       );
       // Internal history includes staff notes. Public responses are projected in the service.

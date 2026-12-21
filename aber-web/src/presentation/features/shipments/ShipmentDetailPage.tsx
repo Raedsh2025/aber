@@ -150,6 +150,27 @@ export function ShipmentDetailPage(): JSX.Element {
               {tracking.destGovernorate}
             </h1>
             <ShipmentProgress shipment={shipment} />
+            {(shipment.status === 'issue' || shipment.status === 'returned') && (
+              <div className="mt-4 rounded-lg border-s-4 border-gold-500 bg-tint p-4">
+                <strong>{shipment.status === 'issue' ? 'سبب التعثّر' : 'سبب الإرجاع'}</strong>
+                <p className="wrap-anywhere">
+                  {tracking.history
+                    .slice()
+                    .reverse()
+                    .find((item) => item.status === shipment.status && item.note)?.note ||
+                    'لم يُسجّل سبب في السجل السابق'}
+                </p>
+                <p className="mt-2 text-sm text-muted">
+                  {shipment.status === 'returned'
+                    ? 'انتهت معالجة هذه البوليصة ولا يمكن تسليمها.'
+                    : previous
+                      ? 'بعد توثيق الحل تعود الشحنة إلى مرحلة ' +
+                        SHIPMENT_STATUS_LABEL[previous] +
+                        ' فقط.'
+                      : 'تعذّر تحديد المرحلة السابقة. راجع مدير الشركة.'}
+                </p>
+              </div>
+            )}
             <dl className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
               {(
                 [
@@ -284,9 +305,7 @@ export function ShipmentDetailPage(): JSX.Element {
                       ? 'تفاصيل معالجة المشكلة'
                       : 'سبب المشكلة أو الإرجاع (مطلوب)'
                   }
-                  hint={
-                    shipment.status === 'issue' ? undefined : 'اكتب 3 أحرف على الأقل لتفعيل الإجراء'
-                  }
+                  hint={'اكتب 3 أحرف على الأقل لتفعيل الإجراء'}
                   value={note}
                   maxLength={300}
                   onChange={(e) => setNote(e.target.value)}
@@ -296,7 +315,10 @@ export function ShipmentDetailPage(): JSX.Element {
                 {options.map((next) => (
                   <Button
                     key={next}
-                    disabled={(next === 'returned' || next === 'issue') && note.trim().length < 3}
+                    disabled={
+                      (shipment.status === 'issue' || next === 'returned' || next === 'issue') &&
+                      note.trim().length < 3
+                    }
                     variant={next === 'issue' ? 'danger' : 'secondary'}
                     loading={advance.loading}
                     onClick={() => {

@@ -101,6 +101,25 @@ export function ShipmentsPage({ companies }: { companies?: Map<string, string> }
           ))}
         </div>
       )}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['issue', 'الشحنات المتعثّرة'],
+            ['returned', 'المرتجعات'],
+          ] as const
+        ).map(([key, title]) => (
+          <button
+            key={key}
+            aria-pressed={status === key}
+            className="rounded-md border border-line px-4 py-2 text-sm font-bold text-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white"
+            onClick={() =>
+              update(search, status === key ? '' : key, direction === 'pending' ? '' : direction)
+            }
+          >
+            {title}
+          </button>
+        ))}
+      </div>
       <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
         <Input
           label="بحث (رقم البوليصة أو اسم المستلم)"
