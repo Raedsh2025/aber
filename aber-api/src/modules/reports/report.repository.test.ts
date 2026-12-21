@@ -4,14 +4,15 @@ import { createReportRepository } from './report.repository';
 
 describe('report repository COD totals', () => {
   it('separates declared COD from collections collected and settled at the branch', async () => {
-    const query = vi.fn()
+    const query = vi
+      .fn()
       .mockResolvedValueOnce({
         rows: [
           { status: 'received', count: 2, weight: 12, price: 100, cod: 80 },
           { status: 'delivered', count: 1, weight: 4, price: 50, cod: 30 },
         ],
       })
-      .mockResolvedValueOnce({ rows: [{ collected: 60, settled: 40 }] });
+      .mockResolvedValueOnce({ rows: [{ collected: 60, settled: 40, pending: 20, entries: [] }] });
     const repo = createReportRepository({ query } as unknown as Queryable);
 
     const result = await repo.branchDaily('company-1', 'branch-destination', '2026-12-19');
@@ -28,14 +29,15 @@ describe('report repository COD totals', () => {
     });
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[1]?.[0]).toContain('FROM collections');
-    expect(query.mock.calls[1]?.[0]).toContain('WHERE branch_id = $1');
-    expect(query.mock.calls[1]?.[1]).toEqual(['branch-destination', '2026-12-19']);
+    expect(query.mock.calls[1]?.[0]).toContain('WHERE c.branch_id = $1');
+    expect(query.mock.calls[1]?.[1]).toEqual(['branch-destination', '2026-12-19', 'company-1']);
   });
 
   it('returns zero collection totals when the branch has no collections for the date', async () => {
-    const query = vi.fn()
+    const query = vi
+      .fn()
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ collected: 0, settled: 0 }] });
+      .mockResolvedValueOnce({ rows: [{ collected: 0, settled: 0, pending: 0, entries: [] }] });
     const repo = createReportRepository({ query } as unknown as Queryable);
 
     const result = await repo.branchDaily('company-1', 'branch-1', '2026-12-19');

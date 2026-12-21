@@ -51,7 +51,7 @@ aber-api/
   src/modules/<name>/      routes, service, repository, tests (auth, shipments, trips, estimate, stats, ...)
   src/middlewares/         authenticate, authorize, error handler
   scripts/                 seed-admin, seed-demo, verify-env
-  db/migrations/           001_init.sql, 002_seed_demo.sql, 003_shipment_handover.sql, 004_dispatch.sql
+  db/migrations/           001_init.sql, 002_seed_demo.sql, 003_shipment_handover.sql, 004_dispatch.sql, 005_cod_settlement.sql
   db/demo/                 003_demo_data.sql (legacy SQL demo alternative; see notes below)
 aber-web/
   src/domain/              entities and repository interfaces
@@ -97,7 +97,7 @@ npm ci
 npm run db:update
 ```
 
-Check each command succeeded before continuing. The updater runs 003 and 004 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
+Check each command succeeded before continuing. The updater runs 003 through 005 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
 
 ### 1. Configure a new laptop
 

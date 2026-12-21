@@ -9,9 +9,11 @@ async function run() {
   const config = localConfig(process.env.DATABASE_URL);
   // New installs include every migration. Only explicitly replayable upgrades run on existing databases.
   const files = init ? installationFiles(readdirSync('db/migrations')) : [];
-  const upgrades = (init ? files.slice(2) : ['003_shipment_handover.sql', '004_dispatch.sql']).map(
-    (file) => ({ file, sql: upgradeBody(migration(file)) }),
-  );
+  const upgrades = (
+    init
+      ? files.slice(2)
+      : ['003_shipment_handover.sql', '004_dispatch.sql', '005_cod_settlement.sql']
+  ).map((file) => ({ file, sql: upgradeBody(migration(file)) }));
   if (init && process.argv.includes('--create')) {
     const sql = createDatabaseSQL(config.database);
     const admin = new Client({ ...config, database: 'postgres' });
@@ -68,6 +70,7 @@ async function run() {
     await db.query(
       'SELECT trip_id,actor_id,action,note,recorded_at FROM trip_dispatch_events LIMIT 0',
     );
+    await db.query('SELECT settled_by FROM collections LIMIT 0');
     await db.query('SELECT id,active,planned_end FROM v_dispatch_commitments LIMIT 0');
     if (result.rows[0].n !== 9 || !trigger.rowCount)
       throw new Error('لم تكتمل فحوصات بنية قاعدة البيانات.');

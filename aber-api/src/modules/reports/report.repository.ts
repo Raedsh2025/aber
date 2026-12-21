@@ -1,6 +1,16 @@
 import type { Queryable } from '../../db/pool';
 
+export interface CollectionEntry {
+  id: string;
+  trackingNumber: string;
+  amount: number;
+  settled: boolean;
+  settledAt: string | null;
+  settledBy: string | null;
+}
+
 export interface BranchDailyReport {
+  collections: CollectionEntry[];
   date: string;
   branchId: string;
   branchName: string;
@@ -15,6 +25,7 @@ export interface BranchDailyReport {
 }
 
 export interface ReportRepository {
+  settle(companyId: string, managerId: string, id: string): Promise<boolean>;
   /** Branch name, or undefined when the branch is not in the company. */
   findBranchName(companyId: string, branchId: string): Promise<string | undefined>;
   /** Shipments created at the branch on the given day (Asia/Damascus). */
@@ -38,6 +49,18 @@ interface Row {
 // Repository: SQL only. No business rules here.
 export function createReportRepository(db: Queryable): ReportRepository {
   return {
+    async settle(companyId, managerId, id) {
+      const result = await db.query(
+        `UPDATE collections c
+            SET settled = true, settled_at = now(), settled_by = $2
+           FROM branches b, shipments s
+          WHERE c.id = $3 AND NOT c.settled
+            AND b.id = c.branch_id AND b.company_id = $1
+            AND s.id = c.shipment_id AND s.company_id = $1`,
+        [companyId, managerId, id],
+      );
+      return result.rowCount === 1;
+    },
     async findBranchName(companyId, branchId) {
       const { rows } = await db.query<{ name: string }>(
         `SELECT name FROM branches WHERE id = $1 AND company_id = $2`,
@@ -59,16 +82,28 @@ export function createReportRepository(db: Queryable): ReportRepository {
           GROUP BY status`,
         [companyId, branchId, date],
       );
-      const collectionResult = await db.query<{ collected: number; settled: number }>(
+      const collectionResult = await db.query<{
+        collected: number;
+        settled: number;
+        pending: number;
+        entries: CollectionEntry[];
+      }>(
         `SELECT COALESCE(sum(amount), 0)::float AS collected,
-                COALESCE(sum(amount) FILTER (WHERE settled), 0)::float AS settled
-           FROM collections
-          WHERE branch_id = $1
+                COALESCE(sum(amount) FILTER (WHERE settled), 0)::float AS settled,
+                COALESCE(sum(amount) FILTER (WHERE NOT settled), 0)::float AS pending,
+                COALESCE(json_agg(json_build_object(
+                  'id', c.id, 'trackingNumber', s.tracking_number, 'amount', c.amount,
+                  'settled', c.settled, 'settledAt', c.settled_at, 'settledBy', u.full_name
+                ) ORDER BY c.settled, c.collected_at DESC, c.id), '[]') AS entries
+           FROM collections c
+           JOIN shipments s ON s.id = c.shipment_id AND s.company_id = $3
+           LEFT JOIN users u ON u.id = c.settled_by AND u.company_id = $3
+          WHERE c.branch_id = $1
             AND collected_at >= ($2::date::timestamp AT TIME ZONE '${TIME_ZONE}')
             AND collected_at <  ((($2::date + 1)::timestamp) AT TIME ZONE '${TIME_ZONE}')`,
-        [branchId, date],
+        [branchId, date, companyId],
       );
-      const collection = collectionResult.rows[0] ?? { collected: 0, settled: 0 };
+      const collection = collectionResult.rows[0];
       const byStatus: Record<string, number> = {};
       let shipmentsCount = 0;
       let totalWeightKg = 0;
@@ -81,7 +116,17 @@ export function createReportRepository(db: Queryable): ReportRepository {
         totalPrice += r.price;
         totalCod += r.cod;
       }
-      return { shipmentsCount, totalWeightKg, totalPrice, totalCod, collectedCod: collection.collected, settledCod: collection.settled, pendingCod: collection.collected - collection.settled, byStatus };
+      return {
+        shipmentsCount,
+        totalWeightKg,
+        totalPrice,
+        totalCod,
+        collectedCod: collection.collected,
+        settledCod: collection.settled,
+        pendingCod: collection.pending,
+        collections: collection.entries,
+        byStatus,
+      };
     },
   };
 }

@@ -1,6 +1,16 @@
 import type { ShipmentStatus } from './Shipment';
 
+export interface CollectionEntry {
+  id: string;
+  trackingNumber: string;
+  amount: number;
+  settled: boolean;
+  settledAt: string | null;
+  settledBy: string | null;
+}
+
 export interface BranchDailyReport {
+  collections: CollectionEntry[];
   date: string; // YYYY-MM-DD
   branchId: string;
   branchName: string;

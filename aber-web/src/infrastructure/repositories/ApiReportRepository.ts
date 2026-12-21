@@ -3,6 +3,9 @@ import type { BranchDailyQuery, ReportRepository } from '@/domain/repositories/R
 import { http } from '../http/httpClient';
 
 export class ApiReportRepository implements ReportRepository {
+  async settle(id: string): Promise<void> {
+    await http.post(`/reports/collections/${id}/settle`);
+  }
   async branchDaily(query: BranchDailyQuery): Promise<BranchDailyReport> {
     const res = await http.get<{ data: BranchDailyReport }>('/reports/branch-daily', {
       params: query,

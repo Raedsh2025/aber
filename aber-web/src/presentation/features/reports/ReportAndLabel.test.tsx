@@ -4,10 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/domain/entities/User';
 
 const branchDaily = vi.fn();
+const settle = vi.fn();
 const getByTracking = vi.fn();
 vi.mock('@/app/container', () => ({
   authRepository: {},
-  reportRepository: { branchDaily: (...a: unknown[]) => branchDaily(...a) },
+  reportRepository: {
+    settle: (id: string) => settle(id),
+    branchDaily: (...a: unknown[]) => branchDaily(...a),
+  },
   shipmentRepository: { getByTrackingNumber: (...a: unknown[]) => getByTracking(...a) },
   branchRepository: {
     list: () =>
@@ -47,6 +51,16 @@ const report = {
   collectedCod: 3000,
   settledCod: 2000,
   pendingCod: 1000,
+  collections: [
+    {
+      id: 'p1',
+      trackingNumber: 'AB123456',
+      amount: 1000,
+      settled: false,
+      settledAt: null,
+      settledBy: null,
+    },
+  ],
   byStatus: { received: 3 },
 };
 
@@ -61,6 +75,8 @@ describe('BranchDailyReportPage', () => {
     branchDaily.mockResolvedValue(report);
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('90,000')).toBeTruthy();
+    expect(screen.getByText('AB123456')).toBeTruthy();
+    expect(screen.queryByText('تسجيل التسوية')).toBeNull();
     expect(screen.getByText('COD المطلوب تحصيله')).toBeTruthy();
     expect(screen.getByText('COD المحصّل')).toBeTruthy();
     expect(screen.getByText('COD المُسوّى')).toBeTruthy();
@@ -174,4 +190,27 @@ describe('ShipmentLabelPage', () => {
     renderLabel();
     expect(await screen.findByText('الشحنة غير موجودة')).toBeTruthy();
   });
+});
+
+it('requires confirmation before settling and reloads the branch report', async () => {
+  useAuthStore.setState({ user: user('company_admin') });
+  branchDaily.mockResolvedValue(report);
+  settle.mockResolvedValue(undefined);
+  render(<BranchDailyReportPage />);
+  await screen.findByText('فرع حلب');
+  fireEvent.change(screen.getByLabelText('الفرع'), { target: { value: 'b1' } });
+  fireEvent.click(await screen.findByText('تسجيل التسوية'));
+  fireEvent.click(screen.getByText('إلغاء'));
+  expect(settle).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('تسجيل التسوية'));
+  branchDaily.mockResolvedValueOnce({
+    ...report,
+    pendingCod: 0,
+    settledCod: 3000,
+    collections: [{ ...report.collections[0], settled: true, settledBy: 'مدير عابر' }],
+  });
+  fireEvent.click(screen.getByText('تأكيد التسوية'));
+  expect(await screen.findByText('مدير عابر')).toBeTruthy();
+  expect(settle).toHaveBeenCalledWith('p1');
+  expect(screen.queryByText('تسجيل التسوية')).toBeNull();
 });

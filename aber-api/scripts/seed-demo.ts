@@ -239,8 +239,8 @@ async function main(): Promise<void> {
         if (delivered && s.cod > 0) {
           const settled = n % 2 === 0;
           await client.query(
-            `INSERT INTO collections (shipment_id, branch_id, amount, collected_by, settled, settled_at)
-             VALUES ($1, $2, $3, $4, $5, CASE WHEN $5 THEN now() END)`,
+            `INSERT INTO collections (shipment_id, branch_id, amount, collected_by, settled, settled_at, settled_by)
+             VALUES ($1, $2, $3, $4, $5, CASE WHEN $5 THEN now() END, CASE WHEN $5 THEN $4::uuid END)`,
             [shipmentId, branchIds[s.to], s.cod, manager, settled],
           );
         }

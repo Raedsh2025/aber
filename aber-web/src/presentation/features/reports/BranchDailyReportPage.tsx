@@ -1,3 +1,4 @@
+import { CollectionsTable } from './CollectionsTable';
 import { Banknote, Boxes, HandCoins, Scale } from 'lucide-react';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
@@ -201,6 +202,9 @@ export function BranchDailyReportPage(): JSX.Element {
                   )}
                 </Card>
               </div>
+              {!!report.collections?.length && (
+                <CollectionsTable rows={report.collections} canSettle={isAdmin} onSaved={retry} />
+              )}
             </>
           )}
         </>

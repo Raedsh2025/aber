@@ -11,17 +11,21 @@ import { createReportService } from './report.service';
 
 const secret = randomBytes(32).toString('hex');
 const company = randomUUID();
+const collectionId = randomUUID();
 const myBranch = randomUUID();
 const otherBranch = randomUUID();
 const calls: { branchId: string; date: string }[] = [];
 
 const repo: ReportRepository = {
+  settle: (companyId, _managerId, id) =>
+    Promise.resolve(companyId === company && id === collectionId),
   findBranchName: (_c, id) =>
     Promise.resolve(id === myBranch || id === otherBranch ? 'فرع' : undefined),
   branchDaily: (_c, branchId, date) => {
     calls.push({ branchId, date });
     return Promise.resolve({
       shipmentsCount: 2,
+      collections: [],
       totalWeightKg: 10,
       totalPrice: 50,
       totalCod: 20,
@@ -60,7 +64,12 @@ describe('/api/reports/branch-daily', () => {
   it('gives branch staff their own branch for today by default', async () => {
     const res = await get(auth('branch_staff', myBranch));
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ totalCod: 20, collectedCod: 15, settledCod: 10, pendingCod: 5 });
+    expect(res.body.data).toMatchObject({
+      totalCod: 20,
+      collectedCod: 15,
+      settledCod: 10,
+      pendingCod: 5,
+    });
     expect(calls.at(-1)).toEqual({ branchId: myBranch, date: '2026-11-25' });
   });
 
@@ -81,4 +90,16 @@ describe('/api/reports/branch-daily', () => {
     expect((await get(auth('company_admin', null), '?date=nope')).status).toBe(400);
     expect((await get(auth('company_admin', null), `?branchId=${randomUUID()}`)).status).toBe(404);
   });
+});
+
+it('reserves settlement for company managers and rejects unavailable collections', async () => {
+  const post = (role: string, id: string) =>
+    request(app())
+      .post('/api/reports/collections/' + id + '/settle')
+      .set('Authorization', auth(role, null));
+  for (const role of ['branch_staff', 'system_admin', 'line_driver'])
+    expect((await post(role, collectionId)).status).toBe(403);
+  expect((await post('company_admin', 'bad')).status).toBe(400);
+  expect((await post('company_admin', randomUUID())).status).toBe(409);
+  expect((await post('company_admin', collectionId)).status).toBe(204);
 });

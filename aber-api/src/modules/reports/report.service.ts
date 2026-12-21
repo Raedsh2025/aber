@@ -4,6 +4,7 @@ import type { BranchDailyReport, ReportRepository } from './report.repository';
 import type { BranchDailyQuery } from './report.schema';
 
 export interface ReportService {
+  settle(user: AuthUser, id: string): Promise<void>;
   branchDaily(user: AuthUser, query: BranchDailyQuery): Promise<BranchDailyReport>;
 }
 
@@ -16,6 +17,12 @@ export function createReportService(
   now: () => string = today,
 ): ReportService {
   return {
+    async settle(user, id) {
+      if (user.role !== 'company_admin' || !user.companyId)
+        throw new AppError(403, 'FORBIDDEN', 'التسوية لمدير الشركة فقط');
+      if (!(await repo.settle(user.companyId, user.id, id)))
+        throw new AppError(409, 'COLLECTION_UNAVAILABLE', 'التحصيل غير متاح للتسوية. حدّث التقرير.');
+    },
     async branchDaily(user, query) {
       if (!user.companyId) throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');
       // A branch employee sees only their own branch. A company admin picks one of the company's branches.

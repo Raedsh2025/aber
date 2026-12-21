@@ -6,5 +6,6 @@ export interface BranchDailyQuery {
 }
 
 export interface ReportRepository {
+  settle(id: string): Promise<void>;
   branchDaily(query: BranchDailyQuery): Promise<BranchDailyReport>;
 }

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { authorize } from '../../middlewares/authorize';
 import { AppError } from '../../shared/AppError';
@@ -17,6 +18,17 @@ export function createReportRouter(service: ReportService, authenticate: Request
       const query = branchDailyQuery.safeParse(req.query);
       if (!query.success) throw new AppError(400, 'VALIDATION_ERROR', 'بيانات غير صالحة');
       res.json({ data: await service.branchDaily(req.user, query.data) });
+    }),
+  );
+  router.post(
+    '/collections/:id/settle',
+    authorize('company_admin'),
+    asyncHandler(async (req, res) => {
+      if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
+      const id = z.uuid().safeParse(req.params.id);
+      if (!id.success) throw new AppError(400, 'VALIDATION_ERROR', 'معرّف التحصيل غير صالح');
+      await service.settle(req.user, id.data);
+      res.sendStatus(204);
     }),
   );
   return router;
