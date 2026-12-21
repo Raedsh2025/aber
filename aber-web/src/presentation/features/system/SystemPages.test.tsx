@@ -27,6 +27,7 @@ const company = (id: string, name: string, status: Company['status']): Company =
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('CompaniesPage', () => {
@@ -59,15 +60,26 @@ describe('CompaniesPage', () => {
     listCompanies.mockResolvedValue([pending]);
     changeStatus.mockResolvedValue({ ...pending, status: 'approved' });
     render(<CompaniesPage />);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(await screen.findByText('اعتماد'));
+    expect(confirm).toHaveBeenCalled();
     await vi.waitFor(() => expect(changeStatus).toHaveBeenCalledWith(pending, 'approved'));
     await vi.waitFor(() => expect(listCompanies).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not change company status when confirmation is cancelled', async () => {
+    listCompanies.mockResolvedValue([company('1', 'شركة أ', 'pending')]);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<CompaniesPage />);
+    fireEvent.click(await screen.findByText('اعتماد'));
+    expect(confirm).toHaveBeenCalled();
+    expect(changeStatus).not.toHaveBeenCalled();
   });
 
   it('shows empty and error states', async () => {
     listCompanies.mockResolvedValueOnce([]);
     render(<CompaniesPage />);
-    expect(await screen.findByText('لا توجد شركات بعد')).toBeTruthy();
+    expect(await screen.findByText('لا توجد شركات مطابقة')).toBeTruthy();
     cleanup();
     listCompanies.mockRejectedValueOnce(new Error('تعذّر تحميل الشركات'));
     render(<CompaniesPage />);
