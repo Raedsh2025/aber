@@ -4,6 +4,7 @@ import type { BranchDailyReport, ReportRepository } from './report.repository';
 import type { BranchDailyQuery } from './report.schema';
 
 export interface ReportService {
+  tasks: ReportRepository['tasks'];
   settle(user: AuthUser, id: string): Promise<void>;
   branchDaily(user: AuthUser, query: BranchDailyQuery): Promise<BranchDailyReport>;
 }
@@ -17,6 +18,7 @@ export function createReportService(
   now: () => string = today,
 ): ReportService {
   return {
+    tasks: repo.tasks,
     async settle(user, id) {
       if (user.role !== 'company_admin' || !user.companyId)
         throw new AppError(403, 'FORBIDDEN', 'التسوية لمدير الشركة فقط');

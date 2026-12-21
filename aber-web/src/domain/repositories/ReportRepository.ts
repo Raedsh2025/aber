@@ -5,7 +5,13 @@ export interface BranchDailyQuery {
   branchId?: string;
 }
 
+export interface Task {
+  kind: string;
+  ref: string;
+  label: string;
+}
 export interface ReportRepository {
+  tasks(): Promise<Task[]>;
   settle(id: string): Promise<void>;
   branchDaily(query: BranchDailyQuery): Promise<BranchDailyReport>;
 }

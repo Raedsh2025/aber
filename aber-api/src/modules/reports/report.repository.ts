@@ -1,3 +1,5 @@
+import { listTasks } from './tasks';
+import type { AuthUser } from '../../middlewares/authenticate';
 import type { Queryable } from '../../db/pool';
 
 export interface CollectionEntry {
@@ -25,6 +27,7 @@ export interface BranchDailyReport {
 }
 
 export interface ReportRepository {
+  tasks(user: AuthUser): ReturnType<typeof listTasks>;
   settle(companyId: string, managerId: string, id: string): Promise<boolean>;
   /** Branch name, or undefined when the branch is not in the company. */
   findBranchName(companyId: string, branchId: string): Promise<string | undefined>;
@@ -49,6 +52,7 @@ interface Row {
 // Repository: SQL only. No business rules here.
 export function createReportRepository(db: Queryable): ReportRepository {
   return {
+    tasks: (user) => listTasks(db, user),
     async settle(companyId, managerId, id) {
       const result = await db.query(
         `UPDATE collections c

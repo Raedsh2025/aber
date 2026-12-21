@@ -17,6 +17,7 @@ const otherBranch = randomUUID();
 const calls: { branchId: string; date: string }[] = [];
 
 const repo: ReportRepository = {
+  tasks: async (user) => [{ kind: 'test', ref: user.role, label: user.branchId ?? '' }],
   settle: (companyId, _managerId, id) =>
     Promise.resolve(companyId === company && id === collectionId),
   findBranchName: (_c, id) =>
@@ -102,4 +103,11 @@ it('reserves settlement for company managers and rejects unavailable collections
   expect((await post('company_admin', 'bad')).status).toBe(400);
   expect((await post('company_admin', randomUUID())).status).toBe(409);
   expect((await post('company_admin', collectionId)).status).toBe(204);
+});
+
+it('scopes the task feed to the authenticated role and branch', async () => {
+  const url = '/api/reports/tasks?branchId=' + otherBranch;
+  expect((await request(app()).get(url)).status).toBe(401);
+  const result = await request(app()).get(url).set('Authorization', auth('branch_staff', myBranch));
+  expect(result.body.data[0]).toMatchObject({ ref: 'branch_staff', label: myBranch });
 });

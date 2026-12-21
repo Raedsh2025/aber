@@ -9,6 +9,14 @@ import type { ReportService } from './report.service';
 export function createReportRouter(service: ReportService, authenticate: RequestHandler): Router {
   const router = Router();
   router.use(authenticate);
+  router.get(
+    '/tasks',
+    authorize('company_admin', 'branch_staff', 'line_driver', 'system_admin'),
+    asyncHandler(async (req, res) => {
+      if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
+      res.json({ data: await service.tasks(req.user) });
+    }),
+  );
 
   router.get(
     '/branch-daily',
