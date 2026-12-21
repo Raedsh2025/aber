@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useLocation, useParams, Link } from 'react-router-dom';
 import { shipmentRepository } from '@/app/container';
 import { otpSchema } from '@/application/useCases/deliverShipment';
 import {
@@ -25,6 +25,7 @@ import { TripAssignment } from './TripAssignment';
 import { useAuthStore } from '@/presentation/stores/authStore';
 
 export function ShipmentDetailPage(): JSX.Element {
+  const { state } = useLocation();
   const { trackingNumber = '' } = useParams();
   const user = useAuthStore((state) => state.user);
   const [shipment, setShipment] = useState<ShipmentDetail | null>(null);
@@ -104,10 +105,15 @@ export function ShipmentDetailPage(): JSX.Element {
     <div className="flex flex-col gap-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
-          to="/branch/shipments"
+          to={
+            state?.dashboard
+              ? '/dashboard'
+              : { pathname: '/branch/shipments', search: state?.filter ?? '' }
+          }
+          state={{ search: state?.search }}
           className="inline-flex min-h-11 items-center text-navy-700 underline"
         >
-          العودة إلى القائمة
+          {state?.dashboard ? 'العودة إلى الرئيسية' : 'العودة إلى القائمة'}
         </Link>
         <PrintButton />
       </div>

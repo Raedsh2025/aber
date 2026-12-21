@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { fireEvent, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/domain/entities/User';
@@ -31,6 +31,14 @@ const has = (text: string): boolean => screen.queryByRole('link', { name: text }
 afterEach(cleanup);
 
 describe('AppLayout navigation by role', () => {
+  it('toggles mobile navigation and closes it with Escape', () => {
+    asRole('company_admin');
+    const toggle = screen.getByRole('button', { name: 'القائمة' });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
   it('shows company admin links only to a company admin', () => {
     asRole('company_admin');
     expect(has('الفروع')).toBe(true);

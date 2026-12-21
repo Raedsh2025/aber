@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Plus, RefreshCw } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   GOODS_TYPE_LABEL,
   SHIPMENT_STATUS_LABEL,
@@ -20,8 +20,16 @@ const STATUSES = Object.keys(SHIPMENT_STATUS_LABEL) as ShipmentStatus[];
 const priceFormatter = new Intl.NumberFormat('en-US');
 
 export function ShipmentsPage(): JSX.Element {
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<ShipmentStatus | ''>('');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const search: string = typeof location.state?.search === 'string' ? location.state.search : '';
+  const filter = new URLSearchParams(location.search).get('status');
+  const status = STATUSES.find((value) => value === filter) ?? '';
+  const update = (text: string, next: string) =>
+    navigate(
+      { pathname: location.pathname, search: next ? '?status=' + next : '' },
+      { replace: true, state: { search: text } },
+    );
   const debouncedSearch = useDebounce(search);
 
   const { shipments, loading, error, refresh } = useShipments({
@@ -37,21 +45,20 @@ export function ShipmentsPage(): JSX.Element {
           to="/branch/shipments/new"
           className="inline-flex h-11 items-center rounded-md bg-linear-to-b from-navy-700 to-navy-900 px-5 font-semibold text-white shadow-card transition hover:shadow-lift active:scale-[0.98]"
         >
-          شحنة جديدة
+          <Plus aria-hidden="true" size={18} className="me-2" /> شحنة جديدة
         </Link>
       </div>
 
-      <Card className="grid gap-4 sm:grid-cols-2">
+      <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
         <Input
           label="بحث (رقم البوليصة أو اسم المستلم)"
+          maxLength={50}
+          type="search"
+          placeholder="اكتب للبحث…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => update(e.target.value, status)}
         />
-        <Select
-          label="الحالة"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as ShipmentStatus | '')}
-        >
+        <Select label="الحالة" value={status} onChange={(e) => update(search, e.target.value)}>
           <option value="">الكل</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -61,6 +68,32 @@ export function ShipmentsPage(): JSX.Element {
         </Select>
       </Card>
 
+      <div className="flex flex-wrap items-center gap-3">
+        <p role="status" className="flex-1 text-sm text-muted">
+          {loading
+            ? 'جارٍ البحث…'
+            : error
+              ? ''
+              : shipments.length === 200
+                ? 'أحدث 200 نتيجة'
+                : 'عدد النتائج · ' + shipments.length}
+        </p>
+        {(search || status) && (
+          <button
+            className="min-h-11 font-semibold text-navy-700 underline"
+            onClick={() => update('', '')}
+          >
+            مسح الفلاتر
+          </button>
+        )}
+        <button
+          className="flex min-h-11 items-center gap-2 font-semibold text-navy-700"
+          disabled={loading}
+          onClick={() => void refresh()}
+        >
+          <RefreshCw size={16} /> تحديث
+        </button>
+      </div>
       <Card flush>
         {loading ? (
           <Spinner />
@@ -70,14 +103,14 @@ export function ShipmentsPage(): JSX.Element {
           <EmptyState title="لا توجد شحنات">جرّب تغيير البحث أو أنشئ شحنة جديدة.</EmptyState>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-start">
-              <thead className="bg-brand text-white">
+            <table className="shipment-table w-full text-start">
+              <thead className="bg-tint text-sm text-navy-900">
                 <tr>
                   <th className="p-3 text-start">رقم البوليصة</th>
                   <th className="p-3 text-start">المستلم</th>
                   <th className="p-3 text-start">النوع</th>
                   <th className="p-3 text-start">الوزن</th>
-                  <th className="p-3 text-start">السعر</th>
+                  <th className="p-3 text-start">السعر (ل.س)</th>
                   <th className="p-3 text-start">الحالة</th>
                 </tr>
               </thead>
@@ -85,13 +118,14 @@ export function ShipmentsPage(): JSX.Element {
                 {shipments.map((s) => (
                   <tr
                     key={s.id}
-                    className="border-b border-line/70 transition hover:bg-gold-100/60"
+                    className="relative border-b border-line/70 transition last:border-0 hover:bg-gold-100/60 focus-within:bg-gold-100"
                   >
                     <td className="p-3">
                       <Link
                         to={`/branch/shipments/${encodeURIComponent(s.trackingNumber)}`}
+                        state={{ search, filter: location.search }}
                         dir="ltr"
-                        className="inline-block min-h-11 py-2 font-mono font-bold text-navy-700 underline"
+                        className="inline-block min-h-11 py-2 font-mono font-bold text-navy-700 after:absolute after:inset-0"
                       >
                         {s.trackingNumber}
                       </Link>
@@ -103,6 +137,7 @@ export function ShipmentsPage(): JSX.Element {
                     </td>
                     <td className="p-3">
                       <span dir="ltr">{priceFormatter.format(s.price)}</span>
+                      <span className="md:hidden"> ل.س</span>
                     </td>
                     <td className="p-3">
                       <StatusBadge status={s.status} />

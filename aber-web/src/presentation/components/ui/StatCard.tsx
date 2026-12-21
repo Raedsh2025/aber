@@ -17,19 +17,22 @@ const accents = {
 
 export function StatCard({ label, value, icon, accent = 'navy' }: StatCardProps): JSX.Element {
   return (
-    <div className="animate-rise flex items-center gap-4 rounded-xl border border-line/80 bg-surface p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+    <div className="animate-rise flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-xl border border-line/80 bg-surface p-4 shadow-card ">
       <span
         aria-hidden="true"
         className={clsx(
-          'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
           accents[accent],
         )}
       >
         {icon}
       </span>
-      <div>
-        <p className="text-small text-muted">{label}</p>
-        <p dir="ltr" className="text-start text-[26px] leading-tight font-extrabold text-navy-900">
+      <div className="min-w-0 max-w-full">
+        <p className="text-sm text-muted">{label}</p>
+        <p
+          dir="ltr"
+          className="text-right text-xl sm:text-2xl wrap-anywhere leading-tight font-extrabold text-navy-900"
+        >
           {value}
         </p>
       </div>

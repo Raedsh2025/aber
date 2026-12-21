@@ -5,8 +5,8 @@ import { SHIPMENT_STATUS_LABEL, type ShipmentStatus } from '@/domain/entities/Sh
 const tone: Record<ShipmentStatus, string> = {
   received: 'bg-info/10 text-info',
   loaded: 'bg-navy-700/10 text-navy-700',
-  in_transit: 'bg-warning/10 text-warning',
-  arrived: 'bg-gold-500/15 text-gold-500',
+  in_transit: 'bg-warning/10 text-[#8f4a0d]',
+  arrived: 'bg-gold-500/15 text-[#755511]',
   delivered: 'bg-success/10 text-success',
   returned: 'bg-muted/10 text-muted',
   issue: 'bg-danger/10 text-danger',
@@ -16,7 +16,7 @@ export function StatusBadge({ status }: { status: ShipmentStatus }): JSX.Element
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-sm font-semibold',
+        'inline-flex whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-0.5 text-sm font-semibold',
         tone[status],
       )}
     >

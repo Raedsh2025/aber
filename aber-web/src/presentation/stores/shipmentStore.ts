@@ -11,17 +11,21 @@ interface ShipmentState {
   upsert: (shipment: Shipment) => void;
 }
 
+let latestRequest = 0;
 export const useShipmentStore = create<ShipmentState>((set) => ({
   items: [],
   loading: false,
   error: null,
 
   fetch: async (filters) => {
+    const request = ++latestRequest;
     set({ loading: true, error: null });
     try {
       const items = await shipmentRepository.list(filters);
+      if (request !== latestRequest) return;
       set({ items, loading: false });
     } catch (e) {
+      if (request !== latestRequest) return;
       set({ loading: false, error: e instanceof Error ? e.message : 'تعذّر تحميل الشحنات' });
     }
   },

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { fireEvent, waitFor, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Shipment } from '@/domain/entities/Shipment';
@@ -50,6 +50,37 @@ describe('ShipmentsPage', () => {
     renderPage();
     expect(await screen.findByText('AB260000001')).toBeTruthy();
     expect(screen.getAllByText('وصلت الفرع').length).toBeGreaterThan(0);
+  });
+
+  it('restores a status filter and clears it on demand', async () => {
+    list.mockResolvedValue([]);
+    render(
+      <MemoryRouter initialEntries={['/branch/shipments?status=arrived']}>
+        <ShipmentsPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('لا توجد شحنات');
+    expect(list).toHaveBeenCalledWith({ status: 'arrived' });
+    fireEvent.click(screen.getByText('مسح الفلاتر'));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({}));
+  });
+
+  it('keeps the most recent response when an older search finishes late', async () => {
+    let finish!: (items: Shipment[]) => void;
+    list
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValueOnce([item]);
+    const fetch = useShipmentStore.getState().fetch;
+    const pending = fetch({ search: 'old' });
+    await fetch({ search: 'new' });
+    finish([]);
+    await pending;
+    expect(useShipmentStore.getState().items).toEqual([item]);
   });
 
   it('shows the empty state', async () => {

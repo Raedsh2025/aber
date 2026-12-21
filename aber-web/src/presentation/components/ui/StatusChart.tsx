@@ -33,12 +33,12 @@ export function StatusChart({ counts }: StatusChartProps): JSX.Element {
   let offset = 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-6">
+    <div className="flex flex-wrap items-center justify-center gap-4">
       <svg
         viewBox="0 0 140 140"
         role="img"
         aria-label="توزيع الشحنات حسب الحالة"
-        className="h-40 w-40"
+        className="size-32"
       >
         <circle cx="70" cy="70" r={RADIUS} fill="none" strokeWidth="16" className="stroke-tint" />
         {total > 0 &&

@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { Logo } from '@/presentation/components/shared/Logo';
+
+import { PublicLayout } from '@/presentation/layouts/PublicLayout';
 import { Button } from '@/presentation/components/ui/Button';
 import { Card } from '@/presentation/components/ui/Card';
 import { Input } from '@/presentation/components/ui/Input';
@@ -16,32 +16,27 @@ export function TrackPage(): JSX.Element {
 
   const onSubmit = (event: FormEvent): void => {
     event.preventDefault();
-    if (number.trim()) track(number).catch(() => undefined);
+    if (number.trim()) track(number.trim().toUpperCase()).catch(() => undefined);
   };
 
   return (
-    <main className="bg-page flex min-h-screen flex-col items-center gap-6 pb-10">
-      <header className="bg-brand relative w-full overflow-hidden px-6 pt-10 pb-24 text-center text-white">
-        <span
-          aria-hidden="true"
-          className="animate-float absolute -bottom-20 -start-16 h-56 w-56 rounded-full border-[24px] border-gold-500/25"
-        />
-        <Logo tone="light" size="lg" className="relative" />
-        <h1 className="relative mt-5 text-[26px] font-extrabold">أين شحنتك الآن؟</h1>
-        <p className="relative mt-1 text-white/80">تتبّع شحنتك برقم البوليصة، بدون تسجيل دخول</p>
-      </header>
-
-      <Card variant="highlight" className="-mt-20 mx-4 w-full max-w-md shadow-lift">
+    <PublicLayout
+      title="أين شحنتك الآن؟"
+      description="أدخل رقم البوليصة المطبوع على إيصال الشحن للاطّلاع على آخر حالة مسجّلة ومسار الشحنة."
+    >
+      <Card>
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <Input
             label="رقم البوليصة"
             dir="ltr"
             className="text-start"
-            placeholder="AB26..."
+            placeholder="AB260000001"
+            autoComplete="off"
+            maxLength={30}
             value={number}
             onChange={(e) => setNumber(e.target.value)}
           />
-          <Button type="submit" loading={loading}>
+          <Button type="submit" disabled={!number.trim()} loading={loading}>
             تتبّع
           </Button>
         </form>
@@ -53,7 +48,7 @@ export function TrackPage(): JSX.Element {
       </Card>
 
       {result && (
-        <Card className="mx-4 w-full max-w-md">
+        <Card role="status" className="w-full">
           <div className="flex items-center justify-between gap-3">
             <span dir="ltr" className="font-mono font-bold text-navy-900">
               {result.trackingNumber}
@@ -67,21 +62,6 @@ export function TrackPage(): JSX.Element {
           <Timeline items={result.history} />
         </Card>
       )}
-
-      <nav className="flex gap-4">
-        <Link
-          to="/estimate"
-          className="font-semibold text-navy-700 underline-offset-4 hover:underline"
-        >
-          احسب سعر الشحن
-        </Link>
-        <Link
-          to="/login"
-          className="font-semibold text-navy-700 underline-offset-4 hover:underline"
-        >
-          دخول الموظفين
-        </Link>
-      </nav>
-    </main>
+    </PublicLayout>
   );
 }

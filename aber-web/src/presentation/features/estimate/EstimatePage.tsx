@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { JSX } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+
 import { estimatePrice } from '@/app/container';
 import { estimateSchema, type EstimateForm } from '@/application/useCases/estimatePrice';
 import type { PriceEstimate } from '@/domain/entities/PriceEstimate';
 import { GOODS_TYPE_LABEL, type GoodsType } from '@/domain/entities/Shipment';
-import { Logo } from '@/presentation/components/shared/Logo';
+import { PublicLayout } from '@/presentation/layouts/PublicLayout';
 import { Button } from '@/presentation/components/ui/Button';
 import { Card } from '@/presentation/components/ui/Card';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
@@ -52,14 +52,11 @@ export function EstimatePage(): JSX.Element {
   ));
 
   return (
-    <main className="bg-page flex min-h-screen flex-col items-center gap-6 pb-10">
-      <header className="bg-brand relative w-full overflow-hidden px-6 pt-10 pb-24 text-center text-white">
-        <Logo tone="light" size="lg" className="relative" />
-        <h1 className="relative mt-5 text-[26px] font-extrabold">كم تكلفة شحنتك؟</h1>
-        <p className="relative mt-1 text-white/80">تقدير تقريبي للسعر والمدة، بدون تسجيل دخول</p>
-      </header>
-
-      <Card variant="highlight" className="-mt-20 mx-4 w-full max-w-md shadow-lift">
+    <PublicLayout
+      title="كم تكلفة شحنتك؟"
+      description="اختر محافظتَي الانطلاق والوصول وأدخل نوع البضاعة ووزنها لمعرفة السعر والمدة المتوقعة."
+    >
+      <Card>
         {loading && <Spinner />}
         {error && <ErrorState message={error} onRetry={refresh} />}
         {!loading && !error && governorates.length === 0 && (
@@ -112,13 +109,13 @@ export function EstimatePage(): JSX.Element {
       </Card>
 
       {result && (
-        <Card className="mx-4 w-full max-w-md text-center">
+        <Card role="status" className="w-full text-center">
           <p className="text-muted">
             {nameOf(result.from)} ← {nameOf(result.to)}
           </p>
           <p className="mt-2 text-small text-muted">السعر التقديري</p>
           <p dir="ltr" className="text-[28px] font-extrabold text-navy-900">
-            {number.format(result.price)}
+            <bdi>{number.format(result.price)}</bdi> <span className="text-sm">ل.س</span>
           </p>
           <p className="text-muted">
             المدة التقريبية: <span dir="ltr">{result.estHours}</span> ساعة
@@ -126,18 +123,6 @@ export function EstimatePage(): JSX.Element {
           <p className="mt-3 text-small text-muted">السعر النهائي يحدده الفرع عند استلام الشحنة.</p>
         </Card>
       )}
-
-      <nav className="flex gap-4">
-        <Link to="/" className="font-semibold text-navy-700 underline-offset-4 hover:underline">
-          تتبّع شحنة
-        </Link>
-        <Link
-          to="/login"
-          className="font-semibold text-navy-700 underline-offset-4 hover:underline"
-        >
-          دخول الموظفين
-        </Link>
-      </nav>
-    </main>
+    </PublicLayout>
   );
 }

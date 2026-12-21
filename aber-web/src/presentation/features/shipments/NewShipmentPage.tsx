@@ -110,13 +110,14 @@ export function NewShipmentPage(): JSX.Element {
   ));
 
   return (
-    <Card className="mx-auto max-w-2xl">
+    <Card className="mx-auto max-w-3xl">
       <h2 className="mb-4 text-navy-900 text-[20px] font-bold">شحنة جديدة</h2>
       <form
         onSubmit={(e) => void handleSubmit(onSubmit)(e)}
         noValidate
         className="grid gap-4 sm:grid-cols-2"
       >
+        <h3 className="font-bold text-navy-700 sm:col-span-2">١ · مسار الشحنة</h3>
         <Select
           label="فرع الانطلاق"
           disabled={Boolean(lockedOrigin)}
@@ -134,8 +135,12 @@ export function NewShipmentPage(): JSX.Element {
           <option value="">اختر الفرع</option>
           {options}
         </Select>
+        <h3 className="border-t border-line pt-4 font-bold text-navy-700 sm:col-span-2">
+          ٢ · بيانات التواصل
+        </h3>
         <Input label="اسم المرسل" error={errors.senderName?.message} {...register('senderName')} />
         <Input
+          type="tel"
           label="هاتف المرسل"
           dir="ltr"
           className="text-start"
@@ -148,12 +153,16 @@ export function NewShipmentPage(): JSX.Element {
           {...register('receiverName')}
         />
         <Input
+          type="tel"
           label="هاتف المستلم"
           dir="ltr"
           className="text-start"
           error={errors.receiverPhone?.message}
           {...register('receiverPhone')}
         />
+        <h3 className="border-t border-line pt-4 font-bold text-navy-700 sm:col-span-2">
+          ٣ · البضاعة والتحصيل
+        </h3>
         <Select label="نوع البضاعة" error={errors.goodsType?.message} {...register('goodsType')}>
           {GOODS.map((g) => (
             <option key={g} value={g}>
