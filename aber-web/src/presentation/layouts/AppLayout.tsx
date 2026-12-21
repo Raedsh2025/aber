@@ -13,7 +13,6 @@ import {
   X,
   Search,
   Route,
-  ExternalLink,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
@@ -115,13 +114,6 @@ function Navigation({ role }: { role: Role }): JSX.Element {
           <LogOut size={18} /> خروج
         </button>
       </nav>
-      <Link
-        to="/"
-        className="mx-4 mt-auto mb-5 hidden items-center gap-3 rounded-md border border-white/20 px-4 py-3 font-semibold text-white hover:bg-white/10 lg:flex"
-      >
-        <ExternalLink size={18} className="text-[#efc56b]" />
-        واجهة العميل
-      </Link>
     </div>
   );
 }

@@ -69,3 +69,12 @@ describe('AppLayout navigation by role', () => {
     expect(has('الشركات')).toBe(false);
   });
 });
+
+it.each(['system_admin', 'company_admin', 'branch_staff', 'line_driver'] as const)(
+  'keeps the public customer shortcut out of the %s workspace',
+  (role) => {
+    asRole(role);
+    expect(screen.queryByText('واجهة العميل')).toBeNull();
+    expect(has('الرئيسية')).toBe(true);
+  },
+);
