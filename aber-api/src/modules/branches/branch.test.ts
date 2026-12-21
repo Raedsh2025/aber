@@ -14,7 +14,9 @@ const companyA = randomUUID();
 const calls: string[] = [];
 const created: { companyId: string; name: string }[] = [];
 let nameTaken = false;
+const ownId = randomUUID();
 const repo: BranchRepository = {
+  update: async (companyId, id) => companyId === companyA && id === ownId,
   governorateExists: (code) => Promise.resolve(code === 'DAM'),
   insert: (b) => {
     if (nameTaken) return Promise.resolve(undefined);
@@ -97,4 +99,19 @@ describe('POST /api/branches', () => {
     nameTaken = true;
     expect((await post('company_admin', { governorateCode: 'DAM', name: 'فرع' })).status).toBe(409);
   });
+});
+
+it('scopes edits to the company manager and rejects extra fields', async () => {
+  const data = { name: 'المركز' };
+  const patch = (role: string, id: string, body: object) =>
+    request(app())
+      .patch('/api/branches/' + id)
+      .set('Authorization', `Bearer ${token(role, companyA)}`)
+      .send(body);
+  expect((await patch('branch_staff', ownId, data)).status).toBe(403);
+  expect((await patch('company_admin', randomUUID(), data)).status).toBe(404);
+  expect((await patch('company_admin', ownId, { ...data, role: 'company_admin' })).status).toBe(
+    400,
+  );
+  expect((await patch('company_admin', ownId, data)).status).toBe(204);
 });

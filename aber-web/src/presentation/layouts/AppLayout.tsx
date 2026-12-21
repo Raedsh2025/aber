@@ -33,8 +33,13 @@ const links = {
     { to: '/admin/staff', label: 'الموظفون', icon: Users },
     { to: '/admin/vehicles', label: 'المركبات', icon: CarFront },
   ],
-  branch_staff: shipments,
+  branch_staff: [
+    shipments[0],
+    { to: '/branch/trips', label: 'رحلات الفرع', icon: Route },
+    shipments[1],
+  ],
   system_admin: [
+    { to: '/system/shipments', label: 'متابعة الشحنات', icon: Package },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     { to: '/system/companies', label: 'الشركات', icon: Building2 },
     { to: '/system/users', label: 'المستخدمون', icon: Users },

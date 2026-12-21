@@ -1,3 +1,4 @@
+import { EditRecord } from './EditRecord';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   DirectoryHeader,
@@ -224,6 +225,7 @@ export function StaffPage(): JSX.Element {
                     <span className="text-muted">{branchName(m.branchId)}</span>
                   )}
                 </span>
+                <EditRecord kind="staff" item={m} refresh={staff.refresh} />
               </li>
             ))}
           </ul>

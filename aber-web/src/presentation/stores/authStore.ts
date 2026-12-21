@@ -1,3 +1,4 @@
+import { useShipmentStore } from './shipmentStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authRepository } from '@/app/container';
@@ -23,6 +24,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const { token, user } = await authRepository.login(email, password);
           tokenStorage.set(token);
+          useShipmentStore.getState().clear();
           set({ user, loading: false });
         } catch (e) {
           set({ loading: false, error: e instanceof Error ? e.message : 'فشل تسجيل الدخول' });
@@ -31,6 +33,7 @@ export const useAuthStore = create<AuthState>()(
       },
       logout: () => {
         tokenStorage.clear();
+        useShipmentStore.getState().clear();
         set({ user: null, error: null });
       },
     }),

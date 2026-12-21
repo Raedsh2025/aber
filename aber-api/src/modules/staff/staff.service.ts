@@ -1,3 +1,4 @@
+import type { UpdateStaffBody } from './staff.schema';
 import bcrypt from 'bcryptjs';
 import type { AuthUser } from '../../middlewares/authenticate';
 import { AppError } from '../../shared/AppError';
@@ -7,6 +8,7 @@ import type { CreateStaffBody } from './staff.schema';
 const BCRYPT_ROUNDS = 12;
 
 export interface StaffService {
+  update(user: AuthUser, id: string, body: UpdateStaffBody): Promise<void>;
   list(user: AuthUser): Promise<StaffDto[]>;
   create(user: AuthUser, body: CreateStaffBody): Promise<StaffDto>;
 }
@@ -18,6 +20,12 @@ function requireCompany(user: AuthUser): string {
 
 export function createStaffService(repo: StaffRepository): StaffService {
   return {
+    async update(user, id, body) {
+      if (user.role !== 'company_admin' || !user.companyId)
+        throw new AppError(403, 'FORBIDDEN', 'التعديل متاح لمدير الشركة فقط');
+      const updated = await repo.update(user.companyId, id, body);
+      if (!updated) throw new AppError(404, 'NOT_FOUND', 'السجل غير موجود في شركتك');
+    },
     list: (user) => repo.listByCompany(requireCompany(user)),
 
     async create(user, body) {

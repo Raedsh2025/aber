@@ -4,6 +4,7 @@ import type { Shipment } from '@/domain/entities/Shipment';
 import type { ShipmentFilters } from '@/domain/repositories/ShipmentRepository';
 
 interface ShipmentState {
+  clear: () => void;
   items: Shipment[];
   loading: boolean;
   error: string | null;
@@ -17,6 +18,10 @@ export const useShipmentStore = create<ShipmentState>((set) => ({
   loading: false,
   error: null,
 
+  clear: () => {
+    latestRequest++;
+    set({ items: [], loading: false, error: null });
+  },
   fetch: async (filters) => {
     const request = ++latestRequest;
     set({ loading: true, error: null });

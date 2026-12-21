@@ -12,12 +12,20 @@ import { useBranches } from '../shipments/hooks/useBranches';
 import { useTrips } from './hooks/useTrips';
 import { branchName, dateTimeFormatter } from './tripFormat';
 
-function TripCard({ trip, branches }: { trip: Trip; branches: Branch[] }): JSX.Element {
+function TripCard({
+  trip,
+  branches,
+  branch,
+}: {
+  branch: boolean;
+  trip: Trip;
+  branches: Branch[];
+}): JSX.Element {
   const usedPercent =
     trip.capacityKg > 0 ? Math.min(100, (trip.loadedKg / trip.capacityKg) * 100) : 0;
   return (
     <Link
-      to={`/driver/trips/${trip.id}`}
+      to={`/${branch ? 'branch' : 'driver'}/trips/${trip.id}`}
       className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500"
     >
       <Card interactive className="flex flex-col gap-4">
@@ -63,7 +71,7 @@ function TripCard({ trip, branches }: { trip: Trip; branches: Branch[] }): JSX.E
   );
 }
 
-export function DriverTripsPage(): JSX.Element {
+export function DriverTripsPage({ branch = false }: { branch?: boolean }): JSX.Element {
   const { trips, loading, error, refresh } = useTrips();
   const { branches } = useBranches();
   const [openOnly, setOpenOnly] = useState(false);
@@ -72,7 +80,7 @@ export function DriverTripsPage(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold text-navy-900">رحلاتي</h2>
+        <h2 className="text-2xl font-bold text-navy-900">{branch ? 'رحلات الفرع' : 'رحلاتي'}</h2>
         <label className="flex cursor-pointer items-center gap-2">
           <input
             className="size-4 accent-navy-900"
@@ -89,14 +97,22 @@ export function DriverTripsPage(): JSX.Element {
         <ErrorState message={error} onRetry={refresh} />
       ) : !visible.length ? (
         <Card>
-          <EmptyState title={trips.length ? 'جميع الرحلات مغلقة' : 'لا توجد رحلات مسندة إليك'}>
-            ستظهر هنا عند إسناد رحلة لك.
+          <EmptyState
+            title={
+              trips.length
+                ? 'جميع الرحلات مغلقة'
+                : branch
+                  ? 'لا توجد رحلات مرتبطة بفرعك'
+                  : 'لا توجد رحلات مسندة إليك'
+            }
+          >
+            {branch ? 'تظهر هنا رحلات الإرسال والاستلام.' : 'ستظهر هنا عند إسناد رحلة لك.'}
           </EmptyState>
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {visible.map((trip) => (
-            <TripCard key={trip.id} trip={trip} branches={branches} />
+            <TripCard branch={branch} key={trip.id} trip={trip} branches={branches} />
           ))}
         </div>
       )}

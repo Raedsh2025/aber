@@ -91,6 +91,7 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
 
 export function TripManifestPage(): JSX.Element {
   const [pendingOnly, setPendingOnly] = useState(false);
+  const branch = useAuthStore((s) => s.user?.role === 'branch_staff');
   const manager = useAuthStore((s) => s.user?.role === 'company_admin');
   const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);
@@ -102,7 +103,11 @@ export function TripManifestPage(): JSX.Element {
     return <ErrorState message={error ?? 'الرحلة غير موجودة'} onRetry={reload} />;
 
   const { trip, shipments, summary } = manifest;
-  const next = manager ? nextTripStatus(trip.status) : nextDriverStatus(trip.status);
+  const next = branch
+    ? null
+    : manager
+      ? nextTripStatus(trip.status)
+      : nextDriverStatus(trip.status);
   const blocked =
     next === 'in_transit'
       ? summary.notLoaded.length > 0 ||
@@ -121,12 +126,13 @@ export function TripManifestPage(): JSX.Element {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          to={manager ? '/admin/trips' : '/driver/trips'}
+          to={branch ? '/branch/trips' : manager ? '/admin/trips' : '/driver/trips'}
           className="no-print text-navy-700 underline-offset-4 hover:underline"
         >
           العودة إلى الرحلات
         </Link>
         <div className="flex flex-wrap items-center gap-3">
+          {branch && <span className="text-sm text-muted">للاطلاع فقط</span>}
           <h2 className="font-bold">كشف الرحلة · {trip.id.slice(0, 8)}</h2>
           <Button className="no-print" variant="secondary" onClick={reload}>
             تحديث البيان
@@ -201,7 +207,7 @@ export function TripManifestPage(): JSX.Element {
             )}
           </Card>
 
-          {scanType && (
+          {!branch && scanType && (
             <div className="no-print">
               <ScanPanel trip={trip} onDone={reload} />
             </div>
@@ -303,7 +309,7 @@ export function TripManifestPage(): JSX.Element {
                       </span>
 
                       <StatusBadge status={row.status} />
-                      {manager && (
+                      {(manager || branch) && (
                         <Link
                           className="no-print underline"
                           state={{ manifest: trip.id }}

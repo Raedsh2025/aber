@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
-function show(role: 'company_admin' | 'line_driver', missing: string[]) {
+function show(role: 'branch_staff' | 'company_admin' | 'line_driver', missing: string[]) {
   useAuthStore.setState({
     user: {
       role,
@@ -78,4 +78,11 @@ it('keeps a failed manual scan and accepts an immediate retry', async () => {
   await waitFor(() => expect(input.value).toBe(''));
   expect(scan).toHaveBeenCalledTimes(2);
   expect(scan).toHaveBeenCalledWith(expect.objectContaining({ id: 'trip' }), 'AB01');
+});
+it('limits branch users to reviewing the manifest', async () => {
+  show('branch_staff', []);
+  await screen.findByText('للاطلاع فقط');
+  expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
+  expect(screen.queryByText('إغلاق الرحلة')).toBeNull();
+  expect(screen.getByText('العودة إلى الرحلات').getAttribute('href')).toBe('/branch/trips');
 });

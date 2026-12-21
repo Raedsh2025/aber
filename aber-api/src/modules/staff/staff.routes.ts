@@ -3,7 +3,8 @@ import { authorize } from '../../middlewares/authorize';
 import { validateBody } from '../../middlewares/validateBody';
 import { AppError } from '../../shared/AppError';
 import { asyncHandler } from '../../shared/asyncHandler';
-import { createStaffBody, type CreateStaffBody } from './staff.schema';
+import { z } from 'zod';
+import { updateStaffBody, createStaffBody, type CreateStaffBody } from './staff.schema';
 import type { StaffService } from './staff.service';
 
 const currentUser = (req: Request): NonNullable<Request['user']> => {
@@ -28,6 +29,16 @@ export function createStaffRouter(service: StaffService, authenticate: RequestHa
       res
         .status(201)
         .json({ data: await service.create(currentUser(req), req.body as CreateStaffBody) });
+    }),
+  );
+  router.patch(
+    '/:id',
+    authorize('company_admin'),
+    validateBody(updateStaffBody),
+    asyncHandler(async (req, res) => {
+      if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
+      await service.update(req.user, z.uuid().parse(req.params.id), req.body);
+      res.status(204).end();
     }),
   );
   return router;

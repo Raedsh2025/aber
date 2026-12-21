@@ -11,3 +11,6 @@ export const createBranchBody = z.object({
 });
 
 export type CreateBranchBody = z.infer<typeof createBranchBody>;
+
+export const updateBranchBody = createBranchBody.omit({ governorateCode: true }).strict();
+export type UpdateBranchBody = z.infer<typeof updateBranchBody>;

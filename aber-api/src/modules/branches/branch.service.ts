@@ -1,15 +1,29 @@
+import type { UpdateBranchBody } from './branch.schema';
 import type { AuthUser } from '../../middlewares/authenticate';
 import { AppError } from '../../shared/AppError';
 import type { CreateBranchBody } from './branch.schema';
 import type { BranchDto, BranchRepository } from './branch.repository';
 
 export interface BranchService {
+  update(user: AuthUser, id: string, body: UpdateBranchBody): Promise<void>;
   list(user: AuthUser): Promise<BranchDto[]>;
   create(user: AuthUser, body: CreateBranchBody): Promise<BranchDto>;
 }
 
 export function createBranchService(repo: BranchRepository): BranchService {
   return {
+    async update(user, id, body) {
+      if (user.role !== 'company_admin' || !user.companyId)
+        throw new AppError(403, 'FORBIDDEN', 'التعديل متاح لمدير الشركة فقط');
+      try {
+        const updated = await repo.update(user.companyId, id, body);
+        if (!updated) throw new AppError(404, 'NOT_FOUND', 'السجل غير موجود في شركتك');
+      } catch (error) {
+        if (typeof error === 'object' && error && 'code' in error && error.code === '23505')
+          throw new AppError(409, 'DUPLICATE', 'يوجد فرع بهذا الاسم في المحافظة');
+        throw error;
+      }
+    },
     list(user) {
       // Always scoped to the user's own company.
       if (!user.companyId) throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');

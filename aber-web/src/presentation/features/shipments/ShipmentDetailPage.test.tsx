@@ -47,13 +47,13 @@ const shipment = (status: ShipmentStatus): ShipmentDetail => ({
   createdAt: '2026-11-25T00:00:00Z',
 });
 
-const renderPage = (branchId: string | null = 'd'): void => {
+const renderPage = (branchId: string | null = 'd', system = false): void => {
   useAuthStore.setState({
     user: {
       id: '1',
       fullName: 'test',
       email: 'test@example.test',
-      role: branchId ? 'branch_staff' : 'company_admin',
+      role: system ? 'system_admin' : branchId ? 'branch_staff' : 'company_admin',
       companyId: 'c',
       branchId,
     },
@@ -138,4 +138,12 @@ describe('ShipmentDetailPage status actions', () => {
     expect(screen.queryByText('تغيير الحالة')).toBeNull();
     expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
   });
+});
+it('shows system admins the history without shipment actions', async () => {
+  getByTracking.mockResolvedValue(shipment('arrived'));
+  renderPage(null, true);
+  await screen.findByText('سجل الحالات');
+  expect(screen.queryByText('تسليم')).toBeNull();
+  expect(screen.queryByText('صفحة الطباعة')).toBeNull();
+  expect(screen.getByText('العودة إلى القائمة').getAttribute('href')).toBe('/system/shipments');
 });

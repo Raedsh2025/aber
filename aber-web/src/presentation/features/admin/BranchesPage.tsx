@@ -1,3 +1,4 @@
+import { EditRecord } from './EditRecord';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MapPin } from 'lucide-react';
 import {
@@ -149,13 +150,14 @@ export function BranchesPage(): JSX.Element {
               >
                 <MapPin />
               </span>
-              <div>
+              <div className="flex-1">
                 <p className="font-bold text-navy-900">{b.name}</p>
                 <p className="text-small text-muted">
                   {b.governorateName}
                   {b.address ? `، ${b.address}` : ''}
                 </p>
               </div>
+              <EditRecord kind="branch" item={b} refresh={refresh} />
             </Card>
           ))}
         </div>

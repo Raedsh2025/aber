@@ -18,3 +18,13 @@ export const createStaffBody = z
   .refine((v) => v.role !== 'branch_staff' || v.branchId !== undefined, { path: ['branchId'] });
 
 export type CreateStaffBody = z.infer<typeof createStaffBody>;
+
+export const updateStaffBody = z.strictObject({
+  fullName: z.string().trim().min(2).max(100),
+  phone: z
+    .string()
+    .regex(/^\+?[0-9]{9,15}$/)
+    .optional(),
+  deactivate: z.literal(true).optional(),
+});
+export type UpdateStaffBody = z.infer<typeof updateStaffBody>;

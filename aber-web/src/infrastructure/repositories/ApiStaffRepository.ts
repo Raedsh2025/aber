@@ -12,4 +12,10 @@ export class ApiStaffRepository implements StaffRepository {
     const res = await http.post<{ data: StaffMember }>('/staff', input);
     return res.data.data;
   }
+  async update(
+    id: string,
+    input: { fullName: string; phone?: string; deactivate?: true },
+  ): Promise<void> {
+    await http.patch('/staff/' + id, input);
+  }
 }

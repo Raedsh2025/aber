@@ -1,7 +1,8 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { authorize } from '../../middlewares/authorize';
 import { validateBody } from '../../middlewares/validateBody';
-import { createBranchBody, type CreateBranchBody } from './branch.schema';
+import { z } from 'zod';
+import { updateBranchBody, createBranchBody, type CreateBranchBody } from './branch.schema';
 import { AppError } from '../../shared/AppError';
 import { asyncHandler } from '../../shared/asyncHandler';
 import type { BranchService } from './branch.service';
@@ -26,6 +27,16 @@ export function createBranchRouter(service: BranchService, authenticate: Request
     asyncHandler(async (req: Request, res: Response): Promise<void> => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
       res.status(201).json({ data: await service.create(req.user, req.body as CreateBranchBody) });
+    }),
+  );
+  router.patch(
+    '/:id',
+    authorize('company_admin'),
+    validateBody(updateBranchBody),
+    asyncHandler(async (req, res) => {
+      if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
+      await service.update(req.user, z.uuid().parse(req.params.id), req.body);
+      res.status(204).end();
     }),
   );
   return router;

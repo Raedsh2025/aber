@@ -14,7 +14,9 @@ const companyA = randomUUID();
 const seen: string[] = [];
 let plateTaken = false;
 
+const ownId = randomUUID();
 const repo: VehicleRepository = {
+  update: async (companyId, id) => companyId === companyA && id === ownId,
   listByCompany: (companyId) => {
     seen.push(companyId);
     return Promise.resolve([]);
@@ -81,4 +83,19 @@ describe('/api/vehicles', () => {
       .set('Authorization', auth('company_admin', null));
     expect(res.status).toBe(403);
   });
+});
+
+it('scopes edits to the company manager and rejects extra fields', async () => {
+  const data = { plateNumber: 'AB12', capacityKg: 100, isActive: false };
+  const patch = (role: string, id: string, body: object) =>
+    request(app())
+      .patch('/api/vehicles/' + id)
+      .set('Authorization', auth(role, companyA))
+      .send(body);
+  expect((await patch('branch_staff', ownId, data)).status).toBe(403);
+  expect((await patch('company_admin', randomUUID(), data)).status).toBe(404);
+  expect((await patch('company_admin', ownId, { ...data, role: 'company_admin' })).status).toBe(
+    400,
+  );
+  expect((await patch('company_admin', ownId, data)).status).toBe(204);
 });

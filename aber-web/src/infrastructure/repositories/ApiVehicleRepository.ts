@@ -15,4 +15,10 @@ export class ApiVehicleRepository implements VehicleRepository {
     const res = await http.post<{ data: Vehicle }>('/vehicles', input);
     return res.data.data;
   }
+  async update(
+    id: string,
+    input: { plateNumber: string; capacityKg: number; isActive: boolean },
+  ): Promise<void> {
+    await http.patch('/vehicles/' + id, input);
+  }
 }

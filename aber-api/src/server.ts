@@ -40,7 +40,7 @@ const authenticate = createAuthenticate(
   env.JWT_SECRET,
   async (companyId) => {
     const { rows } = await pool.query<{ status: 'approved' | 'pending' | 'suspended' }>(
-      "SELECT status FROM companies WHERE id = $1",
+      'SELECT status FROM companies WHERE id = $1',
       [companyId],
     );
     return rows[0]?.status ?? null;
@@ -68,10 +68,7 @@ const authService = createAuthService(createAuthRepository(pool), {
 const shipmentService = createShipmentService(createShipmentRepository(pool), (work) =>
   withTransaction((client) => work(createShipmentRepository(client))),
 );
-const { shipmentRouter, publicRouter } = createShipmentRouters(
-  shipmentService,
-  authenticate,
-);
+const { shipmentRouter, publicRouter } = createShipmentRouters(shipmentService, authenticate);
 
 const tripService = createTripService(
   { trips: createTripRepository(pool), shipments: createShipmentRepository(pool) },
@@ -88,7 +85,9 @@ const branchRouter = createBranchRouter(
 );
 
 const vehicleRouter = createVehicleRouter(
-  createVehicleService(createVehicleRepository(pool)),
+  createVehicleService(
+    createVehicleRepository(pool, (work) => withTransaction((client) => work(client))),
+  ),
   authenticate,
 );
 const staffRouter = createStaffRouter(
@@ -108,14 +107,13 @@ const reportRouter = createReportRouter(
   authenticate,
 );
 
-const statsRouter = createStatsRouter(
-  createStatsRepository(pool),
-  authenticate,
-);
+const statsRouter = createStatsRouter(createStatsRepository(pool), authenticate);
 
 const estimateRouter = createEstimateRouter(createEstimateService(createEstimateRepository(pool)));
 const systemUserRouter = createSystemUserRouter(
-  createSystemUserService(createSystemUserRepository(pool, (work) => withTransaction((client) => work(client)))),
+  createSystemUserService(
+    createSystemUserRepository(pool, (work) => withTransaction((client) => work(client))),
+  ),
   authenticate,
 );
 

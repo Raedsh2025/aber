@@ -1,3 +1,4 @@
+import { EditRecord } from './EditRecord';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Truck } from 'lucide-react';
 import { useState, type JSX } from 'react';
@@ -112,6 +113,7 @@ export function VehiclesPage(): JSX.Element {
                   >
                     {v.isActive ? 'نشطة' : 'متوقفة'}
                   </span>
+                  <EditRecord kind="vehicle" item={v} refresh={refresh} />
                 </Card>
               ))}
             </div>

@@ -178,7 +178,7 @@ export function createTripRepository(db: Queryable): TripRepository {
         capacity_kg: number;
         is_active: boolean;
       }>(
-        'SELECT company_id, capacity_kg::float AS capacity_kg, is_active FROM vehicles WHERE id = $1',
+        'SELECT company_id, capacity_kg::float AS capacity_kg, is_active FROM vehicles WHERE id = $1 FOR SHARE',
         [id],
       );
       return rows[0];

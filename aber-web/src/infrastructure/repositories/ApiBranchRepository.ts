@@ -12,4 +12,10 @@ export class ApiBranchRepository implements BranchRepository {
     const res = await http.post<{ data: Branch }>('/branches', input);
     return res.data.data;
   }
+  async update(
+    id: string,
+    input: { name: string; address: string; phone?: string },
+  ): Promise<void> {
+    await http.patch('/branches/' + id, input);
+  }
 }

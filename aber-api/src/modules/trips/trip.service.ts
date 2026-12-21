@@ -108,18 +108,20 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         branches.length === 2 && branches.every((b) => b.company_id === companyId);
       if (!sameCompany) throw new AppError(422, 'INVALID_BRANCH', 'فرع غير صالح');
 
-      const capacityKg = await validateResources(repos.trips, companyId, body);
-      const id = await repos.trips.insert({
-        companyId,
-        fromBranchId: body.fromBranchId,
-        toBranchId: body.toBranchId,
-        driverId: body.driverId ?? null,
-        vehicleId: body.vehicleId ?? null,
-        departureAt: body.departureAt,
-        estimatedArrivalAt: body.estimatedArrivalAt ?? null,
-        capacityKg,
+      return transaction(async (tx) => {
+        const capacityKg = await validateResources(tx.trips, companyId, body);
+        const id = await tx.trips.insert({
+          companyId,
+          fromBranchId: body.fromBranchId,
+          toBranchId: body.toBranchId,
+          driverId: body.driverId ?? null,
+          vehicleId: body.vehicleId ?? null,
+          departureAt: body.departureAt,
+          estimatedArrivalAt: body.estimatedArrivalAt ?? null,
+          capacityKg,
+        });
+        return mustFindTrip(tx.trips, id);
       });
-      return mustFindTrip(repos.trips, id);
     },
 
     list(user, filters) {
@@ -309,7 +311,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
         if (user.role === 'line_driver' && next === 'closed') {
-          throw new AppError(403, 'FORBIDDEN', 'إغلاق الرحلة من صلاحية الموظف أو المدير');
+          throw new AppError(403, 'FORBIDDEN', 'إغلاق الرحلة من صلاحية مدير الشركة فقط');
         }
         if (!canTripTransition(trip.status, next)) {
           throw new AppError(409, 'INVALID_TRANSITION', 'انتقال حالة الرحلة غير مسموح');

@@ -4,4 +4,5 @@ export interface Branch {
   governorateCode: string;
   governorateName: string;
   address: string | null;
+  phone?: string | null;
 }

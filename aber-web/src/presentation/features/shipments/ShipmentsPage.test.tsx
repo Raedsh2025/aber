@@ -96,3 +96,32 @@ describe('ShipmentsPage', () => {
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeTruthy();
   });
 });
+it('shows the shipping company and opens the oversight route without create', async () => {
+  list.mockResolvedValue([item]);
+  render(
+    <MemoryRouter>
+      <ShipmentsPage companies={new Map([['c', 'الشام']])} />
+    </MemoryRouter>,
+  );
+  await screen.findByText('الشام');
+  expect(screen.queryByText('شحنة جديدة')).toBeNull();
+  expect(screen.getByText(item.trackingNumber).getAttribute('href')).toBe(
+    '/system/shipments/' + item.trackingNumber,
+  );
+  cleanup();
+});
+it('discards late list results from the previous session', async () => {
+  let finish!: (items: Shipment[]) => void;
+  list.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const pending = useShipmentStore.getState().fetch();
+  const { useAuthStore } = await import('@/presentation/stores/authStore');
+  useAuthStore.getState().logout();
+  finish([item]);
+  await pending;
+  expect(useShipmentStore.getState().items).toEqual([]);
+});

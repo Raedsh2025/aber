@@ -61,6 +61,7 @@ export function ShipmentDetailPage(): JSX.Element {
   if (loadError) return <ErrorState message={loadError} onRetry={() => reload()} />;
   if (!shipment || shipment.trackingNumber !== trackingNumber) return <Spinner />;
   const { tracking } = shipment;
+  const oversight = user?.role === 'system_admin';
   const manager = user?.role === 'company_admin';
   const destination = user?.role === 'branch_staff' && user.branchId === shipment.destBranchId;
   const origin = user?.role === 'branch_staff' && user.branchId === shipment.originBranchId;
@@ -108,16 +109,19 @@ export function ShipmentDetailPage(): JSX.Element {
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           to={
-            state?.manifest && manager && shipment.tripId === state.manifest
-              ? '/admin/trips/' + shipment.tripId
+            state?.manifest && operator && shipment.tripId === state.manifest
+              ? (manager ? '/admin/trips/' : '/branch/trips/') + shipment.tripId
               : state?.dashboard
                 ? '/dashboard'
-                : { pathname: '/branch/shipments', search: state?.filter ?? '' }
+                : {
+                    pathname: oversight ? '/system/shipments' : '/branch/shipments',
+                    search: state?.filter ?? '',
+                  }
           }
           state={{ search: state?.search }}
           className="inline-flex min-h-11 items-center text-navy-700 underline"
         >
-          {state?.manifest && manager && shipment.tripId === state.manifest
+          {state?.manifest && operator && shipment.tripId === state.manifest
             ? 'العودة إلى بيان الرحلة'
             : state?.dashboard
               ? 'العودة إلى الرئيسية'
@@ -271,15 +275,17 @@ export function ShipmentDetailPage(): JSX.Element {
             </Card>
           )}
 
-          <Card className="flex flex-wrap items-center justify-evenly gap-3">
-            <QrLabel trackingNumber={shipment.trackingNumber} />
-            <Link
-              to={`/branch/shipments/${shipment.trackingNumber}/label`}
-              className="no-print inline-flex min-h-11 items-center text-navy-900 underline"
-            >
-              صفحة الطباعة
-            </Link>
-          </Card>
+          {operator && (
+            <Card className="flex flex-wrap items-center justify-evenly gap-3">
+              <QrLabel trackingNumber={shipment.trackingNumber} />
+              <Link
+                to={`/branch/shipments/${shipment.trackingNumber}/label`}
+                className="no-print inline-flex min-h-11 items-center text-navy-900 underline"
+              >
+                صفحة الطباعة
+              </Link>
+            </Card>
+          )}
         </div>
         <Card>
           <h3 className="mb-3 font-bold text-navy-900">سجل الحالات</h3>

@@ -17,7 +17,9 @@ const otherBranch = randomUUID();
 const inserted: NewStaff[] = [];
 let emailTaken = false;
 
+const ownId = randomUUID();
 const repo: StaffRepository = {
+  update: async (companyId, id) => companyId === companyA && id === ownId,
   listByCompany: () => Promise.resolve([]),
   branchBelongsToCompany: (branchId) => Promise.resolve(branchId === ownBranch),
   insert: (s) => {
@@ -84,4 +86,19 @@ describe('/api/staff', () => {
     emailTaken = true;
     expect((await post('company_admin', driver)).status).toBe(409);
   });
+});
+
+it('scopes edits to the company manager and rejects extra fields', async () => {
+  const data = { fullName: 'موظف الفرع', deactivate: true };
+  const patch = (role: string, id: string, body: object) =>
+    request(app())
+      .patch('/api/staff/' + id)
+      .set('Authorization', auth(role))
+      .send(body);
+  expect((await patch('branch_staff', ownId, data)).status).toBe(403);
+  expect((await patch('company_admin', randomUUID(), data)).status).toBe(404);
+  expect((await patch('company_admin', ownId, { ...data, role: 'company_admin' })).status).toBe(
+    400,
+  );
+  expect((await patch('company_admin', ownId, data)).status).toBe(204);
 });

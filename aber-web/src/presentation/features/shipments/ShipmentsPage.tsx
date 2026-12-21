@@ -1,3 +1,5 @@
+import { companyRepository } from '@/app/container';
+import { useRemoteList } from '@/presentation/hooks/useRemoteList';
 import type { JSX } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -19,7 +21,14 @@ import { useShipments } from './hooks/useShipments';
 const STATUSES = Object.keys(SHIPMENT_STATUS_LABEL) as ShipmentStatus[];
 const priceFormatter = new Intl.NumberFormat('en-US');
 
-export function ShipmentsPage(): JSX.Element {
+const loadCompanies = () => companyRepository.list();
+export function SystemShipmentsPage() {
+  const companies = useRemoteList(loadCompanies, 'تعذّر تحميل الشركات');
+  if (companies.loading) return <Spinner />;
+  if (companies.error) return <ErrorState message={companies.error} onRetry={companies.refresh} />;
+  return <ShipmentsPage companies={new Map(companies.items.map((c) => [c.id, c.name]))} />;
+}
+export function ShipmentsPage({ companies }: { companies?: Map<string, string> }): JSX.Element {
   const location = useLocation();
   const navigate = useNavigate();
   const search: string = typeof location.state?.search === 'string' ? location.state.search : '';
@@ -40,13 +49,19 @@ export function ShipmentsPage(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-navy-900 text-[20px] font-bold">الشحنات</h2>
-        <Link
-          to="/branch/shipments/new"
-          className="inline-flex h-11 items-center rounded-md bg-linear-to-b from-navy-700 to-navy-900 px-5 font-semibold text-white shadow-card transition hover:shadow-lift active:scale-[0.98]"
-        >
-          <Plus aria-hidden="true" size={18} className="me-2" /> شحنة جديدة
-        </Link>
+        <h2 className="text-navy-900 text-[20px] font-bold">
+          {companies ? 'متابعة الشحنات' : 'الشحنات'}
+        </h2>
+        {companies ? (
+          <span className="text-sm text-muted">جميع الشركات · للاطلاع فقط</span>
+        ) : (
+          <Link
+            to="/branch/shipments/new"
+            className="inline-flex h-11 items-center rounded-md bg-linear-to-b from-navy-700 to-navy-900 px-5 font-semibold text-white shadow-card transition hover:shadow-lift active:scale-[0.98]"
+          >
+            <Plus aria-hidden="true" size={18} className="me-2" /> شحنة جديدة
+          </Link>
+        )}
       </div>
 
       <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
@@ -100,13 +115,16 @@ export function ShipmentsPage(): JSX.Element {
         ) : error ? (
           <ErrorState message={error} onRetry={() => void refresh()} />
         ) : shipments.length === 0 ? (
-          <EmptyState title="لا توجد شحنات">جرّب تغيير البحث أو أنشئ شحنة جديدة.</EmptyState>
+          <EmptyState title="لا توجد شحنات">
+            {companies ? 'جرّب تغيير البحث أو الحالة.' : 'جرّب تغيير البحث أو أنشئ شحنة جديدة.'}
+          </EmptyState>
         ) : (
           <div className="overflow-x-auto">
             <table className="shipment-table w-full text-start">
               <thead className="bg-tint text-sm text-navy-900">
                 <tr>
                   <th className="p-3 text-start">رقم البوليصة</th>
+                  {companies && <th className="p-3 text-start">الشركة</th>}
                   <th className="p-3 text-start">المستلم</th>
                   <th className="p-3 text-start">النوع</th>
                   <th className="p-3 text-start">الوزن</th>
@@ -122,7 +140,7 @@ export function ShipmentsPage(): JSX.Element {
                   >
                     <td className="p-3">
                       <Link
-                        to={`/branch/shipments/${encodeURIComponent(s.trackingNumber)}`}
+                        to={`/${companies ? 'system' : 'branch'}/shipments/${encodeURIComponent(s.trackingNumber)}`}
                         state={{ search, filter: location.search }}
                         dir="ltr"
                         className="inline-block min-h-11 py-2 font-mono font-bold text-navy-700 after:absolute after:inset-0"
@@ -130,6 +148,9 @@ export function ShipmentsPage(): JSX.Element {
                         {s.trackingNumber}
                       </Link>
                     </td>
+                    {companies && (
+                      <td className="p-3">{companies.get(s.companyId) ?? 'شركة غير متاحة'}</td>
+                    )}
                     <td className="p-3">{s.receiverName}</td>
                     <td className="p-3">{GOODS_TYPE_LABEL[s.goodsType]}</td>
                     <td className="p-3">

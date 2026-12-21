@@ -1,3 +1,4 @@
+import type { UpdateStaffBody } from './staff.schema';
 import type { Queryable } from '../../db/pool';
 
 export type StaffRole = 'branch_staff' | 'line_driver';
@@ -23,6 +24,7 @@ export interface NewStaff {
 }
 
 export interface StaffRepository {
+  update(companyId: string, id: string, body: UpdateStaffBody): Promise<boolean>;
   listByCompany(companyId: string): Promise<StaffDto[]>;
   branchBelongsToCompany(branchId: string, companyId: string): Promise<boolean>;
   /** Returns undefined when the email is already used. */
@@ -34,6 +36,13 @@ const COLUMNS = `id, full_name AS "fullName", email, phone, role, branch_id AS "
 // Repository: SQL only. No business rules here.
 export function createStaffRepository(db: Queryable): StaffRepository {
   return {
+    async update(companyId, id, b) {
+      const result = await db.query(
+        `UPDATE users SET updated_at=now(),full_name=$3,phone=$4,is_active=CASE WHEN $5 THEN false ELSE is_active END WHERE company_id=$1 AND id=$2 AND role IN ('branch_staff','line_driver')`,
+        [companyId, id, b.fullName, b.phone ?? null, b.deactivate === true],
+      );
+      return result.rowCount === 1;
+    },
     async listByCompany(companyId) {
       const { rows } = await db.query<StaffDto>(
         `SELECT ${COLUMNS} FROM users

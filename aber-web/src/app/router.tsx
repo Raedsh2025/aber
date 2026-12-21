@@ -17,7 +17,10 @@ import { DriverTripsPage } from '@/presentation/features/trips/DriverTripsPage';
 import { TripManifestPage } from '@/presentation/features/trips/TripManifestPage';
 import { NewShipmentPage } from '@/presentation/features/shipments/NewShipmentPage';
 import { ShipmentDetailPage } from '@/presentation/features/shipments/ShipmentDetailPage';
-import { ShipmentsPage } from '@/presentation/features/shipments/ShipmentsPage';
+import {
+  ShipmentsPage,
+  SystemShipmentsPage,
+} from '@/presentation/features/shipments/ShipmentsPage';
 import { TrackPage } from '@/presentation/features/tracking/TrackPage';
 import { AppLayout } from '@/presentation/layouts/AppLayout';
 import { AuthLayout } from '@/presentation/layouts/AuthLayout';
@@ -47,9 +50,18 @@ export const routes: RouteObject[] = [
           {
             element: <ProtectedRoute roles={['system_admin']} />,
             children: [
+              { path: '/system/shipments', element: <SystemShipmentsPage /> },
+              { path: '/system/shipments/:trackingNumber', element: <ShipmentDetailPage /> },
               { path: '/system/stats', element: <SystemStatsPage /> },
               { path: '/system/companies', element: <CompaniesPage /> },
               { path: '/system/users', element: <UsersPage /> },
+            ],
+          },
+          {
+            element: <ProtectedRoute roles={['branch_staff']} />,
+            children: [
+              { path: '/branch/trips', element: <DriverTripsPage branch /> },
+              { path: '/branch/trips/:tripId', element: <TripManifestPage /> },
             ],
           },
           {
