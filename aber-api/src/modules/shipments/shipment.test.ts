@@ -215,6 +215,15 @@ describe('shipmentService.changeStatus', () => {
     await expect(service.getByTracking(remoteStaff, created.trackingNumber)).rejects.toMatchObject({ status: 403 });
   });
 
+  it('rejects shipment listing for operators without a company', async () => {
+    await service.create(makeUser('branch_staff'), body);
+    for (const role of ['company_admin', 'branch_staff'] as const) {
+      await expect(service.list(makeUser(role, { companyId: null }), {})).rejects.toMatchObject({ status: 403 });
+    }
+    await expect(service.list(makeUser('system_admin', { companyId: null }), {})).resolves.toHaveLength(1);
+    await expect(service.list(makeUser('company_admin', { companyId: companyB }), {})).resolves.toEqual([]);
+  });
+
   it('blocks users from another company', async () => {
     const s = await service.create(makeUser('branch_staff'), body);
     const stranger = makeUser('company_admin', { companyId: companyB });
@@ -249,6 +258,17 @@ describe('shipmentService.deliver', () => {
     expect(fake.collections).toEqual([
       { shipmentId: id, branchId: branchAlp, amount: 5000, collectedBy: destinationUser.id },
     ]);
+  });
+
+  it('rechecks the attempt limit after acquiring the shipment lock', async () => {
+    const { id, otp, destinationUser } = await arrivedShipment();
+    const concurrentService = createShipmentService(fake.repo, async (work) => {
+      fake.shipments[0]!.attempts = MAX_OTP_ATTEMPTS;
+      return work(fake.repo);
+    });
+    await expect(concurrentService.deliver(destinationUser, id, otp)).rejects.toMatchObject({ status: 429, code: 'OTP_LOCKED' });
+    expect(fake.shipments[0]!.status).toBe('arrived');
+    expect(fake.collections).toHaveLength(0);
   });
 
   it('rejects a wrong OTP and locks after the maximum attempts', async () => {
