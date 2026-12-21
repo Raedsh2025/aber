@@ -88,69 +88,29 @@ Shipments are created by branch staff and company admins. The `customer` value r
 
 The project uses a local PostgreSQL database only.
 
-### 1. Create the local database
+### Update an existing local database from VS Code
 
-Install PostgreSQL and make sure its Windows service is running. Then create an empty database:
-
-```powershell
-psql -U postgres -h localhost -p 5432
-```
-
-At the `postgres=#` prompt:
-
-```sql
-CREATE DATABASE aber_local;
-\q
-```
-
-Connect to the new database and create the two roles referenced by the migration's permission-revocation statements:
+Back up your database, stop the API and keep PostgreSQL running. Open the repository root in the VS Code terminal. Verify that `aber-api/.env` points to your local project database. An existing terminal variable named `DATABASE_URL` takes precedence.
 
 ```powershell
-psql -U postgres -h localhost -p 5432 -d aber_local
-```
-
-At the `aber_local=#` prompt:
-
-```sql
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN
-        CREATE ROLE anon NOLOGIN;
-    END IF;
-
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN
-        CREATE ROLE authenticated NOLOGIN;
-    END IF;
-END
-$$;
-\q
-```
-
-If PowerShell cannot find `psql`, add PostgreSQL's `bin` directory to PATH or call it by its full path. For a standard PostgreSQL 19 Windows installation:
-
-```powershell
-& "C:\Program Files\PostgreSQL\19\bin\psql.exe" --version
-```
-
-### 2. Apply the database migrations
-
-From the repository root, run the migrations in order against the **empty local database**:
-
-```powershell
+git switch main
+git pull --ff-only origin main
 cd aber-api
-& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\001_init.sql"
-& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\002_seed_demo.sql"
-& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\003_shipment_handover.sql"
-& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -p 5432 -d aber_local -v ON_ERROR_STOP=1 -f ".\db\migrations\004_dispatch.sql"
+npm ci
+npm run db:update
 ```
 
-**Upgrade an existing database before deploying the API.** Apply `003_shipment_handover.sql` if missing, then `aber-api/db/migrations/004_dispatch.sql`. Review overlapping open trips and reassign conflicting drivers before resuming operations. Drivers must accept and confirm readiness for existing trips. Staff must confirm outstanding arrivals individually. Historical deliveries remain unchanged.
+Check each command succeeded before continuing. The updater runs 003 and 004 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
 
-The first migration creates the schema, tables, indexes, triggers, views and row-level security settings. The second adds the initial demo company, branches and route prices.
+### 1. Create a new local database only if needed
 
-**Important:** `001_init.sql` is not re-runnable. Run it only once against a new, empty database. Do not run it again against an existing database, and never drop or reset a database to resolve a migration error without first confirming which environment it targets.
+Install PostgreSQL and make sure its Windows service is running. Create an empty database in pgAdmin or use the following command.
 
-### 3. Configure the API for the local database
+```powershell
+psql -U postgres -h localhost -p 5432 -c "CREATE DATABASE aber_local"
+```
+
+### 2. Configure the API and initialize the empty database
 
 The API reads `DATABASE_URL` and `DATABASE_SSL` from `aber-api/.env`. Configure them for your local PostgreSQL instance.
 
@@ -166,21 +126,27 @@ Replace the placeholder with your local PostgreSQL password. URL-encode special 
 
 These PowerShell environment variables apply only to the current terminal session. Set them again in each new terminal that runs an API command. The API's `dotenv/config` loads `.env`; the shell variables above take precedence over values loaded from that file.
 
-### 4. Seed demo users and operational data
+With the connection configured, initialize a new empty database once. This runs migrations 001 through 004. No extra PostgreSQL roles are required.
+
+```powershell
+npm ci
+npm run db:init
+```
+
+### 3. Seed demo users and operational data
 
 In the same API terminal, set a demo password and run the seed:
 
 ```powershell
 $env:DEMO_PASSWORD = "choose-a-strong-demo-password"
-npm ci
 npm run seed:demo
 ```
 
 The demo password must be at least 8 characters. The seed creates or reuses the demo company, branches and route prices, then creates demo accounts, vehicles, trips and shipments. Existing account passwords are kept unless `DEMO_RESET_PASSWORDS=true` is explicitly set.
 
-The current local demo seed produced 5 accounts, 4 trips and 15 shipments. It prints the account emails and the demo delivery OTP after a successful run.
+The current local demo seed produced 7 accounts, 4 trips and 15 shipments. It prints the account emails and the demo delivery OTP after a successful run.
 
-### 5. Start the API
+### 4. Start the API
 
 Keep the local database environment variables set in the API terminal:
 
@@ -195,7 +161,7 @@ API health endpoints:
 
 The database health endpoint should return `{ "data": { "status": "ok" } }` when the API can reach the configured database.
 
-### 6. Configure and start the web app
+### 5. Configure and start the web app
 
 Open a second terminal:
 

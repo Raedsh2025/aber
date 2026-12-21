@@ -238,7 +238,14 @@ alter table shipment_status_log  enable row level security;
 alter table manifest_scans       enable row level security;
 alter table collections          enable row level security;
 
--- لا سياسات = رفض كامل لواجهة Supabase الجاهزة (anon / authenticated)
-revoke all on all tables    in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
-revoke all on all functions in schema public from anon, authenticated;
+-- Preserve previous restrictions when optional roles exist on this server.
+DO $permissions$
+DECLARE target_role text;
+BEGIN
+  FOR target_role IN SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', target_role);
+    EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', target_role);
+    EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', target_role);
+  END LOOP;
+END
+$permissions$;

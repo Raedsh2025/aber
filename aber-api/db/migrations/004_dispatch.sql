@@ -17,8 +17,6 @@ CREATE TABLE IF NOT EXISTS trip_dispatch_events (
  recorded_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE trip_dispatch_events ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON trip_dispatch_events FROM anon, authenticated;
-REVOKE ALL ON SEQUENCE trip_dispatch_events_id_seq FROM anon, authenticated;
 CREATE INDEX IF NOT EXISTS dispatch_driver ON trips(driver_id,departure_at) WHERE status <> 'closed';
 CREATE INDEX IF NOT EXISTS dispatch_vehicle ON trips(vehicle_id,departure_at) WHERE status <> 'closed';
 
@@ -33,7 +31,6 @@ CREATE OR REPLACE VIEW v_dispatch_commitments AS
  WHERE t.status <> 'closed' AND (t.status <> 'arrived' OR t.dispatch_alert IS NOT NULL OR EXISTS(
  SELECT 1 FROM shipments s WHERE s.trip_id=t.id AND s.status NOT IN ('returned','delivered')
  AND (s.accepted_at IS NULL OR s.status='issue')));
-REVOKE ALL ON v_dispatch_commitments FROM anon, authenticated;
 
 CREATE OR REPLACE FUNCTION prevent_active_driver_disable() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -47,4 +44,16 @@ END $$;
 DROP TRIGGER IF EXISTS guard_driver_disable ON users;
 CREATE TRIGGER guard_driver_disable BEFORE UPDATE OF is_active ON users
  FOR EACH ROW EXECUTE FUNCTION prevent_active_driver_disable();
+
+-- Preserve previous restrictions when optional roles exist on this server.
+DO $permissions$
+DECLARE target_role text;
+BEGIN
+  FOR target_role IN SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON trip_dispatch_events FROM %I', target_role);
+    EXECUTE format('REVOKE ALL ON SEQUENCE trip_dispatch_events_id_seq FROM %I', target_role);
+    EXECUTE format('REVOKE ALL ON v_dispatch_commitments FROM %I', target_role);
+  END LOOP;
+END
+$permissions$;
 COMMIT;

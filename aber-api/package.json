@@ -11,6 +11,8 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "db:update": "tsx scripts/local-db.ts",
+    "db:init": "tsx scripts/local-db.ts --init",
     "seed:admin": "tsx scripts/seed-admin.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "verify:env": "tsx scripts/verify-env.ts"
