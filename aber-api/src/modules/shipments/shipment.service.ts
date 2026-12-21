@@ -83,7 +83,10 @@ export function createShipmentService(
       });
     },
 
-    list(user, filters) {
+    async list(user, filters) {
+      if (user.role !== 'system_admin' && !user.companyId) {
+        throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');
+      }
       const scope = user.role === 'system_admin' ? null : user.companyId;
       if (user.role === 'branch_staff' && !user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
@@ -158,6 +161,13 @@ export function createShipmentService(
         const current = await mustFind(tx, id, true);
         if (current.status !== 'arrived') {
           throw new AppError(409, 'NOT_ARRIVED', 'حالة الشحنة تغيّرت');
+        }
+        const lockedState = await tx.getOtpState(id);
+        if (!lockedState || lockedState.attempts >= MAX_OTP_ATTEMPTS) {
+          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الفرع');
+        }
+        if (lockedState.hash !== hashOtp(otp)) {
+          throw new AppError(400, 'WRONG_OTP', 'رمز التحقق غير صحيح');
         }
         await tx.updateStatus(id, 'delivered');
         await tx.insertLog(id, 'delivered', null, user.id);
