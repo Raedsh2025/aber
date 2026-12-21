@@ -215,7 +215,7 @@ function SystemAdminOverview(): JSX.Element {
       </div>
       {pendingCompanies > 0 && (
         <Link
-          to="/system/companies"
+          to="/system/companies?status=pending"
           className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500"
         >
           <Card

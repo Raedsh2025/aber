@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { JSX } from 'react';
+import {
+  DirectoryHeader,
+  DirectoryFilters,
+  FormDialog,
+  AccountBadge,
+} from '@/presentation/components/ui/Directory';
+import { useState, type JSX } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { createStaff } from '@/app/container';
 import { createStaffSchema, type CreateStaffForm } from '@/application/useCases/createStaff';
@@ -15,6 +21,15 @@ import { ListState } from './ListState';
 export function StaffPage(): JSX.Element {
   const staff = useStaffList();
   const branches = useBranchList();
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const [scope, setScope] = useState('');
+  const clear = () => {
+    setQuery('');
+    setFilter('');
+    setScope('');
+  };
   const save = useSubmit(createStaff, 'تمت إضافة الحساب', staff.refresh);
   const {
     register,
@@ -31,89 +46,178 @@ export function StaffPage(): JSX.Element {
   const onSubmit = (form: CreateStaffForm): Promise<void> =>
     save
       .run(form)
-      .then(() => reset())
+      .then(() => {
+        reset();
+        setAdding(false);
+        clear();
+      })
       .catch(() => undefined);
 
   const branchName = (id: string | null): string =>
     branches.items.find((b) => b.id === id)?.name ?? '-';
 
+  const visible = staff.items.filter(
+    (m) =>
+      (!filter || m.role === filter) &&
+      (!scope || m.branchId === scope) &&
+      [m.fullName, m.email, m.phone, branchName(m.branchId)]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[20px] font-bold text-navy-900">الموظفون والسائقون</h2>
-      <Card variant="highlight">
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
-          <Input label="الاسم الكامل" error={errors.fullName?.message} {...register('fullName')} />
-          <Select label="الدور" {...register('role')}>
-            <option value="branch_staff">{STAFF_ROLE_LABEL.branch_staff}</option>
-            <option value="line_driver">{STAFF_ROLE_LABEL.line_driver}</option>
-          </Select>
-          <Input
-            label="البريد الإلكتروني"
-            type="email"
-            dir="ltr"
-            className="text-start"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <Input
-            label="كلمة المرور"
-            type="password"
-            dir="ltr"
-            autoComplete="new-password"
-            className="text-start"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-          <Input
-            label="الهاتف (اختياري)"
-            dir="ltr"
-            className="text-start"
-            error={errors.phone?.message}
-            {...register('phone')}
-          />
-          {role === 'branch_staff' && (
-            <Select label="الفرع" error={errors.branchId?.message} {...register('branchId')}>
-              <option value="">اختر...</option>
-              {branches.items.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
+      <DirectoryHeader
+        title="الموظفون والسائقون"
+        total={staff.items.length}
+        action="إضافة حساب"
+        onAdd={() => setAdding(true)}
+      />
+      {adding && (
+        <FormDialog
+          title="إضافة حساب"
+          busy={save.loading}
+          onDismiss={() => {
+            save.clearError();
+            reset();
+            setAdding(false);
+          }}
+        >
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="الاسم الكامل"
+              error={errors.fullName?.message}
+              {...register('fullName')}
+            />
+            <Select label="الدور" {...register('role')}>
+              <option value="branch_staff">{STAFF_ROLE_LABEL.branch_staff}</option>
+              <option value="line_driver">{STAFF_ROLE_LABEL.line_driver}</option>
             </Select>
-          )}
-          {save.error && (
-            <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-danger sm:col-span-2">
-              {save.error}
-            </p>
-          )}
-          <Button type="submit" loading={save.loading} className="sm:col-span-2">
-            إضافة حساب
-          </Button>
-        </form>
-      </Card>
-
+            <Input
+              label="البريد الإلكتروني"
+              type="email"
+              dir="ltr"
+              className="text-start"
+              error={errors.email?.message}
+              {...register('email')}
+            />
+            <Input
+              label="كلمة المرور"
+              type="password"
+              dir="ltr"
+              autoComplete="new-password"
+              className="text-start"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <Input
+              label="الهاتف (اختياري)"
+              dir="ltr"
+              className="text-start"
+              error={errors.phone?.message}
+              {...register('phone')}
+            />
+            {branches.error && role === 'branch_staff' && (
+              <p role="alert" className="text-danger">
+                {branches.error}{' '}
+                <button type="button" onClick={branches.refresh}>
+                  إعادة المحاولة
+                </button>
+              </p>
+            )}
+            {role === 'branch_staff' && (
+              <Select label="الفرع" error={errors.branchId?.message} {...register('branchId')}>
+                <option value="">اختر...</option>
+                {branches.items.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+            {save.error && (
+              <p
+                role="alert"
+                className="rounded-md bg-danger/10 px-3 py-2 text-danger sm:col-span-2"
+              >
+                {save.error}
+              </p>
+            )}
+            <Button type="submit" loading={save.loading} className="sm:col-span-2">
+              إضافة حساب
+            </Button>
+          </form>
+        </FormDialog>
+      )}
+      <DirectoryFilters total={staff.items.length} count={visible.length} reset={clear}>
+        <Input
+          type="search"
+          label="بحث عن موظف"
+          placeholder="الاسم أو البريد أو الهاتف"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Select
+          label="نوع الحساب"
+          value={filter}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            if (e.target.value === 'line_driver') setScope('');
+          }}
+        >
+          <option value="">كل الأدوار</option>
+          {Object.entries(STAFF_ROLE_LABEL).map(([v, label]) => (
+            <option key={v} value={v}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="تصفية حسب الفرع"
+          disabled={filter === 'line_driver'}
+          value={scope}
+          onChange={(e) => setScope(e.target.value)}
+        >
+          <option value="">كل الفروع</option>
+          {branches.items.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </Select>
+      </DirectoryFilters>
       <ListState
         loading={staff.loading}
         error={staff.error}
-        isEmpty={staff.items.length === 0}
-        emptyTitle="لا يوجد موظفون بعد"
+        isEmpty={visible.length === 0}
+        emptyTitle={staff.items.length ? 'لا توجد حسابات مطابقة' : 'لا يوجد موظفون بعد'}
         onRetry={staff.refresh}
       >
         <Card flush>
           <ul>
-            {staff.items.map((m) => (
+            {visible.map((m) => (
               <li
                 key={m.id}
                 className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-2 last:border-b-0"
               >
-                <span>
+                <span className="min-w-0 wrap-anywhere">
                   <p className="font-bold text-navy-900">{m.fullName}</p>
-                  <p dir="ltr" className="text-start text-small text-muted">
+                  <p dir="ltr" className="text-right text-small text-muted">
                     {m.email}
                   </p>
                 </span>
-                <span className="flex items-center gap-3 text-small">
-                  <span className="rounded-full bg-gold-500/15 px-3 py-0.5 font-semibold text-gold-500">
+                {m.phone && (
+                  <a
+                    href={'tel:' + m.phone}
+                    dir="ltr"
+                    className="text-sm text-navy-700 hover:underline"
+                  >
+                    {m.phone}
+                  </a>
+                )}
+                <span className="flex flex-wrap items-center gap-3 text-sm">
+                  <AccountBadge active={m.isActive} />
+                  <span className="rounded-full bg-gold-500/15 px-3 py-0.5 font-semibold text-[#755511]">
                     {STAFF_ROLE_LABEL[m.role]}
                   </span>
                   {m.role === 'branch_staff' && (

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import type { Company } from '@/domain/entities/Company';
 
 const listCompanies = vi.fn();
@@ -37,7 +38,11 @@ describe('CompaniesPage', () => {
       company('2', 'شركة ب', 'approved'),
       company('3', 'شركة ج', 'suspended'),
     ]);
-    render(<CompaniesPage />);
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('اعتماد')).toBeTruthy();
     expect(screen.getByText('إيقاف')).toBeTruthy();
     expect(screen.getByText('إعادة تفعيل')).toBeTruthy();
@@ -45,21 +50,52 @@ describe('CompaniesPage', () => {
 
   it('submits company and administrator data together', async () => {
     listCompanies.mockResolvedValue([]);
-    createCompany.mockResolvedValue({ company: company('new', 'شركة جديدة', 'pending'), admin: { id: 'admin', fullName: 'مدير', email: 'admin@example.com' } });
-    render(<CompaniesPage />);
-    fireEvent.change(await screen.findByLabelText('اسم الشركة'), { target: { value: 'شركة جديدة' } });
-    fireEvent.change(screen.getByLabelText('اسم المدير الكامل'), { target: { value: 'مدير الشركة' } });
-    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'admin@example.com' } });
-    fireEvent.change(screen.getByLabelText('كلمة مرور المدير'), { target: { value: 'secure-pass-123' } });
+    createCompany.mockResolvedValue({
+      company: company('new', 'شركة جديدة', 'pending'),
+      admin: { id: 'admin', fullName: 'مدير', email: 'admin@example.com' },
+    });
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('إضافة شركة ومديرها'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('اسم الشركة'), {
+      target: { value: 'شركة جديدة' },
+    });
+    fireEvent.change(screen.getByLabelText('اسم المدير الكامل'), {
+      target: { value: 'مدير الشركة' },
+    });
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), {
+      target: { value: 'admin@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('كلمة مرور المدير'), {
+      target: { value: 'secure-pass-123' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'إنشاء الشركة وحساب المدير' }));
-    await vi.waitFor(() => expect(createCompany).toHaveBeenCalledWith(expect.objectContaining({ name: 'شركة جديدة', admin: expect.objectContaining({ email: 'admin@example.com', password: 'secure-pass-123' }) })));
+    await vi.waitFor(() =>
+      expect(createCompany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'شركة جديدة',
+          admin: expect.objectContaining({
+            email: 'admin@example.com',
+            password: 'secure-pass-123',
+          }),
+        }),
+      ),
+    );
   });
 
   it('approves a pending company and reloads the list', async () => {
     const pending = company('1', 'شركة أ', 'pending');
     listCompanies.mockResolvedValue([pending]);
     changeStatus.mockResolvedValue({ ...pending, status: 'approved' });
-    render(<CompaniesPage />);
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(await screen.findByText('اعتماد'));
     expect(confirm).toHaveBeenCalled();
@@ -70,7 +106,11 @@ describe('CompaniesPage', () => {
   it('does not change company status when confirmation is cancelled', async () => {
     listCompanies.mockResolvedValue([company('1', 'شركة أ', 'pending')]);
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    render(<CompaniesPage />);
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
     fireEvent.click(await screen.findByText('اعتماد'));
     expect(confirm).toHaveBeenCalled();
     expect(changeStatus).not.toHaveBeenCalled();
@@ -78,11 +118,19 @@ describe('CompaniesPage', () => {
 
   it('shows empty and error states', async () => {
     listCompanies.mockResolvedValueOnce([]);
-    render(<CompaniesPage />);
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('لا توجد شركات مطابقة')).toBeTruthy();
     cleanup();
     listCompanies.mockRejectedValueOnce(new Error('تعذّر تحميل الشركات'));
-    render(<CompaniesPage />);
+    render(
+      <MemoryRouter>
+        <CompaniesPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('تعذّر تحميل الشركات')).toBeTruthy();
     expect(screen.getByText('إعادة المحاولة')).toBeTruthy();
   });

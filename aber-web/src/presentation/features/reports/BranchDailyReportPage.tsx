@@ -3,7 +3,8 @@ import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { reportRepository } from '@/app/container';
 import type { BranchDailyReport } from '@/domain/entities/BranchDailyReport';
-import { SHIPMENT_STATUS_LABEL, type ShipmentStatus } from '@/domain/entities/Shipment';
+import { StatusChart } from '@/presentation/components/ui/StatusChart';
+import { Button } from '@/presentation/components/ui/Button';
 import { Card } from '@/presentation/components/ui/Card';
 import { EmptyState } from '@/presentation/components/ui/EmptyState';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
@@ -17,6 +18,10 @@ import { useAuthStore } from '@/presentation/stores/authStore';
 
 type Loaded = { report: BranchDailyReport } | { error: string } | null;
 
+const damascusDate = (offset: number) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Damascus' }).format(
+    new Date(Date.now() + offset * 86400000),
+  );
 const number = new Intl.NumberFormat('en-US');
 
 export function BranchDailyReportPage(): JSX.Element {
@@ -27,7 +32,10 @@ export function BranchDailyReportPage(): JSX.Element {
   const [branchId, setBranchId] = useState('');
   const [result, setResult] = useState<Loaded>(null);
   const [version, setVersion] = useState(0);
-  const retry = useCallback(() => setVersion((v) => v + 1), []);
+  const retry = useCallback(() => {
+    setResult(null);
+    setVersion((v) => v + 1);
+  }, []);
 
   const needsBranch = isAdmin && !branchId;
 
@@ -50,31 +58,39 @@ export function BranchDailyReportPage(): JSX.Element {
   }, [date, branchId, needsBranch, version]);
 
   const changeDate = (value: string): void => {
+    if (value === date) return;
     setResult(null);
     setDate(value);
   };
   const changeBranch = (value: string): void => {
+    if (value === branchId) return;
     setResult(null);
     setBranchId(value);
   };
 
   const report = result && 'report' in result ? result.report : null;
-  const statuses = report ? (Object.entries(report.byStatus) as [ShipmentStatus, number][]) : [];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[20px] font-bold text-navy-900">تقرير الفرع اليومي</h2>
-        {report && <PrintButton />}
+        <h2 className="text-2xl font-extrabold text-navy-900">تقرير الفرع اليومي</h2>
+        {report && (
+          <div className="no-print flex gap-2">
+            <Button variant="secondary" onClick={retry}>
+              تحديث
+            </Button>
+            <PrintButton />
+          </div>
+        )}
       </div>
-      <Card variant="highlight" className="no-print">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <Card className="no-print">
+        <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-44 [&>div]:flex-1">
           <Input
             label="التاريخ (الافتراضي اليوم)"
             type="date"
             dir="ltr"
             className="text-start"
-            value={date}
+            value={date || damascusDate(0)}
             onChange={(e) => changeDate(e.target.value)}
           />
           {isAdmin && (
@@ -87,12 +103,27 @@ export function BranchDailyReportPage(): JSX.Element {
               ))}
             </Select>
           )}
+          <Button variant="secondary" onClick={() => changeDate(damascusDate(-1))}>
+            أمس
+          </Button>
+          <Button variant={date ? 'secondary' : 'primary'} onClick={() => changeDate('')}>
+            اليوم
+          </Button>
         </div>
       </Card>
 
-      {needsBranch && (
+      {isAdmin && branches.error && (
+        <ErrorState message={branches.error} onRetry={branches.refresh} />
+      )}
+      {needsBranch && !branches.error && (
         <Card>
-          <EmptyState title="اختر فرعًا لعرض تقريره" />
+          <EmptyState
+            title={
+              branches.loading || branches.items.length
+                ? 'اختر فرعًا لعرض تقريره'
+                : 'أضف فرعًا أولاً لعرض تقاريره'
+            }
+          />
         </Card>
       )}
       {!needsBranch && result === null && <Spinner />}
@@ -100,7 +131,8 @@ export function BranchDailyReportPage(): JSX.Element {
       {report && (
         <>
           <p className="text-muted">
-            {report.branchName} · <span dir="ltr">{report.date}</span>
+            <strong className="text-navy-900">{report.branchName}</strong> ·{' '}
+            <span dir="ltr">{report.date}</span> · توقيت دمشق · المبالغ بالليرة السورية
           </p>
           {report.shipmentsCount === 0 && report.collectedCod === 0 ? (
             <Card>
@@ -108,7 +140,8 @@ export function BranchDailyReportPage(): JSX.Element {
             </Card>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <h3 className="font-bold text-navy-900">الشحنات المنشأة في الفرع</h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2">
                 <StatCard
                   label="عدد الشحنات"
                   value={number.format(report.shipmentsCount)}
@@ -132,35 +165,42 @@ export function BranchDailyReportPage(): JSX.Element {
                   icon={<HandCoins />}
                   accent="warning"
                 />
-                <StatCard
-                  label="COD المحصّل"
-                  value={number.format(report.collectedCod)}
-                  icon={<HandCoins />}
-                  accent="success"
-                />
-                <StatCard
-                  label="COD المُسوّى"
-                  value={number.format(report.settledCod)}
-                  icon={<Banknote />}
-                />
-                <StatCard
-                  label="COD قيد التسوية"
-                  value={number.format(report.pendingCod)}
-                  icon={<HandCoins />}
-                  accent="warning"
-                />
               </div>
-              <Card>
-                <h3 className="mb-2 font-bold text-navy-900">حسب الحالة</h3>
-                <ul className="flex flex-col gap-1">
-                  {statuses.map(([status, count]) => (
-                    <li key={status} className="flex justify-between">
-                      <span>{SHIPMENT_STATUS_LABEL[status]}</span>
-                      <span dir="ltr">{count}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+              <div className="grid min-w-0 gap-4 lg:grid-cols-2 print:grid-cols-1">
+                <Card>
+                  <h3 className="mb-3 text-lg font-bold text-navy-900">تحصيلات الفرع</h3>
+                  <p className="mb-3 text-sm text-muted">
+                    مبالغ استلمها الفرع في هذا اليوم، وقد تشمل شحنات أُنشئت في أيام سابقة.
+                  </p>
+                  <dl>
+                    {(
+                      [
+                        ['COD المحصّل', report.collectedCod],
+                        ['COD المُسوّى', report.settledCod],
+                        ['COD قيد التسوية', report.pendingCod],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="flex items-center justify-between border-t border-line py-3"
+                      >
+                        <dt>{label}</dt>
+                        <dd className="text-lg font-extrabold text-navy-900">
+                          {number.format(value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Card>
+                <Card>
+                  <h3 className="mb-3 text-lg font-bold text-navy-900">حالات الشحنات المنشأة</h3>
+                  {report.shipmentsCount ? (
+                    <StatusChart counts={report.byStatus} />
+                  ) : (
+                    <p className="text-muted">لم تُنشأ شحنات في هذا اليوم.</p>
+                  )}
+                </Card>
+              </div>
             </>
           )}
         </>

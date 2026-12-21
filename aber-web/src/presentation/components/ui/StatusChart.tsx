@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { SHIPMENT_STATUS_LABEL, type ShipmentStatus } from '@/domain/entities/Shipment';
 
 interface StatusChartProps {
-  counts: Record<ShipmentStatus, number>;
+  counts: Partial<Record<ShipmentStatus, number>>;
 }
 
 // Same colors as the status badges (blueprint 3.1), drawn as plain SVG: no chart library.
@@ -28,8 +28,10 @@ const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function StatusChart({ counts }: StatusChartProps): JSX.Element {
-  const statuses = Object.keys(SHIPMENT_STATUS_LABEL) as ShipmentStatus[];
-  const total = statuses.reduce((sum, s) => sum + counts[s], 0);
+  const statuses = (Object.keys(SHIPMENT_STATUS_LABEL) as ShipmentStatus[]).filter(
+    (s) => counts[s] !== undefined,
+  );
+  const total = statuses.reduce((sum, s) => sum + (counts[s] ?? 0), 0);
   let offset = 0;
 
   return (
@@ -43,7 +45,7 @@ export function StatusChart({ counts }: StatusChartProps): JSX.Element {
         <circle cx="70" cy="70" r={RADIUS} fill="none" strokeWidth="16" className="stroke-tint" />
         {total > 0 &&
           statuses.map((s) => {
-            const length = (counts[s] / total) * CIRCUMFERENCE;
+            const length = ((counts[s] ?? 0) / total) * CIRCUMFERENCE;
             const dash = `${length} ${CIRCUMFERENCE - length}`;
             const circle = (
               <circle
@@ -81,7 +83,7 @@ export function StatusChart({ counts }: StatusChartProps): JSX.Element {
             <span className="h-2 flex-1 overflow-hidden rounded-full bg-tint">
               <span
                 className={`block h-full rounded-full ${BAR_COLOR[s]} transition-all duration-700`}
-                style={{ width: `${total ? (counts[s] / total) * 100 : 0}%` }}
+                style={{ width: `${total ? ((counts[s] ?? 0) / total) * 100 : 0}%` }}
               />
             </span>
             <span dir="ltr" className="w-6 text-end font-bold text-navy-900">

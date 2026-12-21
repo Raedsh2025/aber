@@ -3,7 +3,9 @@ import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { statsRepository } from '@/app/container';
 import type { PlatformStats } from '@/domain/entities/PlatformStats';
-import { SHIPMENT_STATUS_LABEL, type ShipmentStatus } from '@/domain/entities/Shipment';
+import { StatusChart } from '@/presentation/components/ui/StatusChart';
+import { PrintButton } from '@/presentation/components/ui/PrintButton';
+import { Button } from '@/presentation/components/ui/Button';
 import { BarChart } from '@/presentation/components/ui/BarChart';
 import { Card } from '@/presentation/components/ui/Card';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
@@ -43,12 +45,18 @@ export function SystemStatsPage(): JSX.Element {
   if ('error' in result) return <ErrorState message={result.error} onRetry={retry} />;
   const { stats } = result;
   const companyCount = Object.values(stats.companies).reduce((a, b) => a + b, 0);
-  const statuses = Object.entries(stats.shipmentsByStatus) as [ShipmentStatus, number][];
-
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-[20px] font-bold text-navy-900">إحصاءات المنصة</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold text-navy-900">إحصاءات المنصة</h1>
+        <div className="no-print flex gap-2">
+          <Button onClick={retry} variant="secondary">
+            تحديث
+          </Button>
+          <PrintButton />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard label="الشركات" value={number.format(companyCount)} icon={<Building2 />} />
         <StatCard
           label="شركات بانتظار الاعتماد"
@@ -70,56 +78,52 @@ export function SystemStatsPage(): JSX.Element {
           accent="gold"
         />
         <StatCard
-          label="إجمالي الأجور"
+          label="أجور الشحن (ل.س)"
           value={number.format(stats.totalRevenue)}
           icon={<Banknote />}
           accent="success"
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard
-          label="دفع عند الاستلام: محصّل"
-          value={number.format(stats.cod.collected)}
-          icon={<Banknote />}
-        />
-        <StatCard
-          label="دفع عند الاستلام: مُسوّى"
-          value={number.format(stats.cod.settled)}
-          icon={<Banknote />}
-          accent="success"
-        />
-        <StatCard
-          label="دفع عند الاستلام: غير مُسوّى"
-          value={number.format(stats.cod.pending)}
-          icon={<Banknote />}
-          accent="warning"
-        />
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[1.2fr_1fr] print:grid-cols-1">
+        <Card className="min-w-0">
+          <h3 className="mb-2 font-bold text-navy-900">الشحنات خلال آخر 14 يومًا</h3>
+          {stats.shipmentsPerDay.every((d) => d.count === 0) ? (
+            <p className="text-muted">لا توجد شحنات في هذه الفترة</p>
+          ) : (
+            <BarChart
+              ariaLabel="عدد الشحنات يوميًا خلال آخر 14 يومًا"
+              data={stats.shipmentsPerDay.map((d) => ({ label: d.day.slice(5), value: d.count }))}
+            />
+          )}
+        </Card>
+        <Card>
+          <h3 className="mb-2 font-bold text-navy-900">الشحنات حسب الحالة</h3>
+          {stats.shipmentsTotal === 0 ? (
+            <p className="text-muted">لا توجد شحنات بعد</p>
+          ) : (
+            <StatusChart counts={stats.shipmentsByStatus} />
+          )}
+        </Card>
       </div>
-      <Card>
-        <h3 className="mb-2 font-bold text-navy-900">الشحنات خلال آخر 14 يومًا</h3>
-        {stats.shipmentsPerDay.every((d) => d.count === 0) ? (
-          <p className="text-muted">لا توجد شحنات في هذه الفترة</p>
-        ) : (
-          <BarChart
-            ariaLabel="عدد الشحنات يوميًا خلال آخر 14 يومًا"
-            data={stats.shipmentsPerDay.map((d) => ({ label: d.day.slice(5), value: d.count }))}
-          />
-        )}
-      </Card>
-      <Card>
-        <h3 className="mb-2 font-bold text-navy-900">الشحنات حسب الحالة</h3>
-        {statuses.length === 0 ? (
-          <p className="text-muted">لا توجد شحنات بعد</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {statuses.map(([status, count]) => (
-              <li key={status} className="flex justify-between">
-                <span>{SHIPMENT_STATUS_LABEL[status]}</span>
-                <span dir="ltr">{count}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <Card className="grid items-center gap-3 sm:grid-cols-4">
+        <h3 className="font-bold text-navy-900">
+          التحصيل عند التسليم{' '}
+          <span className="block text-sm font-normal text-muted">بالليرة السورية</span>
+        </h3>
+        {(
+          [
+            ['إجمالي المحصّل', stats.cod.collected],
+            ['تمت تسويته', stats.cod.settled],
+            ['قيد التسوية', stats.cod.pending],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="border-s-2 border-gold-500/60 ps-4">
+            <p className="text-sm text-muted">{label}</p>
+            <bdi dir="ltr" className="text-xl font-extrabold text-navy-900">
+              {number.format(value)}
+            </bdi>
+          </div>
+        ))}
       </Card>
     </div>
   );

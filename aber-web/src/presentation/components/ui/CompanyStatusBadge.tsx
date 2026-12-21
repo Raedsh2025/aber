@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 import { COMPANY_STATUS_LABEL, type CompanyStatus } from '@/domain/entities/Company';
 
 const tone: Record<CompanyStatus, string> = {
-  pending: 'bg-warning/10 text-warning',
+  pending: 'bg-warning/10 text-[#85540b]',
   approved: 'bg-success/10 text-success',
   suspended: 'bg-danger/10 text-danger',
 };

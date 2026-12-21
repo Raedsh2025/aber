@@ -1,6 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { MapPin } from 'lucide-react';
-import type { JSX } from 'react';
+import {
+  DirectoryHeader,
+  DirectoryFilters,
+  FormDialog,
+} from '@/presentation/components/ui/Directory';
+import { useState, type JSX } from 'react';
 import { useForm } from 'react-hook-form';
 import { createBranch } from '@/app/container';
 import { createBranchSchema, type CreateBranchForm } from '@/application/useCases/createBranch';
@@ -15,6 +20,14 @@ import { ListState } from './ListState';
 
 export function BranchesPage(): JSX.Element {
   const { items, loading, error, refresh } = useBranchList();
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+
+  const clear = () => {
+    setQuery('');
+    setFilter('');
+  };
   const save = useSubmit(createBranch, 'تمت إضافة الفرع', refresh);
   const {
     register,
@@ -26,56 +39,110 @@ export function BranchesPage(): JSX.Element {
   const onSubmit = (form: CreateBranchForm): Promise<void> =>
     save
       .run(form)
-      .then(() => reset())
+      .then(() => {
+        reset();
+        setAdding(false);
+        clear();
+      })
       .catch(() => undefined);
 
+  const visible = items.filter(
+    (b) =>
+      (!filter || b.governorateCode === filter) &&
+      [b.name, b.address, b.governorateName]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[20px] font-bold text-navy-900">الفروع</h2>
-      <Card variant="highlight">
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="المحافظة"
-            error={errors.governorateCode?.message}
-            {...register('governorateCode')}
-          >
-            <option value="">اختر...</option>
-            {GOVERNORATES.map((g) => (
-              <option key={g.code} value={g.code}>
-                {g.name}
-              </option>
-            ))}
-          </Select>
-          <Input label="اسم الفرع" error={errors.name?.message} {...register('name')} />
-          <Input label="العنوان (اختياري)" {...register('address')} />
-          <Input
-            label="الهاتف (اختياري)"
-            dir="ltr"
-            className="text-start"
-            error={errors.phone?.message}
-            {...register('phone')}
-          />
-          {save.error && (
-            <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-danger sm:col-span-2">
-              {save.error}
-            </p>
-          )}
-          <Button type="submit" loading={save.loading} className="sm:col-span-2">
-            إضافة فرع
-          </Button>
-        </form>
-      </Card>
-
+      <DirectoryHeader
+        title="الفروع"
+        total={items.length}
+        action="إضافة فرع"
+        onAdd={() => setAdding(true)}
+      />
+      {adding && (
+        <FormDialog
+          title="إضافة فرع"
+          busy={save.loading}
+          onDismiss={() => {
+            save.clearError();
+            reset();
+            setAdding(false);
+          }}
+        >
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
+            <Select
+              label="المحافظة"
+              error={errors.governorateCode?.message}
+              {...register('governorateCode')}
+            >
+              <option value="">اختر...</option>
+              {GOVERNORATES.map((g) => (
+                <option key={g.code} value={g.code}>
+                  {g.name}
+                </option>
+              ))}
+            </Select>
+            <Input label="اسم الفرع" error={errors.name?.message} {...register('name')} />
+            <Input
+              label="العنوان (اختياري)"
+              error={errors.address?.message}
+              {...register('address')}
+            />
+            <Input
+              label="الهاتف (اختياري)"
+              dir="ltr"
+              className="text-start"
+              error={errors.phone?.message}
+              {...register('phone')}
+            />
+            {save.error && (
+              <p
+                role="alert"
+                className="rounded-md bg-danger/10 px-3 py-2 text-danger sm:col-span-2"
+              >
+                {save.error}
+              </p>
+            )}
+            <Button type="submit" loading={save.loading} className="sm:col-span-2">
+              إضافة فرع
+            </Button>
+          </form>
+        </FormDialog>
+      )}
+      <DirectoryFilters total={items.length} count={visible.length} reset={clear}>
+        <Input
+          type="search"
+          label="البحث في الفروع"
+          placeholder="اسم الفرع أو العنوان"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Select
+          label="تصفية حسب المحافظة"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="">كل المحافظات</option>
+          {GOVERNORATES.filter((g) => items.some((b) => b.governorateCode === g.code)).map((g) => (
+            <option key={g.code} value={g.code}>
+              {g.name}
+            </option>
+          ))}
+        </Select>
+      </DirectoryFilters>
       <ListState
         loading={loading}
         error={error}
-        isEmpty={items.length === 0}
-        emptyTitle="لا توجد فروع بعد"
+        isEmpty={visible.length === 0}
+        emptyTitle={items.length ? 'لا توجد فروع مطابقة' : 'لا توجد فروع بعد'}
         onRetry={refresh}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          {items.map((b) => (
-            <Card key={b.id} interactive className="flex items-center gap-3">
+          {visible.map((b) => (
+            <Card key={b.id} className="flex items-center gap-3 wrap-anywhere">
               <span
                 aria-hidden="true"
                 className="flex h-11 w-11 items-center justify-center rounded-lg bg-gold-500/15 text-gold-500"

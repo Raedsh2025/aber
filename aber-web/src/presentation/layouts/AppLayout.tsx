@@ -125,7 +125,7 @@ export function AppLayout(): JSX.Element {
   const search =
     ['branch_staff', 'company_admin'].includes(user.role) && pathname !== '/branch/shipments';
   return (
-    <div className="min-h-screen bg-tint lg:flex print:block">
+    <div className="min-h-screen bg-tint lg:flex print:block print:bg-white">
       <Navigation key={pathname} role={user.role} />
       <div className="min-w-0 flex-1">
         <header

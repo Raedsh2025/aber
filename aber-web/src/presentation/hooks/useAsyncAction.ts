@@ -21,5 +21,5 @@ export function useAsyncAction<A extends unknown[], R>(fn: (...args: A) => Promi
     [fn],
   );
 
-  return { run, loading, error };
+  return { run, loading, error, clearError: () => setError(null) };
 }
