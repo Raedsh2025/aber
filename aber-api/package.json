@@ -11,6 +11,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "db:backup": "tsx scripts/backup.ts",
     "db:update": "tsx scripts/local-db.ts",
     "db:setup": "tsx scripts/local-db.ts --init --create",
     "db:init": "tsx scripts/local-db.ts --init",

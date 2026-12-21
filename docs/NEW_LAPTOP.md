@@ -49,3 +49,33 @@ npm run dev
 ```
 
 افتح http://localhost:5173 واترك الطرفيتين تعملان. في المرات التالية يكفي تشغيل PostgreSQL ثم `npm run dev` في كل من مجلدي الخادم والواجهة.
+
+## الاحتفاظ بالبيانات عند نقل المشروع
+
+إذا كان المطلوب قاعدة جديدة ببيانات عرض، يكفي مسار التأسيس أعلاه. لنقل السجلات الحالية، استخدم الخطوات التالية قبل مغادرة الجهاز القديم. ثبّت أدوات سطر أوامر PostgreSQL المطابقة لإصدار الخادم على الجهازين وأضف مجلد `bin` إلى `PATH`. أغلق التطبيق أثناء النقل واترك PostgreSQL يعمل.
+
+من داخل `aber-api` على الجهاز القديم، تحقّق من اسم القاعدة في `.env` ومن عدم وجود متغير طرفية يتجاوزها، ثم نفّذ الأوامر التالية.
+
+```powershell
+pg_dump --version
+pg_restore --version
+npm run db:backup
+```
+
+ينشئ الأمر مجلداً مستقلاً في `$HOME\AberBackups` ويتحقق من قراءة فهرس الأرشيف. انسخ ملف `aber.dump` الذي ظهر مساره في الطرفية إلى وسيلة تخزين آمنة. يحتوي على بيانات شخصية وحسابات، فلا ترفعه إلى Git. لا تعتمد على ملف اسمه `incomplete.dump`.
+
+### اختبار الاستعادة على الجهاز الجديد
+
+انقل ملفك الموثوق إلى مجلد التنزيلات باسم `aber.dump`. جهّز إعدادات الخادم والحزم كما في بداية الدليل. استخدم قاعدة مستقلة باسم جديد. عدّل المستخدم والمنفذ إذا لزم الأمر.
+
+```powershell
+$archive = Join-Path $HOME 'Downloads\aber.dump'
+if (!(Test-Path $archive)) { throw 'Archive not found' }
+createdb -h localhost -p 5432 -U postgres -T template0 -E UTF8 aber_restored
+if ($LASTEXITCODE -ne 0) { throw 'Choose a new database name before restoring' }
+pg_restore -h localhost -p 5432 -U postgres --single-transaction --exit-on-error --no-owner --no-privileges -d aber_restored $archive
+if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+psql -h localhost -p 5432 -U postgres -d aber_restored -c "SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM shipments) AS shipments, (SELECT count(*) FROM trips) AS trips"
+```
+
+قارن الأعداد بالجهاز القديم وراجع آخر بوليصة معروفة. عند نجاح الاستعادة غيّر اسم القاعدة في نهاية `DATABASE_URL` إلى `aber_restored`، ونفّذ `npm run db:update` لتطبيق التحديثات الأحدث. شغّل الخادم والواجهة وتحقق من دخول حساباتك. لا تشغّل التأسيس أو تحميل بيانات العرض على النسخة المستعادة. احتفظ بالأصل حتى تنتهي من التحقق.
