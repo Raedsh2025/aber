@@ -1,12 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { waitFor, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import { TripManifestPage } from './TripManifestPage';
 
-const getManifest = vi.fn(),
+const scan = vi.fn(),
+  getManifest = vi.fn(),
   advance = vi.fn();
 vi.mock('@/app/container', () => ({
+  scanShipment: (...args: unknown[]) => scan(...args),
   tripRepository: { getManifest: () => getManifest() },
   branchRepository: { list: async () => [] },
   advanceTripStatus: (...args: unknown[]) => advance(...args),
@@ -62,4 +64,18 @@ it('never offers closure to the driver', async () => {
   show('line_driver', []);
   await screen.findByText('بيان الشحنات');
   expect(screen.queryByText('إغلاق الرحلة')).toBeNull();
+});
+
+it('keeps a failed manual scan and accepts an immediate retry', async () => {
+  scan.mockRejectedValueOnce(new Error('تعذر المسح')).mockResolvedValueOnce({ duplicate: false });
+  show('line_driver', ['AB01']);
+  const input = (await screen.findByLabelText('أو أدخل رقم البوليصة يدويًا')) as HTMLInputElement;
+  fireEvent.change(input, { target: { value: 'ab01' } });
+  fireEvent.click(screen.getByText('تسجيل'));
+  await screen.findByText('تعذر المسح');
+  expect(input.value).toBe('ab01');
+  fireEvent.click(screen.getByText('تسجيل'));
+  await waitFor(() => expect(input.value).toBe(''));
+  expect(scan).toHaveBeenCalledTimes(2);
+  expect(scan).toHaveBeenCalledWith(expect.objectContaining({ id: 'trip' }), 'AB01');
 });

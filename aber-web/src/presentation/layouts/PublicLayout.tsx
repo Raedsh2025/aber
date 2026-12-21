@@ -49,10 +49,12 @@ function RouteGraphic(): JSX.Element {
 }
 
 export function PublicLayout({
+  login = false,
   title,
   description,
   children,
 }: {
+  login?: boolean;
   title: string;
   description: string;
   children: ReactNode;
@@ -64,13 +66,15 @@ export function PublicLayout({
           <Link to="/">
             <Logo />
           </Link>
-          <Link
-            to="/login"
-            className="flex items-center gap-2 rounded-md border border-line px-4 py-2 font-semibold text-navy-900 hover:bg-tint"
-          >
-            <LogIn size={17} />
-            دخول الموظفين
-          </Link>
+          {!login && (
+            <Link
+              to="/login"
+              className="flex items-center gap-2 rounded-md border border-line px-4 py-2 font-semibold text-navy-900 hover:bg-tint"
+            >
+              <LogIn size={17} />
+              دخول الموظفين
+            </Link>
+          )}
         </div>
       </header>
       <main className="mx-auto grid max-w-6xl items-start gap-5 p-4 sm:p-8 lg:grid-cols-[1fr_1.15fr] lg:gap-10 lg:pt-14">
@@ -82,28 +86,30 @@ export function PublicLayout({
           </div>
         </section>
         <div className="grid min-w-0 gap-4 lg:self-center">
-          <nav
-            aria-label="خدمات الشحن"
-            className="grid grid-cols-2 rounded-lg border border-line bg-white p-1.5"
-          >
-            {[
-              { to: '/', label: 'تتبّع شحنة', icon: PackageSearch },
-              { to: '/estimate', label: 'احسب سعر الشحن', icon: Calculator },
-            ].map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end
-                className={({ isActive }) =>
-                  'flex min-h-12 items-center justify-center gap-2 rounded-md text-sm font-bold ' +
-                  (isActive ? 'bg-navy-900 text-white' : 'text-navy-700 hover:bg-tint')
-                }
-              >
-                <Icon size={18} className="max-[370px]:hidden" />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+          {!login && (
+            <nav
+              aria-label="خدمات الشحن"
+              className="grid grid-cols-2 rounded-lg border border-line bg-white p-1.5"
+            >
+              {[
+                { to: '/', label: 'تتبّع شحنة', icon: PackageSearch },
+                { to: '/estimate', label: 'احسب سعر الشحن', icon: Calculator },
+              ].map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end
+                  className={({ isActive }) =>
+                    'flex min-h-12 items-center justify-center gap-2 rounded-md text-sm font-bold ' +
+                    (isActive ? 'bg-navy-900 text-white' : 'text-navy-700 hover:bg-tint')
+                  }
+                >
+                  <Icon size={18} className="max-[370px]:hidden" />
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
           {children}
         </div>
       </main>

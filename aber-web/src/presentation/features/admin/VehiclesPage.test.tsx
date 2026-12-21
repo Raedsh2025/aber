@@ -23,6 +23,9 @@ describe('VehiclesPage', () => {
     ]);
     render(<VehiclesPage />);
     expect(await screen.findByText('123456')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('البحث برقم اللوحة'), { target: { value: '777' } });
+    expect(screen.getByText('لا توجد مركبات مطابقة')).toBeTruthy();
+    expect(screen.queryByText('123456')).toBeNull();
     cleanup();
     listVehicles.mockResolvedValueOnce([]);
     render(<VehiclesPage />);

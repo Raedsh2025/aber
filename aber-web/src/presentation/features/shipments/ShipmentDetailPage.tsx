@@ -1,3 +1,5 @@
+import { ShipmentProgress } from './ShipmentProgress';
+import { ArrowLeft, Phone, Banknote } from 'lucide-react';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams, Link } from 'react-router-dom';
@@ -106,137 +108,182 @@ export function ShipmentDetailPage(): JSX.Element {
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           to={
-            state?.dashboard
-              ? '/dashboard'
-              : { pathname: '/branch/shipments', search: state?.filter ?? '' }
+            state?.manifest && manager && shipment.tripId === state.manifest
+              ? '/admin/trips/' + shipment.tripId
+              : state?.dashboard
+                ? '/dashboard'
+                : { pathname: '/branch/shipments', search: state?.filter ?? '' }
           }
           state={{ search: state?.search }}
           className="inline-flex min-h-11 items-center text-navy-700 underline"
         >
-          {state?.dashboard ? 'العودة إلى الرئيسية' : 'العودة إلى القائمة'}
+          {state?.manifest && manager && shipment.tripId === state.manifest
+            ? 'العودة إلى بيان الرحلة'
+            : state?.dashboard
+              ? 'العودة إلى الرئيسية'
+              : 'العودة إلى القائمة'}
         </Link>
         <PrintButton />
       </div>
 
-      <Card variant="highlight">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span dir="ltr" className="font-mono text-[20px] font-bold text-navy-900">
-            {shipment.trackingNumber}
-          </span>
-          <StatusBadge status={shipment.status} />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] print:block">
+        <div className="grid min-w-0 gap-4">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span dir="ltr" className="font-mono text-[20px] font-bold text-navy-900">
+                {shipment.trackingNumber}
+              </span>
+              <StatusBadge status={shipment.status} />
+            </div>
+            <h1 className="mt-3 flex items-center gap-3 text-xl font-extrabold text-navy-900">
+              {tracking.originGovernorate}
+              <ArrowLeft className="text-gold-500" size={20} />
+              {tracking.destGovernorate}
+            </h1>
+            <ShipmentProgress shipment={shipment} />
+            <dl className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+              {(
+                [
+                  ['المرسل', shipment.senderName, shipment.senderPhone],
+                  ['المستلم', shipment.receiverName, shipment.receiverPhone],
+                ] as const
+              ).map(([label, name, phone]) => (
+                <div key={label}>
+                  <dt className="text-sm text-muted">{label}</dt>
+                  <dd className="wrap-anywhere font-bold text-navy-900">{name}</dd>
+                  <dd>
+                    <a
+                      href={'tel:' + phone}
+                      className="inline-flex items-center gap-2 text-sm text-navy-700 hover:underline"
+                    >
+                      <Phone size={14} />
+                      <bdi dir="ltr">{phone}</bdi>
+                    </a>
+                  </dd>
+                </div>
+              ))}
+              <div>
+                <dt className="text-sm text-muted">البضاعة</dt>
+                <dd className="font-bold">
+                  {GOODS_TYPE_LABEL[shipment.goodsType]} · {shipment.weightKg} كغ
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted">أجرة الشحن</dt>
+                <dd className="font-bold">{shipment.price.toLocaleString('en-US')} ل.س</dd>
+              </div>
+            </dl>
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-tint p-3 text-navy-900">
+              <Banknote size={19} />
+              مبلغ التحصيل عند التسليم
+              <strong className="ms-auto">{shipment.codAmount.toLocaleString('en-US')} ل.س</strong>
+            </div>
+          </Card>
         </div>
-        <dl className="mt-4 grid gap-2 sm:grid-cols-2">
-          <div>
-            <dt className="text-small text-muted">المرسل</dt>
-            <dd>
-              {shipment.senderName} <span dir="ltr">{shipment.senderPhone}</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-muted">المستلم</dt>
-            <dd>
-              {shipment.receiverName} <span dir="ltr">{shipment.receiverPhone}</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-muted">البضاعة</dt>
-            <dd>
-              {GOODS_TYPE_LABEL[shipment.goodsType]}، <span dir="ltr">{shipment.weightKg} kg</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-muted">السعر / الدفع عند الاستلام</dt>
-            <dd dir="ltr" className="text-start">
-              {shipment.price} / {shipment.codAmount}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-small text-muted">المسار</dt>
-            <dd>
-              {tracking.originGovernorate} ← {tracking.destGovernorate}
-            </dd>
-          </div>
-        </dl>
-      </Card>
-
-      {operator && (manager || origin) && shipment.status === 'received' && (
-        <TripAssignment
-          key={shipment.id + (shipment.tripId ?? '')}
-          shipment={shipment}
-          reload={reload}
-        />
-      )}
-      {options.length > 0 && (
-        <Card className="no-print">
-          <h3 className="mb-3 font-bold text-navy-900">تغيير الحالة</h3>
-          <div className="mb-3">
-            <Input
-              label="ملاحظة داخلية (مثل سبب التأخير أو التلف أو الإرجاع)"
-              value={note}
-              maxLength={300}
-              onChange={(e) => setNote(e.target.value)}
+        <div className="grid min-w-0 gap-4 lg:row-span-2">
+          {operator && (manager || origin) && shipment.status === 'received' && (
+            <TripAssignment
+              key={shipment.id + (shipment.tripId ?? '')}
+              shipment={shipment}
+              reload={reload}
             />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {options.map((next) => (
-              <Button
-                key={next}
-                variant={next === 'issue' ? 'danger' : 'secondary'}
-                loading={advance.loading}
-                onClick={() => void onAdvance(next)}
+          )}
+          {canDeliver && (
+            <Card className="no-print">
+              <h3 className="mb-3 font-bold text-navy-900">التسليم برمز التحقق</h3>
+              <p className="mb-3 rounded-md bg-gold-100 p-3 text-sm text-navy-900">
+                {shipment.codAmount > 0
+                  ? 'حصّل ' +
+                    shipment.codAmount.toLocaleString('en-US') +
+                    ' ل.س من المستلم قبل تأكيد التسليم.'
+                  : 'تحقّق من هوية المستلم قبل تأكيد التسليم.'}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void onDeliver();
+                }}
+                className="grid gap-3"
               >
-                {shipment.status === 'issue' ? 'حل المشكلة والعودة إلى ' : ''}
-                {SHIPMENT_STATUS_LABEL[next]}
-              </Button>
-            ))}
-          </div>
-          {advance.error && (
-            <p role="alert" className="mt-3 text-danger">
-              {advance.error}
-            </p>
+                <Input
+                  label="رمز المستلم (6 أرقام)"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoComplete="one-time-code"
+                  className="text-center text-xl tracking-[0.3em]"
+                  value={otp}
+                  error={otpError ?? undefined}
+                  onChange={(e) => setOtp(e.target.value)}
+                />
+                <Button loading={deliver.loading} type="submit">
+                  تسليم
+                </Button>
+              </form>
+              {deliver.error && (
+                <p role="alert" className="mt-3 text-danger">
+                  {deliver.error}
+                </p>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
 
-      {canDeliver && (
-        <Card className="no-print">
-          <h3 className="mb-3 font-bold text-navy-900">التسليم برمز التحقق</h3>
-          <div className="flex flex-wrap items-end gap-3">
-            <Input
-              label="رمز المستلم (6 أرقام)"
-              dir="ltr"
-              inputMode="numeric"
-              maxLength={6}
-              className="text-start"
-              value={otp}
-              error={otpError ?? undefined}
-              onChange={(e) => setOtp(e.target.value)}
-            />
-            <Button loading={deliver.loading} onClick={() => void onDeliver()}>
-              تسليم
-            </Button>
-          </div>
-          {deliver.error && (
-            <p role="alert" className="mt-3 text-danger">
-              {deliver.error}
-            </p>
+          {options.length > 0 && (
+            <Card className="no-print">
+              <h3 className="mb-3 font-bold text-navy-900">تغيير الحالة</h3>
+              <div className="mb-3">
+                <Input
+                  label="ملاحظة داخلية (مثل سبب التأخير أو التلف أو الإرجاع)"
+                  value={note}
+                  maxLength={300}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {options.map((next) => (
+                  <Button
+                    key={next}
+                    variant={next === 'issue' ? 'danger' : 'secondary'}
+                    loading={advance.loading}
+                    onClick={() => {
+                      if (
+                        next === 'returned' &&
+                        !window.confirm(
+                          'تأكيد إرجاع الشحنة ' +
+                            shipment.trackingNumber +
+                            '؟ لن تتمكن من تسليمها بعد الإرجاع.',
+                        )
+                      )
+                        return;
+                      void onAdvance(next);
+                    }}
+                  >
+                    {shipment.status === 'issue' ? 'حل المشكلة والعودة إلى ' : ''}
+                    {SHIPMENT_STATUS_LABEL[next]}
+                  </Button>
+                ))}
+              </div>
+              {advance.error && (
+                <p role="alert" className="mt-3 text-danger">
+                  {advance.error}
+                </p>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+          <Card className="flex flex-wrap items-center justify-evenly gap-3">
+            <QrLabel trackingNumber={shipment.trackingNumber} />
+            <Link
+              to={`/branch/shipments/${shipment.trackingNumber}/label`}
+              className="no-print inline-flex min-h-11 items-center text-navy-900 underline"
+            >
+              صفحة الطباعة
+            </Link>
+          </Card>
+        </div>
         <Card>
           <h3 className="mb-3 font-bold text-navy-900">سجل الحالات</h3>
           <Timeline items={tracking.history} showNotes />
-        </Card>
-        <Card className="flex justify-center">
-          <QrLabel trackingNumber={shipment.trackingNumber} />
-          <Link
-            to={`/branch/shipments/${shipment.trackingNumber}/label`}
-            className="no-print inline-flex min-h-11 items-center text-navy-900 underline"
-          >
-            صفحة الطباعة
-          </Link>
         </Card>
       </div>
     </div>

@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import type { JSX } from 'react';
+import { TRIP_STATUS_LABEL } from '@/domain/entities/Trip';
+import { useState, type JSX } from 'react';
 import { useForm } from 'react-hook-form';
 import { createTrip } from '@/app/container';
 import { createTripSchema, type CreateTripForm } from '@/application/useCases/createTrip';
@@ -16,6 +17,9 @@ import { useBranchList, useStaffList, useTripList, useVehicleList } from './hook
 import { ListState } from './ListState';
 
 export function AdminTripsPage(): JSX.Element {
+  const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
   const trips = useTripList();
   const branches = useBranchList();
   const vehicles = useVehicleList();
@@ -28,11 +32,32 @@ export function AdminTripsPage(): JSX.Element {
     formState: { errors },
   } = useForm<CreateTripForm>({ resolver: zodResolver(createTripSchema) });
 
-  const drivers = staff.items.filter((m) => m.role === 'line_driver');
+  const drivers = staff.items.filter((m) => m.role === 'line_driver' && m.isActive);
+  const names = new Map(staff.items.map((m) => [m.id, m.fullName]));
+  const plates = new Map(vehicles.items.map((v) => [v.id, v.plateNumber]));
+  const visible = trips.items.filter(
+    (t) =>
+      (!filter || t.status === filter) &&
+      [
+        branchName(branches.items, t.fromBranchId),
+        branchName(branches.items, t.toBranchId),
+        names.get(t.driverId ?? ''),
+        plates.get(t.vehicleId ?? ''),
+        t.id,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
   const onSubmit = (form: CreateTripForm): Promise<void> =>
     save
       .run(form)
-      .then(() => reset())
+      .then(() => {
+        reset();
+        setCreating(false);
+        setFilter('');
+        setQuery('');
+      })
       .catch(() => undefined);
 
   const branchOptions = branches.items.map((b) => (
@@ -43,70 +68,111 @@ export function AdminTripsPage(): JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[20px] font-bold text-navy-900">الرحلات</h2>
-      <Card variant="highlight">
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
-          <Select label="من فرع" error={errors.fromBranchId?.message} {...register('fromBranchId')}>
-            <option value="">اختر...</option>
-            {branchOptions}
-          </Select>
-          <Select label="إلى فرع" error={errors.toBranchId?.message} {...register('toBranchId')}>
-            <option value="">اختر...</option>
-            {branchOptions}
-          </Select>
-          <Select label="السائق (اختياري)" {...register('driverId')}>
-            <option value="">بدون</option>
-            {drivers.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.fullName}
-              </option>
-            ))}
-          </Select>
-          <Select label="المركبة" {...register('vehicleId')}>
-            <option value="">بدون</option>
-            {vehicles.items.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.plateNumber} ({v.capacityKg} kg)
-              </option>
-            ))}
-          </Select>
-          <Input
-            label="موعد الانطلاق"
-            type="datetime-local"
-            dir="ltr"
-            className="text-start"
-            error={errors.departureAt?.message}
-            {...register('departureAt')}
-          />
-          <Input
-            label="السعة (كغ) إن لم تُحدَّد مركبة"
-            type="number"
-            dir="ltr"
-            className="text-start"
-            error={errors.capacityKg?.message}
-            {...register('capacityKg')}
-          />
-          {save.error && (
-            <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-danger sm:col-span-2">
-              {save.error}
-            </p>
-          )}
-          <Button type="submit" loading={save.loading} className="sm:col-span-2">
-            إنشاء رحلة
-          </Button>
-        </form>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-extrabold text-navy-900">الرحلات</h1>
+        <Button aria-expanded={creating} onClick={() => setCreating(!creating)}>
+          {creating ? 'إخفاء النموذج' : '+ رحلة جديدة'}
+        </Button>
+      </div>
+      {creating && (
+        <Card variant="highlight">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
+            <Select
+              label="من فرع"
+              error={errors.fromBranchId?.message}
+              {...register('fromBranchId')}
+            >
+              <option value="">اختر...</option>
+              {branchOptions}
+            </Select>
+            <Select label="إلى فرع" error={errors.toBranchId?.message} {...register('toBranchId')}>
+              <option value="">اختر...</option>
+              {branchOptions}
+            </Select>
+            <Select label="السائق (اختياري)" {...register('driverId')}>
+              <option value="">بدون</option>
+              {drivers.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.fullName}
+                </option>
+              ))}
+            </Select>
+            <Select label="المركبة" {...register('vehicleId')}>
+              <option value="">بدون</option>
+              {vehicles.items
+                .filter((v) => v.isActive)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.plateNumber} ({v.capacityKg} kg)
+                  </option>
+                ))}
+            </Select>
+            <Input
+              label="موعد الانطلاق"
+              type="datetime-local"
+              dir="ltr"
+              className="text-start"
+              error={errors.departureAt?.message}
+              {...register('departureAt')}
+            />
+            <Input
+              label="السعة (كغ) إن لم تُحدَّد مركبة"
+              type="number"
+              dir="ltr"
+              className="text-start"
+              error={errors.capacityKg?.message}
+              {...register('capacityKg')}
+            />
+            {save.error && (
+              <p
+                role="alert"
+                className="rounded-md bg-danger/10 px-3 py-2 text-danger sm:col-span-2"
+              >
+                {save.error}
+              </p>
+            )}
+            <Button type="submit" loading={save.loading} className="sm:col-span-2">
+              إنشاء رحلة
+            </Button>
+          </form>
+        </Card>
+      )}
+      <Card className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+        <Input
+          type="search"
+          label="البحث في الرحلات"
+          placeholder="الفرع، السائق، رقم المركبة أو الرحلة"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Select label="حالة الرحلة" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="">كل الحالات</option>
+          {Object.entries(TRIP_STATUS_LABEL).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setFilter('');
+            setQuery('');
+          }}
+        >
+          مسح الفلاتر
+        </Button>
       </Card>
-
       <ListState
         loading={trips.loading}
         error={trips.error}
-        isEmpty={trips.items.length === 0}
-        emptyTitle="لا توجد رحلات بعد"
+        isEmpty={!visible.length}
+        emptyTitle={trips.items.length ? 'لا توجد رحلات مطابقة' : 'لا توجد رحلات بعد'}
         onRetry={trips.refresh}
       >
         <Card flush>
           <ul>
-            {trips.items.map((t) => (
+            {visible.map((t) => (
               <li
                 key={t.id}
                 className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3 last:border-b-0"
@@ -119,14 +185,26 @@ export function AdminTripsPage(): JSX.Element {
                   </p>
                   <p className="flex flex-wrap gap-x-3 text-small text-muted">
                     <span dir="ltr">{dateTimeFormatter.format(new Date(t.departureAt))}</span>
-                    <span dir="ltr">
-                      {t.loadedKg}/{t.capacityKg} kg
+                    <span>
+                      المتبقي {t.freeKg} من {t.capacityKg} كغ
                     </span>
+                    <span>{t.shipmentsCount} شحنة</span>
                   </p>
                 </span>
+                <div className="text-sm">
+                  <p className="font-bold text-navy-900">
+                    {names.get(t.driverId ?? '') ?? 'دون سائق'}
+                  </p>
+                  <p className="text-muted">
+                    {plates.get(t.vehicleId ?? '') ?? 'دون مركبة'} · <bdi>{t.id.slice(0, 8)}</bdi>
+                  </p>
+                </div>
                 <div className="flex items-center gap-3">
                   <TripStatusBadge status={t.status} />
-                  <Link className="font-bold text-navy-700 underline" to={'/admin/trips/' + t.id}>
+                  <Link
+                    className="rounded-md bg-tint px-4 py-2 font-bold text-navy-700 hover:bg-navy-900 hover:text-white"
+                    to={'/admin/trips/' + t.id}
+                  >
                     بيان الرحلة
                   </Link>
                 </div>

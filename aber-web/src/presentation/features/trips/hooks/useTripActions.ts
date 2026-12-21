@@ -25,16 +25,17 @@ export function useScan(trip: Trip, onDone: () => void) {
   const last = useRef<{ code: string; at: number } | null>(null);
 
   const action = useCallback(
-    async (code: string): Promise<ScanResult | null> => {
+    async (code: string, camera = false): Promise<ScanResult | null> => {
       const now = Date.now();
       if (
+        camera &&
         last.current &&
         last.current.code === code &&
         now - last.current.at < SAME_CODE_COOLDOWN_MS
       ) {
         return null;
       }
-      last.current = { code, at: now };
+      if (camera) last.current = { code, at: now };
       const result = await scanShipment(trip, code);
       toast.success(result.duplicate ? 'تم مسح هذه الشحنة سابقًا' : 'تم تسجيل المسح');
       onDone();

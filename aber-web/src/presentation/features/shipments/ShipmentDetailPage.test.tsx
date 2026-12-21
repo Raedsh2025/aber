@@ -113,6 +113,8 @@ describe('ShipmentDetailPage status actions', () => {
     await screen.findByText('التسليم برمز التحقق');
     expect(buttons()).not.toContain('سُلّمت');
     expect(buttons()).toContain('تسليم');
+    expect(screen.getByText('الوصول').closest('li')?.getAttribute('aria-current')).toBe('step');
+    expect(screen.getByText('التسليم').closest('li')?.hasAttribute('aria-current')).toBe(false);
   });
 
   it('hides destination actions at the origin after arrival', async () => {

@@ -5,8 +5,8 @@ import { TRIP_STATUS_LABEL, type TripStatus } from '@/domain/entities/Trip';
 const tone: Record<TripStatus, string> = {
   scheduled: 'bg-info/10 text-info',
   loading: 'bg-navy-700/10 text-navy-700',
-  in_transit: 'bg-warning/10 text-warning',
-  arrived: 'bg-gold-500/15 text-gold-500',
+  in_transit: 'bg-warning/10 text-[#8f4a0d]',
+  arrived: 'bg-gold-500/15 text-[#755511]',
   closed: 'bg-muted/10 text-muted',
 };
 

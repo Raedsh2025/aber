@@ -1,5 +1,5 @@
 import { ArrowLeft, CalendarClock, Package, Weight } from 'lucide-react';
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { Link } from 'react-router-dom';
 import type { Branch } from '@/domain/entities/Branch';
 import type { Trip } from '@/domain/entities/Trip';
@@ -51,6 +51,13 @@ function TripCard({ trip, branches }: { trip: Trip; branches: Branch[] }): JSX.E
             style={{ width: `${usedPercent}%` }}
           />
         </div>
+        <span className="rounded-md bg-tint py-2 text-center font-bold text-navy-700">
+          {trip.status === 'closed'
+            ? 'مراجعة البيان'
+            : trip.status === 'loading' || trip.status === 'scheduled'
+              ? 'فتح بيان التحميل'
+              : 'فتح بيان الوصول'}
+        </span>
       </Card>
     </Link>
   );
@@ -59,21 +66,36 @@ function TripCard({ trip, branches }: { trip: Trip; branches: Branch[] }): JSX.E
 export function DriverTripsPage(): JSX.Element {
   const { trips, loading, error, refresh } = useTrips();
   const { branches } = useBranches();
+  const [openOnly, setOpenOnly] = useState(false);
+  const visible = trips.filter((t) => !openOnly || t.status !== 'closed');
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-[20px] font-bold text-navy-900">رحلاتي</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold text-navy-900">رحلاتي</h2>
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            className="size-4 accent-navy-900"
+            type="checkbox"
+            checked={openOnly}
+            onChange={(e) => setOpenOnly(e.target.checked)}
+          />
+          إخفاء الرحلات المغلقة
+        </label>
+      </div>
       {loading ? (
         <Spinner />
       ) : error ? (
         <ErrorState message={error} onRetry={refresh} />
-      ) : trips.length === 0 ? (
+      ) : !visible.length ? (
         <Card>
-          <EmptyState title="لا توجد رحلات مسندة إليك">ستظهر هنا عند إسناد رحلة لك.</EmptyState>
+          <EmptyState title={trips.length ? 'جميع الرحلات مغلقة' : 'لا توجد رحلات مسندة إليك'}>
+            ستظهر هنا عند إسناد رحلة لك.
+          </EmptyState>
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {trips.map((trip) => (
+          {visible.map((trip) => (
             <TripCard key={trip.id} trip={trip} branches={branches} />
           ))}
         </div>

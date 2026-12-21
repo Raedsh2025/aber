@@ -1,6 +1,6 @@
 import { CheckCircle2, Circle, ScanLine, TriangleAlert } from 'lucide-react';
 import type { JSX } from 'react';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Trip } from '@/domain/entities/Trip';
 import { useAuthStore } from '@/presentation/stores/authStore';
@@ -31,17 +31,24 @@ const SCAN_TITLE = { load: 'مسح التحميل', arrive: 'مسح الوصول
 function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.Element | null {
   const [code, setCode] = useState('');
   const [showCamera, setShowCamera] = useState(false);
-  const scan = useScan(trip, onDone);
+  const { run, loading, error } = useScan(trip, onDone);
+  const submit = useCallback(
+    (text: string) => {
+      void run(text.trim().toUpperCase(), true).catch(() => undefined);
+    },
+    [run],
+  );
   const type = scanTypeFor(trip.status);
   if (!type) return null;
 
-  const submit = (text: string): void => {
-    scan.run(text).catch(() => undefined);
-  };
   const onManual = (event: FormEvent): void => {
     event.preventDefault();
-    submit(code);
-    setCode('');
+    if (loading || !code.trim()) return;
+    void run(code.trim().toUpperCase())
+      .then((result) => {
+        if (result) setCode((current) => (current === code ? '' : current));
+      })
+      .catch(() => undefined);
   };
 
   return (
@@ -57,23 +64,25 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
       </div>
       {showCamera && <QrScanner onScan={submit} />}
       <form onSubmit={onManual} className="flex items-end gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Input
             label="أو أدخل رقم البوليصة يدويًا"
             dir="ltr"
             className="text-start"
+            maxLength={30}
+            autoComplete="off"
             placeholder="AB26..."
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
-        <Button type="submit" loading={scan.loading}>
+        <Button type="submit" disabled={!code.trim()} loading={loading}>
           تسجيل
         </Button>
       </form>
-      {scan.error && (
+      {error && (
         <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-danger">
-          {scan.error}
+          {error}
         </p>
       )}
     </Card>
@@ -81,6 +90,7 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
 }
 
 export function TripManifestPage(): JSX.Element {
+  const [pendingOnly, setPendingOnly] = useState(false);
   const manager = useAuthStore((s) => s.user?.role === 'company_admin');
   const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);
@@ -100,157 +110,216 @@ export function TripManifestPage(): JSX.Element {
         shipments.some((s) => s.status === 'issue')
       : next === 'closed' && (summary.notLoaded.length > 0 || summary.missing.length > 0);
   const scanType = scanTypeFor(trip.status);
-  const done = scanType === 'arrive' ? summary.arrived : summary.loaded;
-  const percent = summary.assigned > 0 ? (done / summary.assigned) * 100 : 0;
+  const arrival = scanType === 'arrive' || trip.status === 'closed';
+  const outstanding = arrival ? summary.missing : summary.notLoaded;
+  const pending = new Set(outstanding);
+  const done = arrival ? summary.arrived : summary.loaded;
+  const expected = done + outstanding.length;
+  const percent = expected > 0 ? (done / expected) * 100 : 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        to={manager ? '/admin/trips' : '/driver/trips'}
-        className="no-print text-navy-700 underline-offset-4 hover:underline"
-      >
-        العودة إلى الرحلات
-      </Link>
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">كشف الرحلة · {trip.id.slice(0, 8)}</h2>
-        <PrintButton />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to={manager ? '/admin/trips' : '/driver/trips'}
+          className="no-print text-navy-700 underline-offset-4 hover:underline"
+        >
+          العودة إلى الرحلات
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-bold">كشف الرحلة · {trip.id.slice(0, 8)}</h2>
+          <Button className="no-print" variant="secondary" onClick={reload}>
+            تحديث البيان
+          </Button>
+          <PrintButton />
+        </div>
       </div>
 
-      <Card variant="highlight" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[20px] font-bold text-navy-900">
-            {branchName(branches, trip.fromBranchId)} ← {branchName(branches, trip.toBranchId)}
-          </h2>
-          <TripStatusBadge status={trip.status} />
-        </div>
-        <p dir="ltr" className="text-start text-small text-muted">
-          {dateTimeFormatter.format(new Date(trip.departureAt))}
-        </p>
-        <div>
-          <div className="mb-1 flex justify-between text-small text-muted">
-            <span>{scanType === 'arrive' ? 'تم مسح الوصول' : 'تم التحميل'}</span>
-            <span dir="ltr">
-              {done} / {summary.assigned}
-            </span>
-          </div>
-          <div className="h-3 overflow-hidden rounded-full bg-tint">
-            <div
-              className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-all duration-700"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-        </div>
-        <p>
-          الوزن المسند {trip.loadedKg} كغ · المتبقي {trip.freeKg} كغ · السعة {trip.capacityKg} كغ
-        </p>
-        <p>
-          المسندة {summary.assigned} · المحمّلة {summary.loaded} · الواصلة {summary.arrived}
-        </p>
-        {summary.notLoaded.length > 0 && (
-          <p className="text-warning">
-            بانتظار التحميل أو فك الإسناد من تفاصيل الشحنة · {summary.notLoaded.join('، ')}
-          </p>
-        )}
-        {blocked && (
-          <p role="alert">
-            {next === 'closed'
-              ? 'أكمل مطابقة البيان قبل الإغلاق'
-              : 'يجب تحميل شحنة واحدة على الأقل ومعالجة النواقص والمشكلات قبل الانطلاق'}
-          </p>
-        )}
-        {next && (
-          <Button
-            className="no-print"
-            disabled={blocked}
-            size="lg"
-            loading={advance.loading}
-            onClick={() => {
-              if (next === 'closed' && !window.confirm('تأكيد إغلاق الرحلة بعد مطابقة البيان؟'))
-                return;
-              void advance.run(trip).catch(() => undefined);
-            }}
-          >
-            {TRIP_ACTION_LABEL[trip.status]}
-          </Button>
-        )}
-        {advance.error && (
-          <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-danger">
-            {advance.error}
-          </p>
-        )}
-      </Card>
-
-      {manager && scanType === 'load' && (
-        <TripResourcesForm
-          key={trip.id + trip.driverId + trip.vehicleId}
-          trip={trip}
-          loaded={summary.loaded > 0}
-          reload={reload}
-        />
-      )}
-      {scanType && (
-        <div className="no-print">
-          <ScanPanel trip={trip} onDone={reload} />
-        </div>
-      )}
-
-      {scanType === 'arrive' && summary.missing.length > 0 && (
-        <Card className="flex gap-3 border-warning/40 bg-gold-100">
-          <TriangleAlert aria-hidden="true" className="shrink-0 text-warning" />
-          <div>
-            <p className="font-bold text-warning">
-              شحنات لم تُمسح عند الوصول ({summary.missing.length})
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(325px,0.82fr)_minmax(0,1.18fr)] print:block">
+        <div className="grid min-w-0 gap-4">
+          <Card variant="highlight" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[20px] font-bold text-navy-900">
+                {branchName(branches, trip.fromBranchId)} ← {branchName(branches, trip.toBranchId)}
+              </h2>
+              <TripStatusBadge status={trip.status} />
+            </div>
+            <p dir="ltr" className="text-start text-small text-muted">
+              {dateTimeFormatter.format(new Date(trip.departureAt))}
             </p>
-            <p dir="ltr" className="text-start text-small">
-              {summary.missing.join(' ، ')}
+            <div>
+              <div className="mb-1 flex justify-between text-small text-muted">
+                <span>{arrival ? 'تم مسح الوصول' : 'تم التحميل'}</span>
+                <span dir="ltr">
+                  {done} / {expected}
+                </span>
+              </div>
+              <div className="h-3 overflow-hidden rounded-full bg-tint">
+                <div
+                  className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-all duration-700"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+            </div>
+            <p>
+              الوزن المسند {trip.loadedKg} كغ · المتبقي {trip.freeKg} كغ · السعة {trip.capacityKg}{' '}
+              كغ
             </p>
-          </div>
-        </Card>
-      )}
-
-      <Card flush>
-        <h3 className="border-b border-line p-4 text-[17px] font-bold text-navy-900">
-          بيان الشحنات
-        </h3>
-        {shipments.length === 0 ? (
-          <EmptyState title="لا توجد شحنات مسندة لهذه الرحلة" />
-        ) : (
-          <ul>
-            {shipments.map((row) => (
-              <li
-                key={row.id}
-                className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-2 last:border-b-0"
+            {blocked && next === 'in_transit' && (
+              <p className="text-sm text-danger">بانتظار التحميل · {summary.notLoaded.length}</p>
+            )}
+            {blocked && (
+              <p role="alert">
+                {next === 'closed'
+                  ? 'أكمل مطابقة البيان قبل الإغلاق'
+                  : summary.notLoaded.length
+                    ? 'أكمل التحميل أو اطلب فك إسناد الشحنات المتبقية.'
+                    : !summary.loaded
+                      ? 'حمّل شحنة واحدة على الأقل.'
+                      : 'عالج المشكلات المسجّلة قبل الانطلاق.'}
+              </p>
+            )}
+            {next && (
+              <Button
+                className="no-print"
+                disabled={blocked}
+                size="lg"
+                loading={advance.loading}
+                onClick={() => {
+                  if (next === 'closed' && !window.confirm('تأكيد إغلاق الرحلة بعد مطابقة البيان؟'))
+                    return;
+                  void advance.run(trip).catch(() => undefined);
+                }}
               >
-                <span className="flex items-center gap-3">
-                  {row.loaded ? (
-                    <CheckCircle2 aria-label="تم التحميل" className="text-success" size={20} />
-                  ) : (
-                    <Circle aria-label="لم يُحمّل" className="text-muted" size={20} />
-                  )}
-                  <span dir="ltr" className="font-mono font-bold text-navy-900">
-                    {row.trackingNumber}
-                  </span>
-                </span>
-                <span className="flex items-center gap-3">
-                  <span dir="ltr" className="text-small text-muted">
-                    {row.weightKg} kg
-                  </span>
-                  {row.arrived && <span className="text-success">تم مسح الوصول</span>}
-                  <StatusBadge status={row.status} />
-                  {manager && (
-                    <Link
-                      className="no-print underline"
-                      to={'/branch/shipments/' + row.trackingNumber}
-                    >
-                      التفاصيل
-                    </Link>
-                  )}
-                </span>
-              </li>
+                {TRIP_ACTION_LABEL[trip.status]}
+              </Button>
+            )}
+            {advance.error && (
+              <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-danger">
+                {advance.error}
+              </p>
+            )}
+          </Card>
+
+          {scanType && (
+            <div className="no-print">
+              <ScanPanel trip={trip} onDone={reload} />
+            </div>
+          )}
+
+          {manager && scanType === 'load' && (
+            <TripResourcesForm
+              key={trip.id + trip.driverId + trip.vehicleId}
+              trip={trip}
+              loaded={summary.loaded > 0}
+              reload={reload}
+            />
+          )}
+        </div>
+        <div className="grid min-w-0 gap-4">
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ['المسندة', summary.assigned],
+              ['المحمّلة', summary.loaded],
+              ['الواصلة', summary.arrived],
+            ].map(([label, count]) => (
+              <div
+                key={label}
+                className="rounded-lg border border-line bg-white px-3 py-3 text-center"
+              >
+                <p className="text-sm text-muted">{label}</p>
+                <strong className="text-2xl text-navy-900">{count}</strong>
+              </div>
             ))}
-          </ul>
-        )}
-      </Card>
+          </div>
+          {scanType === 'arrive' && summary.missing.length > 0 && (
+            <Card className="flex gap-3 border-warning/40 bg-gold-100">
+              <TriangleAlert aria-hidden="true" className="shrink-0 text-warning" />
+              <div>
+                <p className="font-bold text-warning">
+                  شحنات لم تُمسح عند الوصول ({summary.missing.length})
+                </p>
+                <p dir="ltr" className="text-start text-small">
+                  {summary.missing.slice(0, 4).join(' ، ')}
+                  {summary.missing.length > 4 ? ' …' : ''}
+                </p>
+              </div>
+            </Card>
+          )}
+
+          <Card flush>
+            {scanType && (
+              <button
+                type="button"
+                aria-pressed={pendingOnly}
+                onClick={() => setPendingOnly(!pendingOnly)}
+                className="no-print float-left m-2 rounded-md bg-tint px-3 py-2 text-sm font-bold text-navy-700 aria-pressed:bg-navy-900 aria-pressed:text-white"
+              >
+                {pendingOnly ? 'عرض الكل' : 'غير الممسوحة'} (
+                {pendingOnly ? shipments.length : pending.size})
+              </button>
+            )}
+            <h3 className="border-b border-line p-4 text-[17px] font-bold text-navy-900">
+              بيان الشحنات
+            </h3>
+            {shipments.length === 0 ? (
+              <EmptyState title="لا توجد شحنات مسندة لهذه الرحلة" />
+            ) : (
+              <ul>
+                {pendingOnly && scanType && pending.size === 0 && (
+                  <li className="no-print p-5 text-success">لا توجد شحنات بانتظار المسح.</li>
+                )}
+                {shipments.map((row) => (
+                  <li
+                    key={row.id}
+                    className={
+                      (pendingOnly && scanType && !pending.has(row.trackingNumber)
+                        ? 'hidden print:flex '
+                        : 'flex ') +
+                      'min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-2 last:border-b-0'
+                    }
+                  >
+                    <span className="flex items-center gap-3">
+                      {(arrival ? row.arrived : row.loaded) ? (
+                        <CheckCircle2
+                          aria-label={arrival ? 'مسح الوصول مكتمل' : 'تم التحميل'}
+                          className="text-success"
+                          size={20}
+                        />
+                      ) : (
+                        <Circle
+                          aria-label={arrival ? 'بانتظار الوصول' : 'لم يُحمّل'}
+                          className="text-muted"
+                          size={20}
+                        />
+                      )}
+                      <span dir="ltr" className="font-mono font-bold text-navy-900">
+                        {row.trackingNumber}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span dir="ltr" className="text-small text-muted">
+                        {row.weightKg} kg
+                      </span>
+
+                      <StatusBadge status={row.status} />
+                      {manager && (
+                        <Link
+                          className="no-print underline"
+                          state={{ manifest: trip.id }}
+                          to={'/branch/shipments/' + row.trackingNumber}
+                        >
+                          التفاصيل
+                        </Link>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
