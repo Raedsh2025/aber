@@ -20,6 +20,9 @@ type Item = {
   destination: string;
   status: 'pending' | 'cancelled' | 'rejected' | 'accepted';
   reason: string;
+  complaint: string | null;
+  reply: string | null;
+  rating: number | null;
   tracking: string;
   progress: ShipmentStatus;
   weight: number;
@@ -260,6 +263,67 @@ export function RequestsPage() {
                     {GOODS_TYPE_LABEL[p.goodsType]} · {item.weight ?? p.weightKg} كغ · تحصيل{' '}
                     {p.codAmount.toLocaleString()} ل.س
                   </p>
+                  {item.tracking && (customer || user?.role === 'system_admin') && (
+                    <div className="grid gap-3 rounded-lg bg-tint p-3">
+                      {item.complaint && <p className="break-words">الشكوى · {item.complaint}</p>}
+                      {item.reply ? (
+                        <p className="break-words">رد الإدارة · {item.reply}</p>
+                      ) : item.complaint && customer ? (
+                        <p>بانتظار رد الإدارة</p>
+                      ) : (
+                        ((customer && !item.complaint) || (!customer && item.complaint)) && (
+                          <details open={!customer}>
+                            <summary className="cursor-pointer font-bold">
+                              {customer ? 'تقديم شكوى' : 'الرد على الشكوى'}
+                            </summary>
+                            <WorkspaceForm
+                              className="mt-2 grid items-end gap-3 sm:grid-cols-[1fr_auto]"
+                              label="إرسال"
+                              submit={(f) =>
+                                save(
+                                  '/support/' + item.id + (customer ? '/complaint' : '/reply'),
+                                  Object.fromEntries(f),
+                                )
+                              }
+                              done={reload}
+                            >
+                              <Input
+                                required
+                                minLength={3}
+                                maxLength={500}
+                                label={customer ? 'وصف المشكلة' : 'الرد النهائي للعميل'}
+                                name="message"
+                              />
+                            </WorkspaceForm>
+                          </details>
+                        )
+                      )}
+                      {item.rating ? (
+                        <p>التقييم · {item.rating} من ٥</p>
+                      ) : (
+                        customer &&
+                        item.progress === 'delivered' && (
+                          <WorkspaceForm
+                            className="flex items-end gap-3"
+                            label="حفظ التقييم"
+                            submit={(f) =>
+                              save('/support/' + item.id + '/rating', Object.fromEntries(f))
+                            }
+                            done={reload}
+                          >
+                            <Select label="تجربة الشحن" name="rating" required>
+                              <option value="">اختر تقييمك</option>
+                              {[5, 4, 3, 2, 1].map((n) => (
+                                <option key={n} value={n}>
+                                  {n} من ٥
+                                </option>
+                              ))}
+                            </Select>
+                          </WorkspaceForm>
+                        )
+                      )}
+                    </div>
+                  )}
                   {item.status === 'pending' ? (
                     <>
                       {!customer && (

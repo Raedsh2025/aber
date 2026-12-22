@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import {
   CircleUserRound,
   Coins,
+  Bell,
   LayoutDashboard,
   Package,
   Truck,
@@ -28,6 +29,7 @@ const shipments = [
 ];
 const links = {
   system_admin: [
+    { to: '/alerts', label: 'الإشعارات', icon: Bell },
     { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
     { to: '/admin/pricing', label: 'الأسعار والمسارات', icon: Coins },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
@@ -41,6 +43,7 @@ const links = {
     { to: '/admin/vehicles', label: 'المركبات', icon: CarFront },
   ],
   branch_manager: [
+    { to: '/alerts', label: 'الإشعارات', icon: Bell },
     { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     shipments[0],
@@ -49,6 +52,7 @@ const links = {
     { to: '/branch/team', label: 'فريق الفرع', icon: Users },
   ],
   branch_staff: [
+    { to: '/alerts', label: 'الإشعارات', icon: Bell },
     { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
@@ -57,10 +61,12 @@ const links = {
     shipments[1],
   ],
   line_driver: [
+    { to: '/alerts', label: 'الإشعارات', icon: Bell },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/driver/trips', label: 'رحلاتي', icon: Truck },
   ],
   customer: [
+    { to: '/alerts', label: 'الإشعارات', icon: Bell },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
   ],

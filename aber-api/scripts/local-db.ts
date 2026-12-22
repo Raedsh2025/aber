@@ -20,6 +20,7 @@ async function run() {
           '007_branch_manager.sql',
           '008_profiles.sql',
           '009_requests.sql',
+          '010_service.sql',
         ]
   ).map((file) => ({ file, sql: upgradeBody(migration(file)) }));
   if (init && process.argv.includes('--create')) {

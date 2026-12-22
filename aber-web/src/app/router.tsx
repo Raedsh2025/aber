@@ -1,3 +1,4 @@
+import { AlertsPage } from '@/presentation/features/AlertsPage';
 import { RegisterPage, RequestsPage } from '@/presentation/features/RequestsPage';
 import { PricingPage } from '@/presentation/features/PricingPage';
 import { ProfilePage } from '@/presentation/features/ProfilePage';
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
             ),
             children: [{ path: '/requests', element: <RequestsPage /> }],
           },
+          { path: '/alerts', element: <AlertsPage /> },
           { path: '/profile', element: <ProfilePage /> },
           { path: '/dashboard', element: <DashboardPage /> },
           {

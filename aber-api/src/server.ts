@@ -1,3 +1,4 @@
+import { createSupportRouter } from './modules/support/support.routes';
 import { createRequestsRouter } from './modules/requests/requests.routes';
 import { createPricingRouter } from './modules/pricing/pricing.routes';
 import { createProfileRouter } from './modules/profile/profile.routes';
@@ -122,6 +123,7 @@ const app = createApp(
     profileRouter: createProfileRouter(pool, authenticate),
     pricingRouter: createPricingRouter(pool, authenticate),
     requestsRouter: createRequestsRouter(pool, authenticate),
+    supportRouter: createSupportRouter(pool, authenticate),
     authRouter: createAuthRouter(authService),
     publicRouter,
     shipmentRouter,
