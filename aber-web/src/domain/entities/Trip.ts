@@ -12,6 +12,8 @@ export const TRIP_STATUS_LABEL: Record<TripStatus, string> = {
 };
 
 export interface Trip {
+  blockedBy?: 'driver' | 'vehicle' | null;
+  blockingTripId?: string | null;
   custodyComplete?: boolean;
   driverAcceptedAt?: string | null;
   driverReadyAt?: string | null;

@@ -94,11 +94,15 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
 }
 
 export function TripManifestPage(): JSX.Element {
+  const { tripId = '' } = useParams();
+  return <ManifestView key={tripId} tripId={tripId} />;
+}
+
+function ManifestView({ tripId }: { tripId: string }): JSX.Element {
   const [pendingOnly, setPendingOnly] = useState(false);
   const user = useAuthStore((s) => s.user);
   const branch = isBranchRole(user?.role);
   const manager = user?.role === 'system_admin';
-  const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);
   const { branches } = useBranches();
   const advance = useAdvanceTrip(reload);
@@ -125,7 +129,12 @@ export function TripManifestPage(): JSX.Element {
         (summary.notLoaded.length > 0 || summary.missing.length > 0 || waiting > 0 || issues > 0);
   const scanType = scanTypeFor(trip.status);
   const branchLoad = branch && user?.branchId === trip.fromBranchId && scanType === 'load';
-  const ready = !!trip.driverReadyAt && !!trip.vehicleId && !!trip.driverId && !trip.dispatchAlert;
+  const ready =
+    !trip.blockedBy &&
+    !!trip.driverReadyAt &&
+    !!trip.vehicleId &&
+    !!trip.driverId &&
+    !trip.dispatchAlert;
   const canProceed = next === 'closed' ? !trip.dispatchAlert : ready;
   const arrival = scanType === 'arrive' || trip.status === 'closed';
   const outstanding = arrival ? summary.missing : summary.notLoaded;
@@ -188,6 +197,20 @@ export function TripManifestPage(): JSX.Element {
             {waiting > 0 && (
               <p className="rounded-md bg-gold-100 p-2">بانتظار تأكيد العهدة · {waiting}</p>
             )}
+            {!branch && !manager && trip.status === 'arrived' && (
+              <p role="status" className="rounded-md bg-tint p-3">
+                {trip.custodyComplete
+                  ? 'اكتمل تسليم العهدة. يمكنك متابعة رحلاتك دون انتظار الإغلاق الإداري.'
+                  : issues
+                    ? 'راجع الفرع لمعالجة مشكلات الشحنات.'
+                    : summary.missing.length
+                      ? 'امسح الطرود عند التفريغ ثم اطلب من فرع الوصول تأكيد استلامها.'
+                      : 'بانتظار تأكيد فرع الوصول استلام جميع الطرود لتحرير السائق والمركبة.'}{' '}
+                <Link className="underline" to="/driver/trips">
+                  رحلاتي
+                </Link>
+              </p>
+            )}
             {!branch && trip.status !== 'closed' && !trip.custodyComplete && (
               <DispatchPanel
                 trip={trip}
@@ -243,9 +266,11 @@ export function TripManifestPage(): JSX.Element {
                   ? 'التحميل متوقف لحين معالجة البلاغ.'
                   : !trip.driverId || !trip.vehicleId
                     ? 'اطلب من الإدارة العامة تحديد السائق والمركبة.'
-                    : !trip.driverAcceptedAt
-                      ? 'بانتظار قبول السائق للرحلة.'
-                      : 'بانتظار تأكيد السائق جاهزيته في فرع الإرسال.'}
+                    : trip.blockedBy
+                      ? 'التحميل بانتظار تفرّغ السائق والمركبة من الرحلة السابقة.'
+                      : !trip.driverAcceptedAt
+                        ? 'بانتظار قبول السائق للرحلة.'
+                        : 'بانتظار تأكيد السائق جاهزيته في فرع الإرسال.'}
               </p>
             </Card>
           )}

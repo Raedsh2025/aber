@@ -68,8 +68,13 @@ function assertTripAccess(user: AuthUser, trip: TripDto): void {
   }
 }
 
-async function mustFindTrip(repo: TripRepository, id: string, lock = false): Promise<TripDto> {
-  const trip = await repo.findById(id, lock);
+async function mustFindTrip(
+  repo: TripRepository,
+  id: string,
+  lock = false,
+  viewer?: string,
+): Promise<TripDto> {
+  const trip = await repo.findById(id, lock, viewer);
   if (!trip) throw new AppError(404, 'NOT_FOUND', 'الرحلة غير موجودة');
   return trip;
 }
@@ -111,8 +116,9 @@ async function checkAvailability(
   repo: TripRepository,
   booking: import('./trip.repository').Booking,
   active: boolean,
+  operating = false,
 ) {
-  const conflict = await repo.conflict(booking, active);
+  const conflict = await repo.conflict(booking, active, operating);
   if (conflict)
     throw new AppError(
       409,
@@ -120,13 +126,16 @@ async function checkAvailability(
       (conflict === 'driver' ? 'السائق مرتبط' : 'المركبة مرتبطة') + ' برحلة أخرى في هذه الفترة',
     );
 }
-async function checkCrew(repo: TripRepository, trip: TripDto, confirming = false) {
+async function checkCrew(
+  repo: TripRepository,
+  trip: TripDto,
+  confirming: false | 'ready' | 'handover' = false,
+) {
   if (!trip.driverId || !trip.vehicleId)
     throw new AppError(409, 'CREW_REQUIRED', 'عيّن سائقاً ومركبة أولاً');
-  if (!trip.driverAcceptedAt || (!confirming && !trip.driverReadyAt))
+  if ((!trip.driverAcceptedAt && confirming !== 'handover') || (!confirming && !trip.driverReadyAt))
     throw new AppError(409, 'DRIVER_NOT_READY', 'بانتظار قبول السائق وتأكيد الجاهزية');
-  if (trip.dispatchAlert && !confirming)
-    throw new AppError(409, 'OPEN_ALERT', 'يجب معالجة بلاغ الرحلة أولاً');
+  if (trip.dispatchAlert) throw new AppError(409, 'OPEN_ALERT', 'يجب معالجة بلاغ الرحلة أولاً');
   await validateResources(
     repo,
     trip.companyId,
@@ -136,7 +145,7 @@ async function checkCrew(repo: TripRepository, trip: TripDto, confirming = false
     },
     trip.status === 'in_transit' || trip.status === 'arrived',
   );
-  await checkAvailability(repo, trip, true);
+  await checkAvailability(repo, trip, true, true);
 }
 export function createTripService(repos: TripRepos, transaction: TripTransaction): TripService {
   return {
@@ -190,7 +199,12 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
     },
 
     async manifest(user, tripId) {
-      const trip = await mustFindTrip(repos.trips, tripId);
+      const trip = await mustFindTrip(
+        repos.trips,
+        tripId,
+        false,
+        user.role === 'line_driver' ? user.id : undefined,
+      );
       assertTripAccess(user, trip);
       const shipments = await repos.trips.manifest(tripId);
       return { trip, shipments, summary: matchManifest(shipments) };
@@ -245,7 +259,22 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         if (trip.status === 'closed' || trip.custodyComplete)
           throw new AppError(409, 'CLOSED', 'الرحلة مغلقة');
         let note: string | undefined;
+        const moving = trip.status === 'in_transit' || trip.status === 'arrived';
+        if (moving && (body.action === 'accept' || body.action === 'ready'))
+          throw new AppError(
+            409,
+            'HANDOVER_REQUIRED',
+            'الرحلة انطلقت بالفعل. حدّث البيان لتأكيد تسلّم العهدة',
+          );
         switch (body.action) {
+          case 'handover':
+            if (!moving || trip.driverReadyAt)
+              throw new AppError(409, 'INVALID_HANDOVER', 'تسلّم العهدة غير متاح في هذه المرحلة');
+            await checkCrew(tx.trips, trip, 'handover');
+            if (!trip.driverAcceptedAt)
+              await tx.trips.event(trip.id, user.id, 'accept', 'قبول عهدة رحلة جارية');
+            await tx.trips.event(trip.id, user.id, 'ready', 'تأكيد تسلم العهدة أثناء الرحلة');
+            return mustFindTrip(tx.trips, trip.id);
           case 'accept':
             if (trip.driverAcceptedAt) throw new AppError(409, 'ACCEPTED', 'تم قبول الرحلة مسبقاً');
             break;
@@ -257,11 +286,8 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
           case 'ready':
             if (body.branchId !== trip.fromBranchId || trip.driverReadyAt)
               throw new AppError(409, 'CHECK_ORIGIN', 'تحقق من نقطة انطلاق الرحلة أو حدّث الصفحة');
-            await checkCrew(tx.trips, trip, true);
-            note =
-              trip.status === 'in_transit' || trip.status === 'arrived'
-                ? 'تأكيد تسلم العهدة أثناء الرحلة'
-                : 'تأكيد الحضور في فرع الانطلاق';
+            await checkCrew(tx.trips, trip, 'ready');
+            note = 'تأكيد الحضور في فرع الانطلاق';
             break;
           case 'report':
             if (trip.dispatchAlert) throw new AppError(409, 'OPEN_ALERT', 'هناك بلاغ مفتوح');

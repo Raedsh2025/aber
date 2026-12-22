@@ -74,17 +74,27 @@ function TripCard({
             ? 'مراجعة البيان'
             : !branch && trip.dispatchAlert
               ? 'متابعة البلاغ'
-              : !branch && !trip.driverAcceptedAt
-                ? 'مراجعة التكليف'
-                : !branch && !trip.vehicleId
-                  ? 'بانتظار المركبة'
-                  : !branch && !trip.driverReadyAt
-                    ? 'تأكيد الجاهزية'
-                    : trip.status === 'in_transit'
-                      ? 'متابعة الرحلة'
-                      : trip.status === 'loading' || trip.status === 'scheduled'
-                        ? 'فتح بيان التحميل'
-                        : 'فتح بيان الوصول'}
+              : !branch && trip.blockedBy
+                ? !trip.driverAcceptedAt && ['scheduled', 'loading'].includes(trip.status)
+                  ? 'مراجعة التكليف القادم'
+                  : 'بانتظار انتهاء الرحلة السابقة'
+                : !branch && ['in_transit', 'arrived'].includes(trip.status)
+                  ? !trip.driverReadyAt
+                    ? 'تأكيد تسلم العهدة'
+                    : trip.status === 'arrived'
+                      ? 'فتح بيان الوصول'
+                      : 'متابعة الرحلة'
+                  : !branch && !trip.driverAcceptedAt
+                    ? 'مراجعة التكليف'
+                    : !branch && !trip.vehicleId
+                      ? 'بانتظار المركبة'
+                      : !branch && !trip.driverReadyAt
+                        ? 'تأكيد الجاهزية'
+                        : trip.status === 'in_transit'
+                          ? 'متابعة الرحلة'
+                          : trip.status === 'loading' || trip.status === 'scheduled'
+                            ? 'فتح بيان التحميل'
+                            : 'فتح بيان الوصول'}
         </span>
       </Card>
     </Link>
@@ -102,24 +112,37 @@ export function DriverTripsPage({
   const { branches } = useBranches();
   const [openOnly, setOpenOnly] = useState(false);
   const [alerts, setAlerts] = useState(false);
+  const rank = (t: Trip) =>
+    t.status === 'closed' || t.custodyComplete
+      ? 4
+      : t.blockedBy
+        ? 2
+        : t.status === 'scheduled' && !t.driverReadyAt
+          ? 3
+          : 1;
   const ordered = trips
     .filter((t) => (!openOnly || t.status !== 'closed') && (!alerts || !!t.dispatchAlert))
-    .sort((a, b) => Date.parse(a.departureAt) - Date.parse(b.departureAt));
-  const current = ordered.find(
-    (t) => !t.custodyComplete && ['loading', 'in_transit', 'arrived'].includes(t.status),
-  );
-  const upcoming = ordered.find((t) => t.status === 'scheduled');
+    .sort(
+      (a, b) =>
+        (branch ? 0 : rank(a) - rank(b)) || Date.parse(a.departureAt) - Date.parse(b.departureAt),
+    );
+  const current = ordered.find((t) => rank(t) === 1);
+  const upcoming = ordered.find((t) => t !== current && rank(t) < 4);
   const availability = current?.dispatchAlert
     ? 'متوقف بانتظار معالجة البلاغ'
     : current?.status === 'arrived'
       ? 'بانتظار استلام الفرع'
       : current?.status === 'in_transit'
         ? 'في الطريق'
-        : current
-          ? 'جارٍ التحميل'
-          : upcoming
-            ? 'لديك رحلة مجدولة'
-            : 'لا توجد رحلة نشطة';
+        : current?.status === 'scheduled'
+          ? 'جاهز للتحميل'
+          : current
+            ? 'جارٍ التحميل'
+            : upcoming
+              ? upcoming.blockedBy
+                ? 'بانتظار انتهاء الرحلة السابقة'
+                : 'لديك رحلة مجدولة'
+              : 'لا توجد رحلة نشطة';
   const visible = overview ? [current, upcoming].filter((t): t is Trip => !!t) : ordered;
 
   return (

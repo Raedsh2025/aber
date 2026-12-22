@@ -238,11 +238,21 @@ export function AdminTripsPage(): JSX.Element {
                                 ? 'يلزم سائق'
                                 : !t.vehicleId
                                   ? 'تلزم مركبة'
-                                  : !t.driverAcceptedAt
-                                    ? 'بانتظار القبول'
-                                    : !t.driverReadyAt
-                                      ? 'بانتظار الجاهزية'
-                                      : 'تم تأكيد الجاهزية'}
+                                  : t.blockedBy
+                                    ? t.blockedBy === 'driver'
+                                      ? 'السائق مشغول'
+                                      : 'المركبة مشغولة'
+                                    : ['arrived', 'in_transit'].includes(t.status)
+                                      ? !t.driverReadyAt
+                                        ? 'بانتظار تسلم العهدة'
+                                        : t.status === 'arrived'
+                                          ? 'بانتظار استلام الفرع'
+                                          : 'في الطريق'
+                                      : !t.driverAcceptedAt
+                                        ? 'بانتظار القبول'
+                                        : !t.driverReadyAt
+                                          ? 'بانتظار الجاهزية'
+                                          : 'تم تأكيد الجاهزية'}
                       </p>
                     )}
                   </div>

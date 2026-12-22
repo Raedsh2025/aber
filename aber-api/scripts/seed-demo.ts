@@ -148,6 +148,13 @@ async function main(): Promise<void> {
             t.status,
           ],
         );
+        if (t.status === 'in_transit') {
+          await client.query(
+            `UPDATE trips SET driver_accepted_at=departure_at-interval '30 minutes',
+           driver_ready_at=departure_at-interval '15 minutes', departed_at=departure_at WHERE id=$1`,
+            [tripIds[t.key]],
+          );
+        }
       }
 
       let n = 0;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { tripRepository } from '@/app/container';
 import type { Trip } from '@/domain/entities/Trip';
 import { Button } from '@/presentation/components/ui/Button';
@@ -40,7 +40,7 @@ export function DispatchPanel({
     },
   );
   function run(action: Action) {
-    void save.run(action).catch(() => undefined);
+    void save.run(action).catch(() => reload());
   }
   const moving = ['in_transit', 'arrived'].includes(trip.status);
   const readyText = moving ? 'تأكيد تسلم العهدة' : 'تأكيد الجاهزية';
@@ -48,13 +48,27 @@ export function DispatchPanel({
     ? 'الرحلة متوقفة لحين معالجة البلاغ'
     : !trip.driverId
       ? 'عيّن سائقاً للرحلة'
-      : !trip.driverAcceptedAt
-        ? 'بانتظار قبول السائق'
-        : !trip.vehicleId
-          ? 'بانتظار تعيين المركبة'
-          : !trip.driverReadyAt
-            ? 'بانتظار تأكيد الجاهزية'
-            : 'أكّد السائق جاهزيته';
+      : trip.blockedBy
+        ? trip.blockedBy === 'driver'
+          ? manager
+            ? 'السائق مرتبط برحلة جارية'
+            : 'لديك رحلة أخرى قيد التنفيذ'
+          : 'المركبة مشغولة برحلة أخرى'
+        : moving
+          ? !trip.vehicleId
+            ? 'بانتظار تعيين المركبة'
+            : !trip.driverReadyAt
+              ? 'بانتظار تأكيد تسلّم العهدة'
+              : trip.status === 'arrived'
+                ? 'الرحلة وصلت · تابع تسليم العهدة'
+                : 'الرحلة في الطريق'
+          : !trip.driverAcceptedAt
+            ? 'بانتظار قبول السائق'
+            : !trip.vehicleId
+              ? 'بانتظار تعيين المركبة'
+              : !trip.driverReadyAt
+                ? 'بانتظار تأكيد الجاهزية'
+                : 'أكّد السائق جاهزيته';
   return (
     <div className="grid gap-2 rounded-lg border border-line bg-white p-3 text-sm">
       <div className="flex flex-wrap justify-between gap-2">
@@ -65,6 +79,27 @@ export function DispatchPanel({
           </span>
         )}
       </div>
+      {trip.blockedBy && !manager && (
+        <div className="rounded-md bg-gold-100 p-3">
+          <p>
+            {trip.blockedBy === 'vehicle'
+              ? 'انتظر تفرغ المركبة أو اطلب من الإدارة تغييرها.'
+              : 'راجع الرحلة الجارية أولًا. بعد الوصول، امسح الطرود وانتظر تأكيد الفرع استلامها.'}
+          </p>
+          {!moving && (
+            <p>
+              {trip.driverAcceptedAt
+                ? 'تم قبول التكليف. ستتاح الجاهزية تلقائيًا عند زوال التعارض.'
+                : 'يمكنك قبول التكليف الآن وتأكيد الجاهزية لاحقًا.'}
+            </p>
+          )}
+          {trip.blockingTripId && (
+            <Link className="font-bold underline" to={'/driver/trips/' + trip.blockingTripId}>
+              فتح الرحلة الجارية
+            </Link>
+          )}
+        </div>
+      )}
       {trip.declineReason && (
         <p className="break-words text-danger">سبب الاعتذار · {trip.declineReason}</p>
       )}
@@ -84,11 +119,13 @@ export function DispatchPanel({
           )
         ) : (
           <>
-            {!trip.driverAcceptedAt ? (
+            {!moving && !trip.driverAcceptedAt ? (
               <Button size="sm" loading={save.loading} onClick={() => run({ action: 'accept' })}>
                 قبول الرحلة
               </Button>
             ) : (
+              !trip.blockedBy &&
+              !trip.dispatchAlert &&
               !trip.driverReadyAt &&
               trip.vehicleId && (
                 <Button
@@ -98,7 +135,7 @@ export function DispatchPanel({
                     if (
                       window.confirm(
                         moving
-                          ? 'هل تسلمت المركبة والشحنات فعلياً من السائق السابق؟'
+                          ? 'هل المركبة والشحنات في عهدتك فعلياً لهذه الرحلة الجارية؟'
                           : 'هل أنت حاضر في ' +
                               origin +
                               ' وتحققت من جاهزية المركبة ' +
@@ -106,7 +143,11 @@ export function DispatchPanel({
                               '؟',
                       )
                     )
-                      run({ action: 'ready', branchId: trip.fromBranchId });
+                      run(
+                        moving
+                          ? { action: 'handover' }
+                          : { action: 'ready', branchId: trip.fromBranchId },
+                      );
                   }}
                 >
                   {readyText}

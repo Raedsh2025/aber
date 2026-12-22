@@ -263,8 +263,58 @@ try {
   await pricingJourney();
   await shipmentJourney();
   await expenseJourney();
+  await driverQueue();
   console.log('PASS', database);
 } finally {
   server.close();
   await pool.end();
+}
+
+async function driverQueue() {
+  const d = await login('driver'),
+    dest = await login('staff2');
+  const trips = await call(d, 'trips');
+  const current = trips.find((x) => x.status === 'in_transit'),
+    next = trips.find((x) => x.status === 'scheduled');
+  assert(current.driverReadyAt && current.departedAt);
+  // Reproduce an installation upgraded from before driver confirmations.
+  await pool.query('UPDATE trips SET driver_ready_at=NULL,driver_accepted_at=NULL WHERE id=$1', [
+    current.id,
+  ]);
+  const manifest = (t) => call(d, 'trips/' + t.id + '/manifest');
+  const dispatch = (t, action, expected) =>
+    call(d, 'trips/' + t.id + '/dispatch', action, 'POST', expected);
+  const ready = { action: 'ready', branchId: next.fromBranchId };
+  await dispatch(next, { action: 'accept' });
+  await dispatch(next, ready, 409);
+  assert.equal((await manifest(next)).trip.blockingTripId, current.id);
+  await dispatch(current, { action: 'accept' }, 409);
+  await dispatch(next, { action: 'handover' }, 409);
+  // Legacy installations can have a second loading trip assigned to the same driver.
+  const loading = (
+    await pool.query(
+      "UPDATE trips SET driver_id=$1 WHERE status='loading' AND driver_id=(SELECT id FROM users WHERE email='driver2@aber.local') RETURNING id",
+      [current.driverId],
+    )
+  ).rows[0];
+  assert.equal((await manifest(loading)).trip.blockingTripId, current.id);
+  await dispatch(current, { action: 'handover' });
+  await dispatch(current, { action: 'handover' }, 409);
+  await call(d, 'trips/' + current.id + '/status', { status: 'arrived' }, 'PATCH');
+  for (const row of (await manifest(current)).shipments) {
+    await call(d, 'trips/' + current.id + '/scan', {
+      type: 'arrive',
+      trackingNumber: row.trackingNumber,
+    });
+    await dispatch(next, ready, 409);
+    await call(dest, 'shipments/' + row.id + '/accept', {});
+  }
+  assert((await manifest(current)).trip.custodyComplete);
+  assert.equal((await manifest(next)).trip.blockingTripId, loading.id);
+  await pool.query(
+    "UPDATE trips SET driver_id=(SELECT id FROM users WHERE email='driver2@aber.local') WHERE id=$1",
+    [loading.id],
+  );
+  await dispatch(next, ready);
+  assert((await manifest(next)).trip.driverReadyAt);
 }

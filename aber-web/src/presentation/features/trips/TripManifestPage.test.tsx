@@ -26,6 +26,7 @@ function show(
   branchId: string | null = null,
   status = 'arrived',
   ready = true,
+  overrides: Record<string, unknown> = {},
 ) {
   useAuthStore.setState({
     user: {
@@ -52,6 +53,7 @@ function show(
       loadedKg: 10,
       capacityKg: 100,
       freeKg: 90,
+      ...overrides,
     },
     shipments: [],
     summary: { assigned: 1, loaded: 1, arrived: 1 - missing.length, missing, notLoaded: [] },
@@ -121,4 +123,30 @@ it('keeps loading unavailable to destination managers', async () => {
   show('branch_manager', ['AB01'], 'd', 'loading');
   await screen.findByText('العودة إلى الرحلات');
   expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
+});
+
+it('offers custody confirmation instead of accepting an old moving trip again', async () => {
+  show('line_driver', ['AB01'], null, 'in_transit', false, { driverAcceptedAt: null });
+  await screen.findByText('تأكيد تسلم العهدة');
+  expect(screen.queryByText('قبول الرحلة')).toBeNull();
+  expect(screen.getByText('تأكيد الوصول').hasAttribute('disabled')).toBe(true);
+});
+it('links the assigned driver to the blocking trip without offering readiness', async () => {
+  show('line_driver', ['AB01'], null, 'scheduled', false, {
+    blockedBy: 'driver',
+    blockingTripId: 'old',
+  });
+  expect((await screen.findByText('فتح الرحلة الجارية')).getAttribute('href')).toBe(
+    '/driver/trips/old',
+  );
+  expect(screen.queryByText('تأكيد الجاهزية')).toBeNull();
+});
+it('keeps acceptance available while a vehicle is busy without linking another driver', async () => {
+  show('line_driver', ['AB01'], null, 'scheduled', false, {
+    blockedBy: 'vehicle',
+    driverAcceptedAt: null,
+  });
+  await screen.findByText('قبول الرحلة');
+  expect(screen.queryByText('فتح الرحلة الجارية')).toBeNull();
+  expect(screen.queryByText('تأكيد الجاهزية')).toBeNull();
 });

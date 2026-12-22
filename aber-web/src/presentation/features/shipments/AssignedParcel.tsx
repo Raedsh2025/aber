@@ -45,11 +45,13 @@ export function AssignedParcel({
     ? 'التحميل متوقف إلى أن تعالج الإدارة بلاغ الرحلة.'
     : !trip.driverId || !trip.vehicleId
       ? 'تحتاج الرحلة إلى سائق ومركبة من الإدارة.'
-      : !trip.driverAcceptedAt
-        ? 'بانتظار قبول السائق للرحلة من «رحلاتي».'
-        : !trip.driverReadyAt
-          ? 'على السائق تأكيد الجاهزية في فرع الإرسال من «رحلاتي».'
-          : null;
+      : trip.blockedBy
+        ? 'بانتظار تفرغ السائق والمركبة من الرحلة السابقة وتأكيد استلام العهدة.'
+        : !trip.driverAcceptedAt
+          ? 'بانتظار قبول السائق للرحلة من «رحلاتي».'
+          : !trip.driverReadyAt
+            ? 'على السائق تأكيد الجاهزية في فرع الإرسال من «رحلاتي».'
+            : null;
   const busy = load.loading || detach.loading;
   return (
     <Card variant="highlight" className="no-print grid gap-3">

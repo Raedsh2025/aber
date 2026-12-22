@@ -15,7 +15,7 @@ export class ApiTripRepository implements TripRepository {
   async dispatch(
     id: string,
     body:
-      | { action: 'accept' }
+      | { action: 'accept' | 'handover' }
       | { action: 'ready'; branchId: string }
       | { action: 'decline' | 'resolve'; note: string }
       | { action: 'report'; category: string; note: string },

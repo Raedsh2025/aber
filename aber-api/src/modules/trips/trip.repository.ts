@@ -6,6 +6,8 @@ import type { TripListQuery } from './trip.schema';
 export type ScanType = 'load' | 'arrive';
 
 export interface TripDto {
+  blockedBy?: 'driver' | 'vehicle' | null;
+  blockingTripId?: string | null;
   custodyComplete?: boolean;
   driverAcceptedAt?: string | null;
   driverReadyAt?: string | null;
@@ -59,14 +61,18 @@ export interface Booking {
   toBranchId: string;
 }
 export interface TripRepository {
-  conflict(booking: Booking, active: boolean): Promise<'driver' | 'vehicle' | undefined>;
+  conflict(
+    booking: Booking,
+    active: boolean,
+    operating?: boolean,
+  ): Promise<'driver' | 'vehicle' | undefined>;
   event(
     id: string,
     actor: string,
     action: 'accept' | 'ready' | 'decline' | 'report' | 'resolve' | 'replace',
     note?: string,
   ): Promise<void>;
-  findById(id: string, lock?: boolean): Promise<TripDto | undefined>;
+  findById(id: string, lock?: boolean, viewer?: string): Promise<TripDto | undefined>;
   list(
     filters: TripListQuery,
     companyId: string,
@@ -98,9 +104,20 @@ export interface TripRepository {
   manifest(tripId: string): Promise<ManifestRow[]>;
 }
 
-// Capacity numbers come from the v_trip_load view (blueprint section 8).
-const SELECT = `
-  SELECT (t.status='arrived' AND NOT EXISTS(SELECT 1 FROM v_dispatch_commitments d WHERE d.id=t.id)) AS "custodyComplete",
+// Resolve old simultaneous commitments in one order so they cannot mutually block.
+const priority = (alias: string) => `(CASE ${alias}.status WHEN 'arrived' THEN 0
+ WHEN 'in_transit' THEN 1 WHEN 'loading' THEN 2 ELSE 3 END, ${alias}.departure_at, ${alias}.id)`;
+const blocker = `LEFT JOIN LATERAL (
+ SELECT x.id, CASE WHEN x.driver_id=t.driver_id THEN 'driver' ELSE 'vehicle' END AS kind
+ FROM v_dispatch_commitments d JOIN trips x ON x.id=d.id
+ WHERE x.company_id=t.company_id AND x.id<>t.id AND t.status<>'closed'
+ AND (x.driver_id=t.driver_id OR x.vehicle_id=t.vehicle_id)
+ AND (d.active OR x.driver_ready_at IS NOT NULL)
+ AND ((t.status='scheduled' AND t.driver_ready_at IS NULL) OR ${priority('x')} < ${priority('t')})
+ ORDER BY ${priority('x')} LIMIT 1
+) busy ON true`;
+const selectTrips = (viewer: '$2' | 'NULL') => `
+  SELECT CASE WHEN t.driver_id=${viewer}::uuid AND busy.kind='driver' THEN busy.id END AS "blockingTripId", busy.kind AS "blockedBy" , (t.status='arrived' AND NOT EXISTS(SELECT 1 FROM v_dispatch_commitments d WHERE d.id=t.id)) AS "custodyComplete",
  t.driver_accepted_at AS "driverAcceptedAt",t.driver_ready_at AS "driverReadyAt",
  t.departed_at AS "departedAt",t.arrived_at AS "arrivedAt",t.dispatch_alert AS "dispatchAlert",t.decline_reason AS "declineReason",
  (SELECT plate_number FROM vehicles WHERE id=t.vehicle_id) AS "plateNumber",
@@ -111,7 +128,7 @@ const SELECT = `
          v.loaded_kg::float AS "loadedKg", v.free_kg::float AS "freeKg",
          v.shipments_count::int AS "shipmentsCount"
     FROM trips t
-    JOIN v_trip_load v ON v.trip_id = t.id`;
+    JOIN v_trip_load v ON v.trip_id = t.id ${blocker}`;
 
 const LIST_LIMIT = 200;
 const SUGGEST_LIMIT = 3;
@@ -120,7 +137,14 @@ const SUGGEST_LIMIT = 3;
 export function createTripRepository(db: Queryable): TripRepository {
   return {
     // Call only after locking the assigned driver and vehicle in this transaction.
-    async conflict(b, active) {
+    async conflict(b, active, operating = false) {
+      if (operating) {
+        const { rows } = await db.query<{ kind: 'driver' | 'vehicle' | null }>(
+          `SELECT busy.kind FROM trips t ${blocker} WHERE t.id=$1`,
+          [b.id],
+        );
+        return rows[0]?.kind ?? undefined;
+      }
       const result = await db.query<{ kind: 'driver' | 'vehicle' }>(
         `SELECT CASE WHEN driver_id=$1 THEN 'driver' ELSE 'vehicle' END AS kind
  FROM v_dispatch_commitments
@@ -163,10 +187,13 @@ export function createTripRepository(db: Queryable): TripRepository {
           action === 'resolve' ? null : note,
         ]);
     },
-    async findById(id, lock = false) {
+    async findById(id, lock = false, viewer?: string) {
       // The view cannot be locked, so the trips row is locked first when requested.
       if (lock) await db.query('SELECT id FROM trips WHERE id = $1 FOR UPDATE', [id]);
-      const { rows } = await db.query<TripDto>(`${SELECT} WHERE t.id = $1`, [id]);
+      const { rows } = await db.query<TripDto>(`${selectTrips('$2')} WHERE t.id = $1`, [
+        id,
+        viewer,
+      ]);
       return rows[0];
     },
 
@@ -186,7 +213,7 @@ export function createTripRepository(db: Queryable): TripRepository {
         where.push(`(t.from_branch_id = $${values.length} OR t.to_branch_id = $${values.length})`);
       }
       const { rows } = await db.query<TripDto>(
-        `${SELECT} WHERE ${where.join(' AND ')} ORDER BY t.departure_at DESC LIMIT ${LIST_LIMIT}`,
+        `${selectTrips('NULL')} WHERE ${where.join(' AND ')} ORDER BY t.departure_at DESC LIMIT ${LIST_LIMIT}`,
         values,
       );
       return rows;
