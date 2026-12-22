@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   CircleUserRound,
+  Coins,
   LayoutDashboard,
   Package,
   Truck,
@@ -27,6 +28,7 @@ const shipments = [
 ];
 const links = {
   system_admin: [
+    { to: '/admin/pricing', label: 'الأسعار والمسارات', icon: Coins },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
@@ -104,7 +106,7 @@ function Navigation({ role }: { role: Role }): JSX.Element {
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 clsx(
-                  'mb-1 flex min-h-12 items-center gap-3 rounded-md border-s-4 px-3 font-semibold transition',
+                  'mb-0.5 flex min-h-12 lg:min-h-10 lg:text-sm items-center gap-3 rounded-md border-s-4 px-3 font-semibold transition',
                   isActive
                     ? 'border-[#efc56b] bg-white/12 text-white'
                     : 'border-transparent text-slate-200 hover:bg-white/8',
