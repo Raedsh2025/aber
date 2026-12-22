@@ -19,6 +19,18 @@ export interface Activity {
   reference: string;
 }
 export interface BranchDailyReport {
+  ledger?: {
+    opening: number;
+    paid: number;
+    closing: number;
+    expenses: {
+      date: string;
+      actor: string;
+      voucher: string;
+      amount: number;
+      description: string;
+    }[];
+  };
   activity: Activity[];
   fromDate?: string;
   collections: CollectionEntry[];
@@ -97,6 +109,7 @@ export function createReportRepository(db: Queryable): ReportRepository {
         [companyId, branchId, date, fromDate],
       );
       const collectionResult = await db.query<{
+        ledger: BranchDailyReport['ledger'];
         collected: number;
         settled: number;
         pending: number;
@@ -108,7 +121,14 @@ export function createReportRepository(db: Queryable): ReportRepository {
                 COALESCE(json_agg(json_build_object(
                   'id', c.id, 'trackingNumber', s.tracking_number, 'amount', c.amount,
                   'settled', c.settled, 'settledAt', c.settled_at, 'settledBy', u.full_name
-                ) ORDER BY c.settled, c.collected_at DESC, c.id), '[]') AS entries
+                ) ORDER BY c.settled, c.collected_at DESC, c.id), '[]') AS entries,
+ (WITH period AS (SELECT $4::date::timestamp AT TIME ZONE 'Asia/Damascus' AS lo, ($2::date+1)::timestamp AT TIME ZONE 'Asia/Damascus' AS hi)
+ SELECT json_build_object(
+ 'opening',coalesce(sum(x.amount) FILTER(WHERE x.collected_at<lo AND (x.settled_at IS NULL OR x.settled_at>=lo)),0),
+ 'paid',coalesce(sum(x.amount) FILTER(WHERE x.settled_at>=lo AND x.settled_at<hi),0),
+ 'closing',coalesce(sum(x.amount) FILTER(WHERE x.settled_at IS NULL OR x.settled_at>=hi),0),
+ 'expenses',coalesce((SELECT json_agg(json_build_object('date',e.spent_on,'actor',a.full_name,'voucher',e.voucher,'amount',e.amount,'description',e.description) ORDER BY e.spent_on DESC,e.created_at DESC) FROM branch_expenses e JOIN users a ON a.id=e.recorded_by WHERE e.branch_id=$1 AND e.spent_on BETWEEN $4::date AND $2::date),'[]'))
+ FROM collections x CROSS JOIN period WHERE x.branch_id=$1 AND x.collected_at<hi) AS ledger
            FROM collections c
            JOIN shipments s ON s.id = c.shipment_id AND s.company_id = $3
            LEFT JOIN users u ON u.id = c.settled_by AND u.company_id = $3
@@ -157,6 +177,7 @@ export function createReportRepository(db: Queryable): ReportRepository {
         totalCod += r.cod;
       }
       return {
+        ledger: collection.ledger,
         activity: activity.rows,
         shipmentsCount,
         totalWeightKg,

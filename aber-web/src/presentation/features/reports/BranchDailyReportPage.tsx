@@ -1,3 +1,4 @@
+import { Ledger } from './Ledger';
 import { ActivityLog } from './ActivityLog';
 import { CollectionsTable } from './CollectionsTable';
 import { Banknote, Boxes, HandCoins, Scale } from 'lucide-react';
@@ -242,6 +243,9 @@ export function BranchDailyReportPage(): JSX.Element {
                 <CollectionsTable rows={report.collections} canSettle={isAdmin} onSaved={retry} />
               )}
             </>
+          )}
+          {(isAdmin || role === 'branch_manager') && report.ledger && (
+            <Ledger report={report} today={damascusDate(0)} reload={retry} />
           )}
           {!!report.activity?.length && <ActivityLog rows={report.activity} />}
         </>

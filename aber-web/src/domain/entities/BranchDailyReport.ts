@@ -17,6 +17,18 @@ export interface Activity {
   reference: string;
 }
 export interface BranchDailyReport {
+  ledger?: {
+    opening: number;
+    paid: number;
+    closing: number;
+    expenses: {
+      date: string;
+      actor: string;
+      voucher: string;
+      amount: number;
+      description: string;
+    }[];
+  };
   activity: Activity[];
   fromDate?: string;
   collections: CollectionEntry[];

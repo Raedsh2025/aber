@@ -42,6 +42,7 @@ export function createReportService(
       if (days < 0 || days > 30)
         throw new AppError(400, 'INVALID_RANGE', 'اختر فترة مرتبة لا تتجاوز 31 يوماً');
       const totals = await repo.branchDaily(user.companyId, branchId, date, start);
+      if (user.role === 'branch_staff') delete totals.ledger;
       return { date, fromDate: start, branchId, branchName, ...totals };
     },
   };
