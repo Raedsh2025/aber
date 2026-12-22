@@ -1,3 +1,5 @@
+import { TripAssignment } from './shipments/TripAssignment';
+import type { Shipment } from '@/domain/entities/Shipment';
 import { useState } from 'react';
 import { save } from '@/infrastructure/repositories/Workspace';
 import { Input } from '../components/ui/Input';
@@ -41,7 +43,7 @@ type Item = {
     destBranchId: string;
   };
 };
-type Receipt = { trackingNumber: string; price: number; deliveryOtp: string };
+type Receipt = Shipment & { origin: string; destination: string };
 export function RegisterPage() {
   const user = useAuthStore((s) => s.user),
     login = useAuthStore((s) => s.login),
@@ -84,7 +86,7 @@ function Approval({
 }: {
   item: Item;
   branches: Branch[];
-  accepted: (r: Receipt) => void;
+  accepted: (r: Shipment) => void;
 }) {
   const v = item.payload;
   const [kg, set] = useState(String(v.weightKg));
@@ -106,7 +108,7 @@ function Approval({
       submit={async () =>
         accepted(
           (
-            await http.post<{ data: Receipt }>('/requests/' + item.id + '/accept', {
+            await http.post<{ data: Shipment }>('/requests/' + item.id + '/accept', {
               weightKg: Number(kg),
             })
           ).data.data,
@@ -147,24 +149,47 @@ export function RequestsPage() {
           <strong>
             {receipt.trackingNumber} · {receipt.price.toLocaleString()} ل.س
           </strong>
-          <p>
-            رمز التسليم يظهر مرة واحدة. سلّمه للمرسل بأمان <b dir="ltr">{receipt.deliveryOtp}</b>
-          </p>
-          <button className="mt-2 font-bold" onClick={() => show(undefined)}>
-            إخفاء الرمز
-          </button>
-          <div className="mt-4 border-t border-line pt-3">
-            <p>صدرت البوليصة. أسند الشحنة إلى رحلة لتظهر في كشف السائق.</p>
+          {receipt.deliveryOtp && (
+            <div className="my-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-gold-100 p-3">
+              <p>
+                رمز التسليم يظهر مرة واحدة. سلّمه للمرسل بأمان <b dir="ltr">{receipt.deliveryOtp}</b>
+              </p>
+              <button
+                className="font-bold"
+                onClick={() => show({ ...receipt, deliveryOtp: undefined })}
+              >
+                إخفاء الرمز
+              </button>
+            </div>
+          )}
+          <div className="my-3 font-bold">
+            {receipt.origin} ← {receipt.destination}
+            <span className="ms-3 text-sm font-normal text-muted">
+              {receipt.senderName} ← {receipt.receiverName}
+            </span>
+          </div>
+          <TripAssignment
+            key={receipt.id + (receipt.tripId ?? '')}
+            shipment={receipt}
+            onAssignment={(tripId) =>
+              show((current) => (current?.id === receipt.id ? { ...current, tripId } : current))
+            }
+          />
+          <div className="mt-3 flex justify-between gap-4">
             <Link
-              className="mt-2 inline-block rounded-md bg-navy-900 px-4 py-2 font-bold text-white"
+              className="font-bold underline"
               to={'/branch/shipments/' + receipt.trackingNumber}
             >
-              اختيار رحلة للشحنة
+              تفاصيل البوليصة
             </Link>
+            <button onClick={() => show(undefined)}>إغلاق</button>
           </div>
         </Card>
       )}
-      <Resource<{ items: Item[]; branches: Branch[] }> key={user?.id} path="/requests">
+      <Resource<{ items: Item[]; branches: Branch[] }>
+        key={user?.id + (receipt?.tripId ?? '')}
+        path="/requests"
+      >
         {({ items, branches }, reload) => (
           <>
             {customer && (
@@ -341,7 +366,7 @@ export function RequestsPage() {
                           item={item}
                           branches={branches}
                           accepted={(r) => {
-                            show(r);
+                            show({ ...r, origin: item.origin, destination: item.destination });
                             reload();
                             window.scrollTo(0, 0);
                           }}

@@ -1,3 +1,4 @@
+import { TripAssignment } from './TripAssignment';
 import { isBranchRole } from '@/domain/entities/User';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { JSX } from 'react';
@@ -73,15 +74,32 @@ export function NewShipmentPage(): JSX.Element {
     return (
       <Card variant="highlight" className="flex flex-col items-center gap-4 text-center">
         <h2 className="text-navy-900 text-[20px] font-bold">تم إنشاء الشحنة</h2>
+        <p className="font-bold">
+          {branches.find((b) => b.id === created.originBranchId)?.name} ←{' '}
+          {branches.find((b) => b.id === created.destBranchId)?.name}
+        </p>
         <QrLabel trackingNumber={created.trackingNumber} />
         <p>
           السعر: <strong dir="ltr">{created.price}</strong>
         </p>
         <div className="rounded-md bg-gold-100 px-4 py-3">
-          <p className="text-small text-muted">رمز التسليم (يظهر هذه المرة فقط، سلّمه للمستلم)</p>
+          <p className="text-small text-muted">
+            رمز التسليم (يظهر هذه المرة فقط، سلّمه للمرسل بأمان)
+          </p>
           <p dir="ltr" className="font-mono text-[26px] font-extrabold tracking-widest">
             {created.deliveryOtp}
           </p>
+        </div>
+        <div className="w-full max-w-3xl text-start">
+          <TripAssignment
+            key={created.id + (created.tripId ?? '')}
+            shipment={created}
+            onAssignment={(tripId) =>
+              setCreated((current) =>
+                current?.id === created.id ? { ...current, tripId } : current,
+              )
+            }
+          />
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           <Link

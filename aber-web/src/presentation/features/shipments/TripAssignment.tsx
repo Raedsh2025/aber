@@ -1,3 +1,4 @@
+import { QuickDispatch } from './QuickDispatch';
 import { useCallback, type JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
@@ -11,10 +12,10 @@ import { dateTimeFormatter } from '../trips/tripFormat';
 
 export function TripAssignment({
   shipment,
-  reload,
+  onAssignment,
 }: {
   shipment: Shipment;
-  reload: () => void;
+  onAssignment: (tripId: string | null) => void;
 }): JSX.Element {
   const role = useAuthStore((s) => s.user?.role);
   const { id, tripId, originBranchId, destBranchId, weightKg } = shipment;
@@ -27,15 +28,18 @@ export function TripAssignment({
   );
   const list = useRemoteList(load, 'تعذر تحميل الرحلات');
   const save = useSubmit(
-    (target: string) => tripRepository.setAssignment(target, id, !tripId),
+    async (target: string) => {
+      await tripRepository.setAssignment(target, id, !tripId);
+      onAssignment(tripId ? null : target);
+    },
     tripId ? 'تم فك الإسناد' : 'تم إسناد الشحنة',
-    reload,
+    () => undefined,
   );
   return (
     <Card className="no-print flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-navy-900">
-          {tripId ? 'الرحلة المسندة' : 'الرحلات المقترحة'}
+          {tripId ? 'الرحلة المسندة' : 'إسناد الشحنة · ' + weightKg + ' كغ'}
         </h3>
         <Button variant="secondary" size="sm" onClick={list.refresh}>
           تحديث الرحلات
@@ -52,21 +56,19 @@ export function TripAssignment({
           </Link>
         </div>
       )}
-      {!tripId && (
-        <p className="text-sm text-muted">
-          لن تظهر الشحنة للسائق حتى تسندها إلى رحلة. تظهر الرحلات المزوّدة بسائق ومركبة وبسعة كافية.
-          الأولوية للجاهزية ثم أقرب موعد ثم السعة الأنسب.
-        </p>
-      )}
       {list.loading ? (
         <p>جارٍ تحميل الرحلات…</p>
       ) : list.error ? (
         <p role="alert">{list.error}</p>
       ) : list.items.length === 0 ? (
-        <p>
-          لا توجد رحلة قادمة مناسبة. اطلب من الإدارة العامة جدولة رحلة بين الفرعين بموعد قادم وسائق
-          ومركبة وسعة كافية، ثم حدّث الرحلات.
-        </p>
+        role === 'branch_manager' || role === 'system_admin' ? (
+          <QuickDispatch id={id} admin={role === 'system_admin'} assigned={onAssignment} />
+        ) : (
+          <p>
+            الشحنة محفوظة ضمن مهام الإسناد. يستطيع مدير فرع الإرسال أو الإدارة العامة إنشاء رحلة لها
+            من هذه الصفحة.
+          </p>
+        )
       ) : (
         list.items.map((t) => (
           <div

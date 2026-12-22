@@ -176,6 +176,32 @@ async function shipmentJourney() {
   await call(a, 'reports/collections/' + entry.id + '/settle', {});
   const after = await call(a, reportPath);
   assert.equal(after.ledger.closing, report.ledger.closing - data.codAmount);
+  const parcel = await call(manager, 'shipments', data);
+  const endpoint = 'quick-dispatch/' + parcel.id;
+  await call(s, endpoint, undefined, 'GET', 403);
+  await call(await login(other), endpoint, undefined, 'GET', 404);
+  const { option } = await call(manager, endpoint);
+  assert(option && !option.busy && option.capacity >= parcel.weightKg);
+  const { driverId: pilot, vehicleId: car, departureAt, arrivalAt } = option;
+  const booking = { driverId: pilot, vehicleId: car, departureAt, arrivalAt };
+  await call(manager, endpoint, { ...booking, arrivalAt: departureAt }, 'POST', 409);
+  const beforeCount = (await call(a, 'trips')).length;
+  const attempts = await Promise.allSettled([
+    call(manager, endpoint, booking),
+    call(manager, endpoint, booking),
+  ]);
+  assert.equal(attempts.filter((x) => x.status === 'fulfilled').length, 1);
+  const created = attempts.find((x) => x.status === 'fulfilled').value;
+  assert.equal((await call(a, 'trips')).length, beforeCount + 1);
+  assert.equal(created.driverId, driverId);
+  assert(
+    (await call(d, 'trips/' + created.id + '/manifest')).shipments.some((x) => x.id === parcel.id),
+  );
+  const next = await call(manager, 'shipments', data);
+  assert.equal((await call(manager, 'quick-dispatch/' + next.id)).reason, 'existing');
+  assert((await suggestions(4)).some((x) => x.id === created.id));
+  const heavy = await call(manager, 'shipments', { ...data, weightKg: 20000 });
+  assert.equal((await call(manager, 'quick-dispatch/' + heavy.id)).reason, 'vehicle');
 }
 async function pricingJourney() {
   const a = await login('admin'),

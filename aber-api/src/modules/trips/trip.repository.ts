@@ -204,7 +204,7 @@ export function createTripRepository(db: Queryable): TripRepository {
  AND t.dispatch_alert IS NULL AND car.capacity_kg>=t.capacity_kg
  AND (u.license_until IS NULL OR u.license_until>=(t.departure_at AT TIME ZONE 'Asia/Damascus')::date)
             AND t.status IN ('scheduled','loading')
-            AND t.departure_at > now()
+            AND (t.departure_at > now() OR (t.status='loading' AND t.driver_ready_at IS NOT NULL AND t.departed_at IS NULL))
             AND v.free_kg >= $4
           ORDER BY ready DESC,t.departure_at ASC, v.free_kg ASC,t.id
           LIMIT ${SUGGEST_LIMIT}`,

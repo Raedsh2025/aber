@@ -215,7 +215,7 @@ export function ShipmentDetailPage(): JSX.Element {
             <TripAssignment
               key={shipment.id + (shipment.tripId ?? '')}
               shipment={shipment}
-              reload={reload}
+              onAssignment={reload}
             />
           )}
           {operator && shipment.status === 'arrived' && !shipment.acceptedAt && (

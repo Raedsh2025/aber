@@ -68,7 +68,7 @@ docs/                      blueprint, rules, VERIFY.md, DEMO.md
 | Role | Capabilities |
 | --- | --- |
 | Head office | Users, statistics, branches, staff, vehicles, trips, tariffs, complaints, shipments, expenses, settlements and reports |
-| Branch manager | Branch operations, origin loading scans, reports, expense vouchers and own-branch staff management |
+| Branch manager | Branch operations, confirmation of automatically proposed trips for unassigned outbound shipments, origin loading scans, reports, expense vouchers and own-branch staff management |
 | Branch staff | Create shipments, print labels, process delivery with OTP and view daily reports |
 | Line driver | View assigned trips and scan loading and arrival |
 | Customer | Submit or cancel pending requests, view linked shipments, file a complaint and rate after delivery |

@@ -15,6 +15,7 @@ export interface AppConfig {
 }
 
 export interface AppRouters {
+  quickDispatchRouter?: Router;
   profileRouter?: Router;
   pricingRouter?: Router;
   requestsRouter?: Router;
@@ -57,6 +58,7 @@ export function createApp(config: AppConfig, routers: AppRouters): Express {
     }
   });
 
+  if (routers.quickDispatchRouter) app.use('/api/quick-dispatch', routers.quickDispatchRouter);
   if (routers.profileRouter) app.use('/api/profile', routers.profileRouter);
   if (routers.pricingRouter) app.use('/api/pricing', routers.pricingRouter);
   if (routers.requestsRouter) app.use('/api/requests', routers.requestsRouter);

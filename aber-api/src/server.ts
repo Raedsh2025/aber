@@ -1,3 +1,4 @@
+import { createQuickDispatchRouter } from './modules/trips/quickDispatch';
 import { createExpensesRouter } from './modules/expenses/expenses.routes';
 import { createSupportRouter } from './modules/support/support.routes';
 import { createRequestsRouter } from './modules/requests/requests.routes';
@@ -121,6 +122,7 @@ export const app = createApp(
     },
   },
   {
+    quickDispatchRouter: createQuickDispatchRouter(pool, authenticate),
     profileRouter: createProfileRouter(pool, authenticate),
     pricingRouter: createPricingRouter(pool, authenticate),
     requestsRouter: createRequestsRouter(pool, authenticate),
