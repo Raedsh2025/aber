@@ -7,6 +7,7 @@ export type Role = 'system_admin' | 'branch_staff' | 'branch_manager' | 'line_dr
 export interface AuthUser {
   id: string;
   role: Role;
+  sessionVersion?: number;
   companyId: string | null;
   branchId: string | null;
 }
@@ -49,6 +50,8 @@ export function createAuthenticate(
       throw new AppError(401, 'ACCOUNT_INACTIVE', 'الحساب غير نشط أو لم يعد موجوداً');
     }
 
+    if (currentUser && (currentUser.sessionVersion ?? 0) !== (payload.sessionVersion ?? 0))
+      throw new AppError(401, 'SESSION_EXPIRED', 'أعد تسجيل الدخول');
     const user: AuthUser = currentUser ?? {
       id: userId,
       role: payload.role as Role,

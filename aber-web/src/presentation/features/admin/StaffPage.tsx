@@ -1,3 +1,4 @@
+import { DriverLicenses } from '../ProfilePage';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import { EditRecord } from './EditRecord';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -77,6 +78,7 @@ export function StaffPage(): JSX.Element {
         action="إضافة حساب"
         onAdd={() => setAdding(true)}
       />
+      {!local && <DriverLicenses />}
       {adding && (
         <FormDialog
           title="إضافة حساب"

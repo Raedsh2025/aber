@@ -1,3 +1,4 @@
+import { createProfileRouter } from './modules/profile/profile.routes';
 import { createApp } from './app';
 import { env } from './config/env';
 import { pool, withTransaction } from './db/pool';
@@ -49,7 +50,7 @@ const authenticate = createAuthenticate(
       companyId: string | null;
       branchId: string | null;
     }>(
-      `SELECT id, role, company_id AS "companyId", branch_id AS "branchId"
+      `SELECT id, role,session_version AS "sessionVersion", company_id AS "companyId", branch_id AS "branchId"
          FROM users WHERE id = $1 AND is_active = true`,
       [userId],
     );
@@ -116,6 +117,7 @@ const app = createApp(
     },
   },
   {
+    profileRouter: createProfileRouter(pool, authenticate),
     authRouter: createAuthRouter(authService),
     publicRouter,
     shipmentRouter,
@@ -135,6 +137,7 @@ async function start() {
     WHERE to_regclass('public.aber_one_company') IS NOT NULL`);
   if (rows[0].n !== 1)
     throw new Error('يلزم تحديث قاعدة عابر إلى إصدار الإدارة العامة عبر npm run db:update');
+  await pool.query('SELECT session_version, license_number FROM users LIMIT 0');
   app.listen(env.PORT, () => {
     console.log(`aber-api listening on port ${env.PORT}`);
   });

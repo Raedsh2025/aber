@@ -1,3 +1,4 @@
+import { ProfilePage } from '@/presentation/features/ProfilePage';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { ProtectedRoute } from '@/presentation/components/shared/ProtectedRoute';
 import { LoginPage } from '@/presentation/features/auth/LoginPage';
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
             element: <ProtectedRoute roles={['branch_manager']} />,
             children: [{ path: '/branch/team', element: <StaffPage /> }],
           },
+          { path: '/profile', element: <ProfilePage /> },
           { path: '/dashboard', element: <DashboardPage /> },
           {
             element: <ProtectedRoute roles={['system_admin']} />,

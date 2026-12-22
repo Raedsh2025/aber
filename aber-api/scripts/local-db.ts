@@ -18,6 +18,7 @@ async function run() {
           '005_cod_settlement.sql',
           '006_head_office.sql',
           '007_branch_manager.sql',
+          '008_profiles.sql',
         ]
   ).map((file) => ({ file, sql: upgradeBody(migration(file)) }));
   if (init && process.argv.includes('--create')) {

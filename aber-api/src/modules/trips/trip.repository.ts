@@ -76,7 +76,10 @@ export interface TripRepository {
   findBranchCompanies(ids: string[]): Promise<{ id: string; company_id: string }[]>;
   findDriver(
     id: string,
-  ): Promise<{ company_id: string | null; role: string; is_active: boolean } | undefined>;
+  ): Promise<
+    | { company_id: string | null; role: string; licenseExpired?: boolean; is_active: boolean }
+    | undefined
+  >;
   findVehicle(
     id: string,
   ): Promise<{ company_id: string; capacity_kg: number; is_active: boolean } | undefined>;
@@ -245,7 +248,10 @@ export function createTripRepository(db: Queryable): TripRepository {
         company_id: string | null;
         role: string;
         is_active: boolean;
-      }>('SELECT company_id, role, is_active FROM users WHERE id = $1 FOR UPDATE', [id]);
+      }>(
+        `SELECT company_id, role, is_active,license_until<(now() AT TIME ZONE 'Asia/Damascus')::date AS "licenseExpired" FROM users WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
       return rows[0];
     },
 

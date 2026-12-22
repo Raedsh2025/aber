@@ -78,9 +78,12 @@ async function validateResources(
   repo: TripRepository,
   companyId: string,
   body: Resources & { capacityKg?: number },
+  moving = false,
 ): Promise<number> {
   if (body.driverId) {
     const driver = await repo.findDriver(body.driverId);
+    if (driver?.licenseExpired && !moving)
+      throw new AppError(422, 'EXPIRED_LICENSE', 'انتهت صلاحية رخصة السائق');
     if (
       !driver ||
       driver.company_id !== companyId ||
@@ -124,10 +127,15 @@ async function checkCrew(repo: TripRepository, trip: TripDto, confirming = false
     throw new AppError(409, 'DRIVER_NOT_READY', 'بانتظار قبول السائق وتأكيد الجاهزية');
   if (trip.dispatchAlert && !confirming)
     throw new AppError(409, 'OPEN_ALERT', 'يجب معالجة بلاغ الرحلة أولاً');
-  await validateResources(repo, trip.companyId, {
-    driverId: trip.driverId,
-    vehicleId: trip.vehicleId,
-  });
+  await validateResources(
+    repo,
+    trip.companyId,
+    {
+      driverId: trip.driverId,
+      vehicleId: trip.vehicleId,
+    },
+    trip.status === 'in_transit' || trip.status === 'arrived',
+  );
   await checkAvailability(repo, trip, true);
 }
 export function createTripService(repos: TripRepos, transaction: TripTransaction): TripService {

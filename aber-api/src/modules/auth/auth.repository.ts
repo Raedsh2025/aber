@@ -6,6 +6,7 @@ export interface UserRow {
   fullName: string;
   email: string;
   role: Role;
+  sessionVersion?: number;
   companyId: string | null;
   branchId: string | null;
   passwordHash: string;
@@ -22,7 +23,7 @@ export function createAuthRepository(db: Queryable): AuthRepository {
   return {
     async findByEmail(email) {
       const { rows } = await db.query<UserRow>(
-        `SELECT u.id, u.full_name AS "fullName", u.email, u.role,
+        `SELECT u.id, u.full_name AS "fullName", u.email, u.role,u.session_version AS "sessionVersion",
                 u.company_id AS "companyId", u.branch_id AS "branchId",
                 u.password_hash AS "passwordHash", u.is_active AS "isActive",
                 c.status AS "companyStatus"

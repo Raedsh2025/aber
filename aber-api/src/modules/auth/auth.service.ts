@@ -38,7 +38,12 @@ export function createAuthService(repo: AuthRepository, config: AuthServiceConfi
         throw badCredentials();
 
       const token = jwt.sign(
-        { role: row.role, companyId: row.companyId, branchId: row.branchId },
+        {
+          role: row.role,
+          sessionVersion: row.sessionVersion ?? 0,
+          companyId: row.companyId,
+          branchId: row.branchId,
+        },
         config.jwtSecret,
         { subject: row.id, expiresIn: config.jwtExpiresIn as SignOptions['expiresIn'] },
       );

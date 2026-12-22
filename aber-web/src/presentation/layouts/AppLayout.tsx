@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import {
+  CircleUserRound,
   LayoutDashboard,
   Package,
   Truck,
@@ -26,6 +27,7 @@ const shipments = [
 ];
 const links = {
   system_admin: [
+    { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
     { to: '/admin/trips', label: 'الرحلات', icon: Route },
@@ -36,18 +38,23 @@ const links = {
     { to: '/admin/vehicles', label: 'المركبات', icon: CarFront },
   ],
   branch_manager: [
+    { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     shipments[0],
     { to: '/branch/trips', label: 'رحلات الفرع', icon: Route },
     shipments[1],
     { to: '/branch/team', label: 'فريق الفرع', icon: Users },
   ],
   branch_staff: [
+    { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
     { to: '/branch/trips', label: 'رحلات الفرع', icon: Route },
     shipments[1],
   ],
-  line_driver: [{ to: '/driver/trips', label: 'رحلاتي', icon: Truck }],
+  line_driver: [
+    { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
+    { to: '/driver/trips', label: 'رحلاتي', icon: Truck },
+  ],
   customer: [],
 } satisfies Record<Role, typeof shipments>;
 
