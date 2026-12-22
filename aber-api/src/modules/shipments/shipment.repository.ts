@@ -57,7 +57,12 @@ export interface TrackingDetails {
   status: ShipmentStatus;
   originGovernorate: string;
   destGovernorate: string;
-  history: { status: ShipmentStatus; changedAt: string; actorName?: string | null; note: string | null }[];
+  history: {
+    status: ShipmentStatus;
+    changedAt: string;
+    actorName?: string | null;
+    note: string | null;
+  }[];
 }
 
 export interface ShipmentRepository {
@@ -170,7 +175,7 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
 
     async findBranches(ids) {
       const { rows } = await db.query<BranchRow>(
-        'SELECT id, company_id, governorate_code FROM branches WHERE id = ANY($1::uuid[])',
+        'SELECT id, company_id, governorate_code FROM branches WHERE is_active AND id = ANY($1::uuid[])',
         [ids],
       );
       return rows;

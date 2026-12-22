@@ -51,7 +51,7 @@ aber-api/
   src/modules/<name>/      routes, service, repository, tests (auth, shipments, trips, estimate, stats, ...)
   src/middlewares/         authenticate, authorize, error handler
   scripts/                 seed-admin, seed-demo, verify-env
-  db/migrations/           001_init.sql, 002_seed_demo.sql, 003_shipment_handover.sql, 004_dispatch.sql, 005_cod_settlement.sql
+  db/migrations/           001_init.sql through 011_expenses.sql
   db/demo/                 003_demo_data.sql (legacy SQL demo alternative; see notes below)
 aber-web/
   src/domain/              entities and repository interfaces
@@ -67,13 +67,14 @@ docs/                      blueprint, rules, VERIFY.md, DEMO.md
 
 | Role | Capabilities |
 | --- | --- |
-| Head office | Users, statistics, branches, staff, vehicles, trips, shipments, settlements and reports |
-| Branch manager | Branch operations, reports and own-branch staff management |
+| Head office | Users, statistics, branches, staff, vehicles, trips, tariffs, complaints, shipments, expenses, settlements and reports |
+| Branch manager | Branch operations, reports, expense vouchers and own-branch staff management |
 | Branch staff | Create shipments, print labels, process delivery with OTP and view daily reports |
 | Line driver | View assigned trips and scan loading and arrival |
+| Customer | Submit or cancel pending requests, view linked shipments, file a complaint and rate after delivery |
 | Public visitor | Track a shipment and estimate a price without logging in |
 
-Shipments are created by branch staff and head office. The `customer` value remains in the database enum for compatibility.
+Customers may register to submit and track their own shipping requests. Branch staff, branch managers and head office issue the waybill after weighing the parcel.
 
 ## Requirements
 
@@ -97,7 +98,7 @@ npm ci
 npm run db:update
 ```
 
-Check each command succeeded before continuing. The updater runs 003 through 006 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
+Check each command succeeded before continuing. The updater runs 003 through 011 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
 
 ### 1. Configure a new laptop
 
@@ -250,7 +251,7 @@ Full Arabic guide: `deploy/DEPLOYMENT_AR.md`.
 ## Scope and known limitations
 
 - No server-side PDF. Reports and labels are printed from the browser (`Print / Save as PDF`, A4 print styles).
-- No customer self-service shipment creation. The public customer can only track and estimate a price.
+- Only shipments created from an account’s requests appear in its history. No automatic ownership by phone number. See [the demo and verification guide](docs/ROADMAP.md).
 - No GPS or live vehicle location.
 - No online payment. Cash on delivery is recorded when a shipment is delivered; there is no card or online checkout.
 - Camera QR scanning needs HTTPS (or localhost). A manual tracking-number input is next to the camera.

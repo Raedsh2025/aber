@@ -4,6 +4,7 @@
   "description": "Aber API",
   "main": "dist/src/server.js",
   "scripts": {
+    "test:journey": "npm run build && node scripts/journey.mjs",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/src/server.js",

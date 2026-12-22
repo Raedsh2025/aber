@@ -112,7 +112,7 @@ const systemUserRouter = createSystemUserRouter(
   authenticate,
 );
 
-const app = createApp(
+export const app = createApp(
   {
     corsOrigin: env.CORS_ORIGIN,
     isTest: env.NODE_ENV === 'test',
@@ -142,7 +142,10 @@ const app = createApp(
 
 async function start() {
   const { rows } = await pool.query(`SELECT count(*)::int AS n FROM companies
-    WHERE to_regclass('public.aber_one_company') IS NOT NULL`);
+    WHERE to_regclass('public.aber_one_company') IS NOT NULL
+AND to_regclass('public.shipping_requests') IS NOT NULL
+AND to_regclass('public.event_reads') IS NOT NULL
+AND to_regclass('public.branch_expenses') IS NOT NULL`);
   if (rows[0].n !== 1)
     throw new Error('يلزم تحديث قاعدة عابر إلى إصدار الإدارة العامة عبر npm run db:update');
   await pool.query('SELECT session_version, license_number FROM users LIMIT 0');
@@ -150,8 +153,9 @@ async function start() {
     console.log(`aber-api listening on port ${env.PORT}`);
   });
 }
-start().catch(async (error: unknown) => {
-  console.error(error instanceof Error ? error.message : 'تعذّر بدء الخادم');
-  await pool.end();
-  process.exitCode = 1;
-});
+if (require.main === module)
+  start().catch(async (error: unknown) => {
+    console.error(error instanceof Error ? error.message : 'تعذّر بدء الخادم');
+    await pool.end();
+    process.exitCode = 1;
+  });

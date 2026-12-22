@@ -80,6 +80,10 @@ async function run() {
     await db.query(
       'SELECT trip_id,actor_id,action,note,recorded_at FROM trip_dispatch_events LIMIT 0',
     );
+    await db.query('SELECT session_version,license_number,license_until FROM users LIMIT 0');
+    await db.query('SELECT complaint,reply,rating,shipment_id FROM shipping_requests LIMIT 0');
+    await db.query('SELECT user_id,event_key FROM event_reads LIMIT 0');
+    await db.query('SELECT branch_id,voucher,amount,spent_on FROM branch_expenses LIMIT 0');
     await db.query('SELECT settled_by FROM collections LIMIT 0');
     await db.query('SELECT id,active,planned_end FROM v_dispatch_commitments LIMIT 0');
     if (result.rows[0].n !== 9 || !trigger.rowCount)

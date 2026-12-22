@@ -56,8 +56,10 @@ describe('AppLayout navigation by role', () => {
     expect(has('الشحنات')).toBe(true);
   });
 
-  it('shows only the driver trips link to a line driver', () => {
+  it('keeps trip work and personal tools for the driver', () => {
     asRole('line_driver');
+    expect(has('الملف الشخصي')).toBe(true);
+    expect(has('طلبات الشحن')).toBe(false);
     expect(has('رحلاتي')).toBe(true);
     expect(has('الشحنات')).toBe(false);
     expect(has('الفروع')).toBe(false);
@@ -65,6 +67,8 @@ describe('AppLayout navigation by role', () => {
 
   it('shows shipments and the daily report to branch staff', () => {
     asRole('branch_staff');
+    expect(has('الإحصاءات')).toBe(false);
+    expect(has('طلبات الشحن')).toBe(true);
     expect(has('الشحنات')).toBe(true);
     expect(has('التقرير اليومي')).toBe(true);
     expect(has('الشركات')).toBe(false);
@@ -85,4 +89,11 @@ it('shows branch team management without company controls', () => {
   expect(has('فريق الفرع')).toBe(true);
   expect(has('المستخدمون')).toBe(false);
   expect(has('المركبات')).toBe(false);
+});
+it('keeps customer orders separate from operations', () => {
+  asRole('customer');
+  expect(has('طلبات الشحن')).toBe(true);
+  expect(has('الإشعارات')).toBe(true);
+  expect(has('الشحنات')).toBe(false);
+  expect(has('المستخدمون')).toBe(false);
 });

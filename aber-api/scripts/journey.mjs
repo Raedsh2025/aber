@@ -1,0 +1,207 @@
+// Run only on a brand new, isolated local demo database. Never clears a database.
+import 'dotenv/config';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
+import local from '../dist/scripts/localDatabase.js';
+const { database } = local.localConfig(process.env.ABER_QA_URL);
+if (!/^aber_qa_[a-z0-9_]+$/.test(database))
+  throw Error('Use a new local aber_qa_* database in ABER_QA_URL');
+const password = randomBytes(16).toString('hex');
+Object.assign(process.env, {
+  DATABASE_URL: process.env.ABER_QA_URL,
+  DATABASE_SSL: 'false',
+  DEMO_PASSWORD: password,
+  JWT_SECRET: randomBytes(32).toString('hex'),
+  NODE_ENV: 'test',
+});
+function run(file, ...args) {
+  execFileSync(process.execPath, ['dist/scripts/' + file + '.js', ...args], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+}
+run('local-db', '--init', '--create');
+run('seed-demo');
+run('local-db');
+run('local-db');
+const { app } = await import('../dist/src/server.js');
+const { pool } = await import('../dist/src/db/pool.js');
+const server = app.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const root = 'http://127.0.0.1:' + server.address().port + '/api/';
+async function call(t, path, body, method = body ? 'POST' : 'GET', expected) {
+  const r = await fetch(root + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = r.status === 204 ? {} : await r.json();
+  if (expected) {
+    assert.equal(r.status, expected, path);
+    return;
+  }
+  if (!r.ok) throw Error(path + ' ' + r.status);
+  return json.data;
+}
+const login = async (name) =>
+  (await call(null, 'auth/login', { email: name + '@aber.local', password })).token;
+
+async function shipmentJourney() {
+  const name = 'buyer' + Date.now(),
+    email = name + '@aber.local';
+  await call(null, 'requests/register', { name, email, password });
+  const c = await login(name),
+    s = await login('staff'),
+    b = await login('staff2'),
+    a = await login('admin');
+  const { branches } = await call(c, 'requests');
+  const branch = (code) => branches.find((x) => x.code === code).id;
+  const data = {
+    originBranchId: branch('ALP'),
+    destBranchId: branch('DAM'),
+    senderName: 'عميل حلب',
+    receiverName: 'مستلم دمشق',
+    senderPhone: '0990011234',
+    receiverPhone: '0990011235',
+    goodsType: 'fragile',
+    weightKg: 4,
+    codAmount: 500,
+  };
+  const { id } = await call(c, 'requests', data);
+  const url = 'requests/' + id + '/accept',
+    body = { weightKg: 5 };
+  await call(b, url, body, 'POST', 409);
+  await call(c, url, body, 'POST', 403);
+  const results = await Promise.allSettled([call(s, url, body), call(s, url, body)]);
+  const receipt = results.find((x) => x.status === 'fulfilled')?.value;
+  assert(receipt, 'Request approval failed');
+  assert.equal(results.filter((x) => x.status === 'fulfilled').length, 1);
+  const item = (await call(c, 'requests')).items[0];
+  assert.equal(item.weight, 5);
+  assert.equal(item.tracking, receipt.trackingNumber);
+  assert(!JSON.stringify(item).includes(receipt.deliveryOtp));
+  const path = 'support/' + id + '/';
+  await call(c, path + 'rating', { rating: 5 }, 'POST', 409);
+  await call(c, path + 'complaint', { message: 'تأخير الشحنة' });
+  assert(
+    (await call(a, 'support')).some((e) => e.kind === 'complaint' && e.title === item.tracking),
+  );
+  await call(s, path + 'reply', { message: 'test' }, 'POST', 403);
+  await call(a, path + 'reply', { message: 'جار المتابعة' });
+  const reply = (await call(c, 'support')).find((x) => x.kind === 'reply');
+  assert(reply);
+  await call(a, 'support/read', { key: reply.key });
+  assert(!(await call(c, 'support')).find((x) => x.kind === 'reply').seen);
+  await call(c, 'support/read', { key: reply.key });
+  assert((await call(c, 'support')).find((x) => x.kind === 'reply').seen);
+  const driver = 'pilot' + Date.now(),
+    { id: driverId } = await call(a, 'staff', {
+      fullName: 'سائق تجربة',
+      role: 'line_driver',
+      email: driver + '@aber.local',
+      password,
+    });
+  const d = await login(driver),
+    { id: vehicleId } = await call(a, 'vehicles', { plateNumber: driver, capacityKg: 100 });
+  const fromBranchId = branch('ALP'),
+    toBranchId = branch('DAM');
+  const create = (hours, crew) =>
+    call(a, 'trips', {
+      fromBranchId,
+      toBranchId,
+      departureAt: new Date(Date.now() + 3600000 * hours).toISOString(),
+      capacityKg: 100,
+      ...crew,
+    });
+  const empty = await create(1, {}),
+    t = await create(2, { driverId, vehicleId }),
+    prefix = 'trips/' + t.id + '/';
+  const suggestions = (kg) =>
+    call(
+      s,
+      'trips/suggest?originBranchId=' +
+        fromBranchId +
+        '&destBranchId=' +
+        toBranchId +
+        '&weightKg=' +
+        kg,
+    );
+  assert(!(await suggestions(1)).some((x) => x.id === empty.id));
+  await call(d, prefix + 'dispatch', { action: 'accept' });
+  await call(d, prefix + 'dispatch', { action: 'ready', branchId: fromBranchId });
+  assert((await suggestions(1)).some((x) => x.id === t.id && x.ready));
+  assert(!(await suggestions(101)).some((x) => x.id === t.id));
+  await call(s, prefix + 'assign', { shipmentId: receipt.id });
+  const scan = (type) => call(d, prefix + 'scan', { type, trackingNumber: item.tracking });
+  const status = (status, token = d) => call(token, prefix + 'status', { status }, 'PATCH');
+  await scan('load');
+  await status('in_transit');
+  await status('arrived');
+  await scan('arrive');
+  const shipment = 'shipments/' + receipt.id + '/';
+  await call(b, shipment + 'accept', {});
+  await call(b, shipment + 'deliver', { otp: receipt.deliveryOtp });
+  await status('closed', a);
+  await call(c, path + 'rating', { rating: 5 });
+  await call(c, path + 'rating', { rating: 4 }, 'POST', 409);
+  const final = (await call(c, 'requests')).items[0];
+  assert.equal(final.progress, 'delivered');
+  assert.equal(final.rating, 5);
+  const reportPath = 'reports/branch-daily?branchId=' + toBranchId;
+  const report = await call(a, reportPath),
+    entry = report.collections.find((x) => x.trackingNumber === item.tracking);
+  assert.equal(entry.amount, data.codAmount);
+  await call(a, 'reports/collections/' + entry.id + '/settle', {});
+  const after = await call(a, reportPath);
+  assert.equal(after.ledger.closing, report.ledger.closing - data.codAmount);
+}
+async function pricingJourney() {
+  const a = await login('admin'),
+    s = await login('staff'),
+    v = (await call(a, 'pricing')).prices.find((x) => x.from === 'ALP' && x.to === 'DAM');
+  assert(v);
+  await call(s, 'pricing', v, 'PUT', 403);
+  const estimate = () => call(null, 'public/estimate?from=ALP&to=DAM&weightKg=10&goodsType=normal');
+  const old = await estimate();
+  try {
+    await call(a, 'pricing', { ...v, base: v.base + 100 }, 'PUT');
+    assert.equal((await estimate()).price, old.price + 100);
+  } finally {
+    await call(a, 'pricing', v, 'PUT');
+  }
+}
+async function expenseJourney() {
+  const a = await login('admin'),
+    m = await login('branch'),
+    s = await login('staff');
+  const { branches } = await call(a, 'requests');
+  const id = (code) => branches.find((x) => x.code === code).id;
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Damascus' }).format(new Date()),
+    v = {
+      branchId: id('ALP'),
+      date,
+      amount: 123.75,
+      description: 'صيانة سيارة',
+      voucher: 'R' + Date.now(),
+    };
+  await call(s, 'expenses', v, 'POST', 403);
+  await call(m, 'expenses', { ...v, branchId: id('DAM') }, 'POST', 403);
+  await call(m, 'expenses', v);
+  await call(a, 'expenses', v, 'POST', 409);
+  const report = 'reports/branch-daily?branchId=' + v.branchId + '&date=' + date;
+  const r = await call(a, report),
+    l = r.ledger;
+  assert(l.expenses.some((x) => x.voucher === v.voucher && x.amount === v.amount));
+  assert.equal(l.opening + r.collectedCod - l.paid, l.closing);
+  assert(!(await call(s, report)).ledger);
+}
+try {
+  await pricingJourney();
+  await shipmentJourney();
+  await expenseJourney();
+  console.log('PASS', database);
+} finally {
+  server.close();
+  await pool.end();
+}

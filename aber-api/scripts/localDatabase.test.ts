@@ -23,7 +23,20 @@ describe('local database updates', () => {
 
 describe('new laptop', () => {
   it('orders all installation scripts and rejects gaps or duplicates', () => {
-    const files = ['001_a.sql', '002_b.sql', '003_c.sql', '004_d.sql', '005_e.sql','006_f.sql'];
+    const files = [
+      '001_a.sql',
+      '002_b.sql',
+      '003_c.sql',
+      '004_d.sql',
+      '005_e.sql',
+      '006_f.sql',
+      '007_g.sql',
+      '008_h.sql',
+      '009_i.sql',
+      '010_j.sql',
+      '011_k.sql',
+    ];
+    expect(() => installationFiles(files.slice(0, -1))).toThrow();
     expect(installationFiles([...files].reverse())).toEqual(files);
     expect(() => installationFiles(files.slice(1))).toThrow();
     expect(() => installationFiles([...files, '005_f.sql'])).toThrow();
