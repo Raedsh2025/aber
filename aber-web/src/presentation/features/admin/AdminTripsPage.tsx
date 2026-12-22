@@ -1,3 +1,4 @@
+import { RouteMap } from './RouteMap';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -77,6 +78,7 @@ export function AdminTripsPage(): JSX.Element {
           {creating ? 'إخفاء النموذج' : '+ رحلة جديدة'}
         </Button>
       </div>
+      <RouteMap trips={visible} branches={branches.items} />
       {creating && (
         <Card variant="highlight">
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">

@@ -30,6 +30,7 @@ export interface TripDto {
 }
 
 export interface TripSuggestion {
+  ready?: boolean;
   id: string;
   departureAt: string;
   freeKg: number;
@@ -191,14 +192,19 @@ export function createTripRepository(db: Queryable): TripRepository {
 
     async suggest(companyId, from, to, weightKg) {
       const { rows } = await db.query<TripSuggestion>(
-        `SELECT t.id, t.departure_at AS "departureAt", v.free_kg::float AS "freeKg"
+        `SELECT t.id, t.departure_at AS "departureAt", v.free_kg::float AS "freeKg",
+ (t.driver_ready_at IS NOT NULL AND t.driver_accepted_at IS NOT NULL) AS ready
            FROM trips t
            JOIN v_trip_load v ON v.trip_id = t.id
-          WHERE t.company_id = $1 AND t.from_branch_id = $2 AND t.to_branch_id = $3
+ JOIN users u ON u.id=t.driver_id AND u.company_id=t.company_id AND u.role='line_driver' AND u.is_active
+ JOIN vehicles car ON car.id=t.vehicle_id AND car.company_id=t.company_id AND car.is_active
+ WHERE t.company_id = $1 AND t.from_branch_id = $2 AND t.to_branch_id = $3
+ AND t.dispatch_alert IS NULL AND car.capacity_kg>=t.capacity_kg
+ AND (u.license_until IS NULL OR u.license_until>=(t.departure_at AT TIME ZONE 'Asia/Damascus')::date)
             AND t.status IN ('scheduled','loading')
             AND t.departure_at > now()
             AND v.free_kg >= $4
-          ORDER BY t.departure_at ASC, v.free_kg ASC
+          ORDER BY ready DESC,t.departure_at ASC, v.free_kg ASC,t.id
           LIMIT ${SUGGEST_LIMIT}`,
         [companyId, from, to, weightKg],
       );

@@ -38,6 +38,12 @@ export function TripAssignment({
           تحديث الرحلات
         </Button>
       </div>
+      {!tripId && (
+        <p className="text-sm text-muted">
+          تظهر الرحلات المزوّدة بسائق ومركبة وبسعة كافية. الأولوية للجاهزية ثم أقرب موعد ثم السعة
+          الأنسب.
+        </p>
+      )}
       {list.loading ? (
         <p>جارٍ تحميل الرحلات…</p>
       ) : list.error ? (
@@ -53,7 +59,8 @@ export function TripAssignment({
             <div>
               <p className="font-bold">{dateTimeFormatter.format(new Date(t.departureAt))}</p>
               <p className="text-small">
-                السعة المتبقية {t.freeKg} كغ · وزن الشحنة {weightKg} كغ
+                {!tripId && ('ready' in t && t.ready ? 'جاهزة · ' : 'بانتظار الجاهزية · ')}السعة
+                المتبقية {t.freeKg} كغ · وزن الشحنة {weightKg} كغ
               </p>
             </div>
             <Button
