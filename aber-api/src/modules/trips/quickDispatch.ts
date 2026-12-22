@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { withTransaction, type Queryable } from '../../db/pool';
-import type { AuthUser } from '../../middlewares/authenticate';
+import { isBranchRole, type AuthUser } from '../../middlewares/authenticate';
 import { authorize } from '../../middlewares/authorize';
 import { asyncHandler as h } from '../../shared/asyncHandler';
 import { AppError } from '../../shared/AppError';
@@ -34,7 +34,7 @@ async function preview(db: Queryable, user: AuthUser, id: string) {
     !s ||
     !user.companyId ||
     s.companyId !== user.companyId ||
-    (user.role === 'branch_manager' && user.branchId !== s.originBranchId)
+    (isBranchRole(user.role) && user.branchId !== s.originBranchId)
   )
     throw new AppError(404, 'NOT_FOUND', 'الشحنة غير متاحة لهذا الفرع');
   if (s.status !== 'received' || s.tripId)
@@ -89,7 +89,7 @@ async function preview(db: Queryable, user: AuthUser, id: string) {
 }
 export function createQuickDispatchRouter(db: Queryable, auth: RequestHandler) {
   const r = Router();
-  r.use(auth, authorize('branch_manager', 'system_admin'));
+  r.use(auth, authorize('branch_staff', 'branch_manager', 'system_admin'));
   r.get(
     '/:id',
     h(async (req, res) => {

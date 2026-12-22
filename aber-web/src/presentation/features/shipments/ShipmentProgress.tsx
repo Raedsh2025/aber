@@ -1,6 +1,6 @@
 import { PackageCheck, PackageOpen, Truck, Warehouse, Handshake, Check } from 'lucide-react';
 import type { JSX } from 'react';
-import type { ShipmentDetail, ShipmentStatus } from '@/domain/entities/Shipment';
+import type { ShipmentStatus } from '@/domain/entities/Shipment';
 
 const stages = [
   { key: 'received', label: 'الاستلام', icon: PackageOpen },
@@ -10,8 +10,23 @@ const stages = [
   { key: 'delivered', label: 'التسليم', icon: Handshake },
 ] as const;
 
-export function ShipmentProgress({ shipment }: { shipment: ShipmentDetail }): JSX.Element {
-  const recorded = new Set<ShipmentStatus>(shipment.tracking.history.map((h) => h.status));
+export function ShipmentProgress({
+  shipment,
+}: {
+  shipment: { status: ShipmentStatus; tracking?: { history: { status: ShipmentStatus }[] } };
+}): JSX.Element {
+  const recorded = new Set<ShipmentStatus>(
+    shipment.tracking?.history.map((h) => h.status) ??
+      stages
+        .slice(
+          0,
+          Math.max(
+            0,
+            stages.findIndex((x) => x.key === shipment.status),
+          ),
+        )
+        .map((x) => x.key),
+  );
   recorded.add(shipment.status);
   const paused = shipment.status === 'issue' || shipment.status === 'returned';
   return (

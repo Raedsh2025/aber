@@ -4,11 +4,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import type { ShipmentDetail, ShipmentStatus } from '@/domain/entities/Shipment';
 
+const getManifest = vi.fn(),
+  scan = vi.fn();
 const suggest = vi.fn();
 const setAssignment = vi.fn();
 const getByTracking = vi.fn();
 vi.mock('@/app/container', () => ({
   tripRepository: {
+    getManifest: (...args: unknown[]) => getManifest(...args),
+    scan: (...args: unknown[]) => scan(...args),
     suggest: (...args: unknown[]) => suggest(...args),
     setAssignment: (...args: unknown[]) => setAssignment(...args),
   },
@@ -87,6 +91,36 @@ describe('ShipmentDetailPage status actions', () => {
     await waitFor(() => expect(getByTracking).toHaveBeenCalledTimes(2));
   });
 
+  it('confirms physical loading from the origin employee detail page', async () => {
+    getByTracking
+      .mockResolvedValueOnce({ ...shipment('received'), tripId: 't1' })
+      .mockResolvedValue(shipment('loaded'));
+    getManifest.mockResolvedValue({
+      trip: {
+        id: 't1',
+        status: 'scheduled',
+        driverId: 'd',
+        vehicleId: 'v',
+        driverReadyAt: 'now',
+        driverAcceptedAt: 'now',
+        departureAt: '2026-04-04T10:00:00Z',
+      },
+      shipments: [shipment('received')],
+    });
+    scan.mockResolvedValue({ duplicate: false });
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    renderPage('o');
+    const load = await screen.findByText('تأكيد تحميل الشحنة');
+    fireEvent.click(load);
+    expect(scan).not.toHaveBeenCalled();
+    fireEvent.click(load);
+    await screen.findByText(/تم التحميل. يؤكد السائق/);
+    expect(scan).toHaveBeenCalledWith('t1', 'AB260000001', 'load');
+    confirm.mockRestore();
+  });
   it('offers only the last stage for incident resolution', async () => {
     const s = shipment('issue');
     s.tracking.history.unshift({ status: 'loaded', changedAt: s.createdAt });
@@ -105,7 +139,7 @@ describe('ShipmentDetailPage status actions', () => {
     getByTracking.mockResolvedValue(shipment('received'));
     suggest.mockResolvedValue([]);
     renderPage('o');
-    await screen.findByText('تغيير الحالة');
+    await screen.findByText('تسجيل مشكلة أو إرجاع');
     expect(buttons()).toEqual(expect.arrayContaining(['مرتجعة', 'مشكلة']));
 
     expect(buttons()).not.toContain('في الطريق');
@@ -127,7 +161,7 @@ describe('ShipmentDetailPage status actions', () => {
   it('hides destination actions at the origin after arrival', async () => {
     getByTracking.mockResolvedValue(shipment('arrived'));
     renderPage('o');
-    await screen.findByText('تغيير الحالة');
+    await screen.findByText('تسجيل مشكلة');
     expect(buttons()).not.toContain('مرتجعة');
     expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
   });
@@ -142,7 +176,7 @@ describe('ShipmentDetailPage status actions', () => {
     getByTracking.mockResolvedValue(shipment('delivered'));
     renderPage();
     await screen.findByText('سجل الحالات');
-    expect(screen.queryByText('تغيير الحالة')).toBeNull();
+    expect(screen.queryByText('تسجيل مشكلة')).toBeNull();
     expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
   });
 });

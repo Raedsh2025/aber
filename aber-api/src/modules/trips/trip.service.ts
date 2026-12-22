@@ -395,7 +395,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
       });
     },
     async scan(user, tripId, body) {
-      const branchLoad = user.role === 'branch_manager' && body.type === 'load';
+      const branchLoad = isBranchRole(user.role) && body.type === 'load';
       if (!branchLoad && user.role !== 'line_driver' && user.role !== 'system_admin') {
         throw new AppError(403, 'FORBIDDEN', 'المسح غير متاح لهذا الحساب');
       }
@@ -404,7 +404,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         assertTripAccess(user, trip);
 
         if (branchLoad && user.branchId !== trip.fromBranchId)
-          throw new AppError(403, 'FORBIDDEN', 'التحميل متاح لمدير فرع الإرسال فقط');
+          throw new AppError(403, 'FORBIDDEN', 'التحميل متاح لفرع الإرسال فقط');
         const found = await tx.shipments.findByTracking(body.trackingNumber);
         if (!found || found.tripId !== tripId) {
           throw new AppError(409, 'NOT_IN_TRIP', 'هذه الشحنة ليست ضمن بيان الرحلة');

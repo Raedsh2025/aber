@@ -134,10 +134,13 @@ async function shipmentJourney() {
   assert(!(await assigned()));
   await call(manager, prefix + 'assign', { shipmentId: receipt.id });
   assert.equal((await assigned()).status, 'received');
+  const progress = (await call(c, 'requests')).items[0];
+  assert(progress.assigned && !progress.tripId);
   assert.equal((await call(manager, 'requests')).items.find((x) => x.id === id).tripId, t.id);
   const load = { type: 'load', trackingNumber: item.tracking };
   await call(manager, prefix + 'scan', load, 'POST', 409);
-  await call(s, prefix + 'scan', load, 'POST', 403);
+  await call(s, prefix + 'scan', load, 'POST', 409);
+  await call(b, prefix + 'scan', load, 'POST', 403);
   const other = 'manager' + Date.now();
   await call(a, 'staff', {
     fullName: 'مدير الوجهة',
@@ -161,7 +164,11 @@ async function shipmentJourney() {
   await call(manager, prefix + 'scan', { ...load, type: 'arrive' }, 'POST', 403);
   await scan('arrive');
   const shipment = 'shipments/' + receipt.id + '/';
+  const track = () => call(null, 'public/track/' + receipt.trackingNumber);
+  assert.equal((await track()).readyForPickup, false);
   await call(b, shipment + 'accept', {});
+  assert.equal((await track()).readyForPickup, true);
+  assert.equal((await call(c, 'requests')).items[0].readyForPickup, true);
   await call(b, shipment + 'deliver', { otp: receipt.deliveryOtp });
   await status('closed', a);
   await call(c, path + 'rating', { rating: 5 });
@@ -178,17 +185,18 @@ async function shipmentJourney() {
   assert.equal(after.ledger.closing, report.ledger.closing - data.codAmount);
   const parcel = await call(manager, 'shipments', data);
   const endpoint = 'quick-dispatch/' + parcel.id;
-  await call(s, endpoint, undefined, 'GET', 403);
+  await call(b, endpoint, undefined, 'GET', 404);
+  await call(c, endpoint, undefined, 'GET', 403);
   await call(await login(other), endpoint, undefined, 'GET', 404);
-  const { option } = await call(manager, endpoint);
+  const { option } = await call(s, endpoint);
   assert(option && !option.busy && option.capacity >= parcel.weightKg);
   const { driverId: pilot, vehicleId: car, departureAt, arrivalAt } = option;
   const booking = { driverId: pilot, vehicleId: car, departureAt, arrivalAt };
   await call(manager, endpoint, { ...booking, arrivalAt: departureAt }, 'POST', 409);
   const beforeCount = (await call(a, 'trips')).length;
   const attempts = await Promise.allSettled([
-    call(manager, endpoint, booking),
-    call(manager, endpoint, booking),
+    call(s, endpoint, booking),
+    call(s, endpoint, booking),
   ]);
   assert.equal(attempts.filter((x) => x.status === 'fulfilled').length, 1);
   const created = attempts.find((x) => x.status === 'fulfilled').value;
@@ -197,6 +205,14 @@ async function shipmentJourney() {
   assert(
     (await call(d, 'trips/' + created.id + '/manifest')).shipments.some((x) => x.id === parcel.id),
   );
+  const route = 'trips/' + created.id + '/';
+  await call(d, route + 'dispatch', { action: 'accept' });
+  await call(d, route + 'dispatch', { action: 'ready', branchId: fromBranchId });
+  const staffLoad = { type: 'load', trackingNumber: parcel.trackingNumber };
+  await call(b, route + 'scan', staffLoad, 'POST', 403);
+  await call(s, route + 'scan', { ...staffLoad, type: 'arrive' }, 'POST', 403);
+  await call(s, route + 'scan', staffLoad);
+  assert.equal((await call(d, route + 'manifest')).shipments[0].status, 'loaded');
   const next = await call(manager, 'shipments', data);
   assert.equal((await call(manager, 'quick-dispatch/' + next.id)).reason, 'existing');
   assert((await suggestions(4)).some((x) => x.id === created.id));

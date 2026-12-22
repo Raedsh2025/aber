@@ -1,3 +1,5 @@
+import { ShipmentProgress } from '../shipments/ShipmentProgress';
+import { customerStep } from './customerStep';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Calculator, ArrowLeft, Search, ScanBarcode, MapPinned } from 'lucide-react';
@@ -19,8 +21,8 @@ export function TrackPage() {
   }, [location]);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (result) panel.current?.scrollIntoView?.({ block: 'center' });
-  }, [result]);
+    if (result?.trackingNumber) panel.current?.scrollIntoView?.({ block: 'center' });
+  }, [result?.trackingNumber]);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (number.trim() && !loading) void track(number.trim().toUpperCase()).catch(() => undefined);
@@ -113,19 +115,11 @@ export function TrackPage() {
                 {result.originGovernorate} ← {result.destGovernorate} · توقيت دمشق
               </p>
               <p className="mb-5 rounded-md bg-tint p-3 font-semibold text-navy-900">
-                {
-                  {
-                    received: 'سجّل الفرع شحنتك وتنتظر التحميل.',
-                    loaded: 'تم تحميل الشحنة بانتظار انطلاق الرحلة.',
-                    in_transit: 'غادرت الشحنة فرع الإرسال. سيظهر التحديث التالي بعد تسجيل الوصول.',
-                    arrived:
-                      'سُجّل الوصول. تأكّد من جاهزية الشحنة لدى فرع الوجهة قبل التوجّه للاستلام.',
-                    delivered: 'اكتمل التسليم للمستلم.',
-                    issue: 'هناك مشكلة قيد المتابعة. تواصل مع فرع الإرسال واذكر رقم البوليصة.',
-                    returned: 'سُجّل إرجاع الشحنة. راجع فرع الإرسال لمعرفة التفاصيل.',
-                  }[result.status]
-                }
+                {customerStep(result.status, result.assigned, result.readyForPickup)}
               </p>
+              <div className="mb-6">
+                <ShipmentProgress shipment={{ status: result.status, tracking: result }} />
+              </div>
               <Timeline items={result.history} />
             </Card>
           </div>

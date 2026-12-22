@@ -124,8 +124,7 @@ export function TripManifestPage(): JSX.Element {
       : next === 'closed' &&
         (summary.notLoaded.length > 0 || summary.missing.length > 0 || waiting > 0 || issues > 0);
   const scanType = scanTypeFor(trip.status);
-  const branchLoad =
-    user?.role === 'branch_manager' && user.branchId === trip.fromBranchId && scanType === 'load';
+  const branchLoad = branch && user?.branchId === trip.fromBranchId && scanType === 'load';
   const ready = !!trip.driverReadyAt && !!trip.vehicleId && !!trip.driverId && !trip.dispatchAlert;
   const canProceed = next === 'closed' ? !trip.dispatchAlert : ready;
   const arrival = scanType === 'arrive' || trip.status === 'closed';

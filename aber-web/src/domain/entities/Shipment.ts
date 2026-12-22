@@ -35,6 +35,8 @@ export interface StatusHistoryItem {
 
 /** What a customer sees on the public tracking page (no sensitive data). */
 export interface PublicTracking {
+  assigned?: boolean;
+  readyForPickup?: boolean;
   trackingNumber: string;
   status: ShipmentStatus;
   originGovernorate: string;

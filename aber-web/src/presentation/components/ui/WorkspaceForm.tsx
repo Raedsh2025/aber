@@ -6,9 +6,11 @@ import { Spinner } from './Spinner';
 import { ErrorState } from './ErrorState';
 export function Resource<T>({
   path,
+  poll = false,
   children,
 }: {
   path: string;
+  poll?: boolean;
   children: (data: T, reload: () => void) => ReactNode;
 }) {
   const [state, setState] = useState<{ data: T } | { error: string }>();
@@ -19,17 +21,32 @@ export function Resource<T>({
   }
   useEffect(() => {
     let active = true;
-    read<T>(path)
-      .then((data) => {
-        if (active) setState({ data });
-      })
-      .catch((e: Error) => {
-        if (active) setState({ error: e.message });
-      });
+    let pending = false;
+    const load = () => {
+      if (pending) return;
+      pending = true;
+      void read<T>(path)
+        .then((data) => {
+          if (active) setState({ data });
+        })
+        .catch((e: Error) => {
+          if (active) setState((old) => (old && 'data' in old ? old : { error: e.message }));
+        })
+        .finally(() => {
+          pending = false;
+        });
+    };
+    load();
+    const timer = poll
+      ? window.setInterval(() => {
+          if (document.visibilityState === 'visible') load();
+        }, 15000)
+      : undefined;
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
-  }, [path, version]);
+  }, [path, version, poll]);
   if (!state) return <Spinner />;
   if ('error' in state) return <ErrorState message={state.error} onRetry={refresh} />;
   return <>{children(state.data, refresh)}</>;

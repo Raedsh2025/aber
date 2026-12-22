@@ -1,3 +1,5 @@
+import { ShipmentProgress } from './shipments/ShipmentProgress';
+import { customerStep } from './tracking/customerStep';
 import { TripAssignment } from './shipments/TripAssignment';
 import type { Shipment } from '@/domain/entities/Shipment';
 import { useState } from 'react';
@@ -28,6 +30,8 @@ type Item = {
   tracking: string;
   tripId: string | null;
   progress: ShipmentStatus;
+  assigned: boolean;
+  readyForPickup: boolean;
   weight: number;
   price: number;
   createdAt: string;
@@ -188,6 +192,7 @@ export function RequestsPage() {
       )}
       <Resource<{ items: Item[]; branches: Branch[] }>
         key={user?.id + (receipt?.tripId ?? '')}
+        poll={customer}
         path="/requests"
       >
         {({ items, branches }, reload) => (
@@ -298,6 +303,19 @@ export function RequestsPage() {
                     {GOODS_TYPE_LABEL[p.goodsType]} · {item.weight ?? p.weightKg} كغ · تحصيل{' '}
                     {p.codAmount.toLocaleString()} ل.س
                   </p>
+                  {item.tracking && customer && (
+                    <div className="rounded-md bg-tint p-3 text-navy-900" role="status">
+                      <strong>
+                        {customerStep(item.progress, item.assigned, item.readyForPickup)}
+                      </strong>
+                      {!['issue', 'returned'].includes(item.progress) && (
+                        <ShipmentProgress shipment={{ status: item.progress }} />
+                      )}
+                      <p className="mt-1 text-sm">
+                        آخر حالة للبوليصة <bdi>{item.tracking}</bdi> · تتحدّث تلقائيًا
+                      </p>
+                    </div>
+                  )}
                   {item.tracking && (customer || user?.role === 'system_admin') && (
                     <div className="grid gap-3 rounded-lg bg-tint p-3">
                       {item.complaint && <p className="break-words">الشكوى · {item.complaint}</p>}

@@ -117,7 +117,9 @@ function createFakeRepo() {
               status: s.status,
               originGovernorate: 'دمشق',
               destGovernorate: 'حلب',
-              history: [{ status: s.status, changedAt: s.createdAt, note: 'private', actorName: 'موظف' }],
+              history: [
+                { status: s.status, changedAt: s.createdAt, note: 'private', actorName: 'موظف' },
+              ],
             }
           : undefined,
       );
@@ -229,8 +231,12 @@ describe('shipmentService.changeStatus', () => {
     await expect(service.changeStatus(user, s.id, 'returned')).rejects.toMatchObject({
       code: 'RESOLVE_ISSUE',
     });
-    await expect(service.changeStatus(user,s.id,'loaded','  ')).rejects.toMatchObject({code:'RESOLUTION_REQUIRED'});
-    expect((await service.changeStatus(user, s.id, 'loaded','تم فحص الطرد')).status).toBe('loaded');
+    await expect(service.changeStatus(user, s.id, 'loaded', '  ')).rejects.toMatchObject({
+      code: 'RESOLUTION_REQUIRED',
+    });
+    expect((await service.changeStatus(user, s.id, 'loaded', 'تم فحص الطرد')).status).toBe(
+      'loaded',
+    );
   });
 
   it('forces delivery through the OTP endpoint', async () => {
@@ -359,7 +365,15 @@ describe('shipmentService.trackPublic', () => {
     const detail = await service.getByTracking(makeUser('branch_staff'), s.trackingNumber);
     expect(detail.tracking.history[0].note).toBe('private');
     expect(Object.keys(data).sort()).toEqual(
-      ['destGovernorate', 'history', 'originGovernorate', 'status', 'trackingNumber'].sort(),
+      [
+        'assigned',
+        'readyForPickup',
+        'destGovernorate',
+        'history',
+        'originGovernorate',
+        'status',
+        'trackingNumber',
+      ].sort(),
     );
   });
   it('returns 404 for an unknown number', async () => {

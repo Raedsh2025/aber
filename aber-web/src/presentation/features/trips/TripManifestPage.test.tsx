@@ -102,6 +102,11 @@ it('limits branch users to reviewing the manifest', async () => {
   expect(screen.getByText('العودة إلى الرحلات').getAttribute('href')).toBe('/branch/trips');
 });
 
+it('lets the origin employee scan ready parcels without departing', async () => {
+  show('branch_staff', ['AB01'], 'o', 'loading');
+  expect(await screen.findByText('تشغيل الكاميرا')).toBeTruthy();
+  expect(screen.queryByText('انطلاق الرحلة')).toBeNull();
+});
 it('lets the origin manager scan loads without starting the trip', async () => {
   show('branch_manager', ['AB01'], 'o', 'scheduled');
   expect(await screen.findByText('تشغيل الكاميرا')).toBeTruthy();

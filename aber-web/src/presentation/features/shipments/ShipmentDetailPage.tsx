@@ -1,3 +1,4 @@
+import { useTripRefresh } from '../trips/hooks/useTripRefresh';
 import { isBranchRole } from '@/domain/entities/User';
 import { AcceptShipment, ReissueCode } from './Handover';
 import { ShipmentProgress } from './ShipmentProgress';
@@ -43,6 +44,7 @@ export function ShipmentDetailPage(): JSX.Element {
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
+  useTripRefresh(reload);
   useEffect(() => {
     let cancelled = false;
     shipmentRepository
@@ -216,8 +218,31 @@ export function ShipmentDetailPage(): JSX.Element {
               key={shipment.id + (shipment.tripId ?? '')}
               shipment={shipment}
               onAssignment={reload}
+              onLoaded={reload}
             />
           )}
+          {operator &&
+            ['received', 'loaded', 'in_transit'].includes(shipment.status) &&
+            (shipment.status !== 'received' || (!origin && !manager)) && (
+              <Card variant="highlight" className="grid gap-3">
+                <strong>الخطوة التالية</strong>
+                <p>
+                  {shipment.status === 'loaded'
+                    ? 'تم التحميل. يؤكد السائق الانطلاق من كشف الرحلة بعد اكتمال تحميل الطرود.'
+                    : shipment.status === 'in_transit'
+                      ? 'في الطريق. يؤكد السائق وصول الرحلة ويمسح الطرد، ثم يستلم فرع الوجهة العهدة.'
+                      : 'بانتظار تحميل الطرد في فرع الإرسال.'}
+                </p>
+                {shipment.tripId && (
+                  <Link
+                    className="font-bold underline"
+                    to={(manager ? '/admin/trips/' : '/branch/trips/') + shipment.tripId}
+                  >
+                    فتح كشف الرحلة
+                  </Link>
+                )}
+              </Card>
+            )}
           {operator && shipment.status === 'arrived' && !shipment.acceptedAt && (
             <Card variant="highlight" className="grid gap-3">
               <h3 className="font-bold text-navy-900">بانتظار استلام فرع الوجهة</h3>
@@ -297,7 +322,13 @@ export function ShipmentDetailPage(): JSX.Element {
 
           {options.length > 0 && (
             <Card className="no-print">
-              <h3 className="mb-3 font-bold text-navy-900">تغيير الحالة</h3>
+              <h3 className="mb-3 font-bold text-navy-900">
+                {shipment.status === 'issue'
+                  ? 'معالجة المشكلة'
+                  : options.includes('returned')
+                    ? 'تسجيل مشكلة أو إرجاع'
+                    : 'تسجيل مشكلة'}
+              </h3>
               <div className="mb-3">
                 <Input
                   label={

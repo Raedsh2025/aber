@@ -53,6 +53,8 @@ export interface NewCollection {
 }
 
 export interface TrackingDetails {
+  assigned?: boolean;
+  readyForPickup?: boolean;
   trackingNumber: string;
   status: ShipmentStatus;
   originGovernorate: string;
@@ -269,11 +271,13 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       const head = await db.query<{
         id: string;
         trackingNumber: string;
+        assigned: boolean;
+        readyForPickup: boolean;
         status: ShipmentStatus;
         originGovernorate: string;
         destGovernorate: string;
       }>(
-        `SELECT s.id, s.tracking_number AS "trackingNumber", s.status,
+        `SELECT s.id, s.tracking_number AS "trackingNumber", s.status, s.trip_id IS NOT NULL AS assigned, (s.status='arrived' AND s.accepted_at IS NOT NULL) AS "readyForPickup",
                 og.name_ar AS "originGovernorate", dg.name_ar AS "destGovernorate"
            FROM shipments s
            JOIN branches ob ON ob.id = s.origin_branch_id
@@ -296,6 +300,8 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       return {
         trackingNumber: row.trackingNumber,
         status: row.status,
+        assigned: row.assigned,
+        readyForPickup: row.readyForPickup,
         originGovernorate: row.originGovernorate,
         destGovernorate: row.destGovernorate,
         history: history.rows,

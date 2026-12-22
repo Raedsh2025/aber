@@ -301,6 +301,8 @@ export function createShipmentService(
       const { trackingNumber: number, status, originGovernorate, destGovernorate, history } = data;
       return {
         trackingNumber: number,
+        assigned: data.assigned,
+        readyForPickup: data.readyForPickup,
         status,
         originGovernorate,
         destGovernorate,
