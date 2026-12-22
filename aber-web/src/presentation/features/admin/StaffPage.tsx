@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/presentation/stores/authStore';
 import { EditRecord } from './EditRecord';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -20,6 +21,8 @@ import { useBranchList, useStaffList } from './hooks';
 import { ListState } from './ListState';
 
 export function StaffPage(): JSX.Element {
+  const user = useAuthStore((s) => s.user);
+  const local = user?.role === 'branch_manager';
   const staff = useStaffList();
   const branches = useBranchList();
   const [adding, setAdding] = useState(false);
@@ -40,7 +43,7 @@ export function StaffPage(): JSX.Element {
     formState: { errors },
   } = useForm<CreateStaffForm>({
     resolver: zodResolver(createStaffSchema),
-    defaultValues: { role: 'branch_staff' },
+    defaultValues: { role: 'branch_staff', branchId: local ? (user?.branchId ?? '') : undefined },
   });
   const role = useWatch({ control, name: 'role' });
 
@@ -69,7 +72,7 @@ export function StaffPage(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <DirectoryHeader
-        title="الموظفون والسائقون"
+        title={local ? 'فريق الفرع' : 'الموظفون والسائقون'}
         total={staff.items.length}
         action="إضافة حساب"
         onAdd={() => setAdding(true)}
@@ -92,7 +95,12 @@ export function StaffPage(): JSX.Element {
             />
             <Select label="الدور" {...register('role')}>
               <option value="branch_staff">{STAFF_ROLE_LABEL.branch_staff}</option>
-              <option value="line_driver">{STAFF_ROLE_LABEL.line_driver}</option>
+              {!local && (
+                <>
+                  <option value="branch_manager">مدير الفرع</option>
+                  <option value="line_driver">{STAFF_ROLE_LABEL.line_driver}</option>
+                </>
+              )}
             </Select>
             <Input
               label="البريد الإلكتروني"
@@ -118,7 +126,7 @@ export function StaffPage(): JSX.Element {
               error={errors.phone?.message}
               {...register('phone')}
             />
-            {branches.error && role === 'branch_staff' && (
+            {branches.error && role !== 'line_driver' && (
               <p role="alert" className="text-danger">
                 {branches.error}{' '}
                 <button type="button" onClick={branches.refresh}>
@@ -126,14 +134,16 @@ export function StaffPage(): JSX.Element {
                 </button>
               </p>
             )}
-            {role === 'branch_staff' && (
+            {role !== 'line_driver' && (
               <Select label="الفرع" error={errors.branchId?.message} {...register('branchId')}>
                 <option value="">اختر...</option>
-                {branches.items.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
+                {branches.items
+                  .filter((b) => !local || b.id === user?.branchId)
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
               </Select>
             )}
             {save.error && (
@@ -158,34 +168,40 @@ export function StaffPage(): JSX.Element {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Select
-          label="نوع الحساب"
-          value={filter}
-          onChange={(e) => {
-            setFilter(e.target.value);
-            if (e.target.value === 'line_driver') setScope('');
-          }}
-        >
-          <option value="">كل الأدوار</option>
-          {Object.entries(STAFF_ROLE_LABEL).map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="تصفية حسب الفرع"
-          disabled={filter === 'line_driver'}
-          value={scope}
-          onChange={(e) => setScope(e.target.value)}
-        >
-          <option value="">كل الفروع</option>
-          {branches.items.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
+        {!local && (
+          <>
+            <Select
+              label="نوع الحساب"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                if (e.target.value === 'line_driver') setScope('');
+              }}
+            >
+              <option value="">كل الأدوار</option>
+              {Object.entries(STAFF_ROLE_LABEL).map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="تصفية حسب الفرع"
+              disabled={filter === 'line_driver'}
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+            >
+              <option value="">كل الفروع</option>
+              {branches.items
+                .filter((b) => !local || b.id === user?.branchId)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </Select>
+          </>
+        )}
       </DirectoryFilters>
       <ListState
         loading={staff.loading}
@@ -221,7 +237,7 @@ export function StaffPage(): JSX.Element {
                   <span className="rounded-full bg-gold-500/15 px-3 py-0.5 font-semibold text-[#755511]">
                     {STAFF_ROLE_LABEL[m.role]}
                   </span>
-                  {m.role === 'branch_staff' && (
+                  {m.role !== 'line_driver' && (
                     <span className="text-muted">{branchName(m.branchId)}</span>
                   )}
                 </span>

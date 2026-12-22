@@ -1,3 +1,4 @@
+import { isBranchRole } from '../../middlewares/authenticate';
 import type { AuthUser } from '../../middlewares/authenticate';
 import { AppError } from '../../shared/AppError';
 import { canTransition } from '../../shared/domain/shipmentStatus';
@@ -59,7 +60,7 @@ function assertTripAccess(user: AuthUser, trip: TripDto): void {
     throw new AppError(403, 'FORBIDDEN', 'هذه الرحلة ليست مسندة إليك');
   }
   if (
-    user.role === 'branch_staff' &&
+    isBranchRole(user.role) &&
     user.branchId !== trip.fromBranchId &&
     user.branchId !== trip.toBranchId
   ) {
@@ -157,19 +158,19 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
 
     list(user, filters) {
       const companyId = requireCompany(user);
-      if (user.role === 'branch_staff' && !user.branchId) {
+      if (isBranchRole(user.role) && !user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
       }
       return repos.trips.list(
         filters,
         companyId,
         user.role === 'line_driver' ? user.id : null,
-        user.role === 'branch_staff' ? user.branchId : null,
+        isBranchRole(user.role) ? user.branchId : null,
       );
     },
 
     suggest(user, q) {
-      if (user.role === 'branch_staff' && q.originBranchId !== user.branchId) {
+      if (isBranchRole(user.role) && q.originBranchId !== user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'يمكنك اقتراح رحلات الانطلاق من فرعك فقط');
       }
       return repos.trips.suggest(
@@ -192,7 +193,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         // Lock the trip first so two assignments cannot both pass the capacity check.
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
-        if (user.role === 'branch_staff' && user.branchId !== trip.fromBranchId) {
+        if (isBranchRole(user.role) && user.branchId !== trip.fromBranchId) {
           throw new AppError(403, 'FORBIDDEN', 'إسناد الشحنات متاح لفرع الانطلاق فقط');
         }
         if (trip.status !== 'scheduled' && trip.status !== 'loading') {
@@ -342,7 +343,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         assertTripAccess(user, trip);
         if (
           user.role !== 'system_admin' &&
-          !(user.role === 'branch_staff' && user.branchId === trip.fromBranchId)
+          !(isBranchRole(user.role) && user.branchId === trip.fromBranchId)
         )
           throw new AppError(403, 'FORBIDDEN', 'فك الإسناد متاح لفرع الانطلاق أو الإدارة العامة');
         if (trip.status !== 'scheduled' && trip.status !== 'loading')

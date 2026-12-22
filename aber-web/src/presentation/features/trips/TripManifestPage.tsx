@@ -1,3 +1,4 @@
+import { isBranchRole } from '@/domain/entities/User';
 import { CheckCircle2, Circle, ScanLine, TriangleAlert } from 'lucide-react';
 import type { JSX } from 'react';
 import { useCallback, useState, type FormEvent } from 'react';
@@ -95,7 +96,7 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
 export function TripManifestPage(): JSX.Element {
   const [pendingOnly, setPendingOnly] = useState(false);
   const user = useAuthStore((s) => s.user);
-  const branch = user?.role === 'branch_staff';
+  const branch = isBranchRole(user?.role);
   const manager = user?.role === 'system_admin';
   const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);

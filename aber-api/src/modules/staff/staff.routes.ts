@@ -14,7 +14,7 @@ const currentUser = (req: Request): NonNullable<Request['user']> => {
 
 export function createStaffRouter(service: StaffService, authenticate: RequestHandler): Router {
   const router = Router();
-  router.use(authenticate, authorize('system_admin'));
+  router.use(authenticate, authorize('system_admin', 'branch_manager'));
 
   router.get(
     '/',
@@ -33,7 +33,7 @@ export function createStaffRouter(service: StaffService, authenticate: RequestHa
   );
   router.patch(
     '/:id',
-    authorize('system_admin'),
+    authorize('system_admin', 'branch_manager'),
     validateBody(updateStaffBody),
     asyncHandler(async (req, res) => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');

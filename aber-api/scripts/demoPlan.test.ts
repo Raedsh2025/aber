@@ -15,7 +15,7 @@ describe('demo plan', () => {
   it('covers every role and branch with unique accounts', () => {
     const roles = USERS.map((u) => u.role);
     expect(new Set(roles)).toEqual(
-      new Set(['system_admin', 'branch_staff', 'line_driver']),
+      new Set(['system_admin', 'branch_manager', 'branch_staff', 'line_driver']),
     );
     expect(roles.filter((r) => r === 'branch_staff')).toHaveLength(3);
     expect(new Set(USERS.map((u) => u.email)).size).toBe(USERS.length);

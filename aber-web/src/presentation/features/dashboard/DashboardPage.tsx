@@ -1,3 +1,4 @@
+import { isBranchRole } from '@/domain/entities/User';
 import { TaskCenter } from './TaskCenter';
 import { DriverTripsPage } from '../trips/DriverTripsPage';
 import { ChevronLeft, Banknote, CheckCircle2, PackagePlus, Package, Truck } from 'lucide-react';
@@ -145,7 +146,7 @@ export function DashboardPage(): JSX.Element {
   const user = useAuthStore((s) => s.user);
   if (!user) return <></>;
   if (user.role === 'customer') return <Navigate to="/" replace />;
-  const hasShipments = user.role === 'branch_staff' || user.role === 'system_admin';
+  const hasShipments = isBranchRole(user.role) || user.role === 'system_admin';
 
   return (
     <div className="flex flex-col gap-6">

@@ -14,10 +14,10 @@ export const createStaffSchema = z
       .or(z.literal(''))
       .optional(),
     password: z.string().min(MIN_PASSWORD_LENGTH, 'كلمة المرور 8 أحرف على الأقل'),
-    role: z.enum(['branch_staff', 'line_driver']),
+    role: z.enum(['branch_staff', 'branch_manager', 'line_driver']),
     branchId: z.string().optional(),
   })
-  .refine((v) => v.role !== 'branch_staff' || !!v.branchId, {
+  .refine((v) => v.role === 'line_driver' || !!v.branchId, {
     message: 'اختر فرع الموظف',
     path: ['branchId'],
   });
@@ -34,6 +34,6 @@ export const makeCreateStaff =
       phone: form.phone || undefined,
       password: form.password,
       role: form.role,
-      branchId: form.role === 'branch_staff' ? form.branchId : undefined,
+      branchId: form.role !== 'line_driver' ? form.branchId : undefined,
     });
   };

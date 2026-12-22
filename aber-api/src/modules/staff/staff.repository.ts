@@ -1,7 +1,7 @@
 import type { UpdateStaffBody } from './staff.schema';
 import type { Queryable } from '../../db/pool';
 
-export type StaffRole = 'branch_staff' | 'line_driver';
+export type StaffRole = 'branch_staff' | 'branch_manager' | 'line_driver';
 
 export interface StaffDto {
   id: string;
@@ -24,8 +24,8 @@ export interface NewStaff {
 }
 
 export interface StaffRepository {
-  update(companyId: string, id: string, body: UpdateStaffBody): Promise<boolean>;
-  listByCompany(companyId: string): Promise<StaffDto[]>;
+  update(companyId: string, id: string, body: UpdateStaffBody, branch?: string): Promise<boolean>;
+  listByCompany(companyId: string, branch?: string): Promise<StaffDto[]>;
   branchBelongsToCompany(branchId: string, companyId: string): Promise<boolean>;
   /** Returns undefined when the email is already used. */
   insert(staff: NewStaff): Promise<StaffDto | undefined>;
@@ -36,19 +36,19 @@ const COLUMNS = `id, full_name AS "fullName", email, phone, role, branch_id AS "
 // Repository: SQL only. No business rules here.
 export function createStaffRepository(db: Queryable): StaffRepository {
   return {
-    async update(companyId, id, b) {
+    async update(companyId, id, b, branch) {
       const result = await db.query(
-        `UPDATE users SET updated_at=now(),full_name=$3,phone=$4,is_active=CASE WHEN $5 THEN false ELSE is_active END WHERE company_id=$1 AND id=$2 AND role IN ('branch_staff','line_driver')`,
-        [companyId, id, b.fullName, b.phone ?? null, b.deactivate === true],
+        `UPDATE users SET updated_at=now(),full_name=$3,phone=$4,is_active=CASE WHEN $5 THEN false ELSE is_active END WHERE company_id=$1 AND id=$2 AND role IN ('branch_staff','branch_manager','line_driver') AND ($6::uuid IS NULL OR (branch_id=$6 AND role='branch_staff'))`,
+        [companyId, id, b.fullName, b.phone ?? null, b.deactivate === true, branch ?? null],
       );
       return result.rowCount === 1;
     },
-    async listByCompany(companyId) {
+    async listByCompany(companyId, branch) {
       const { rows } = await db.query<StaffDto>(
         `SELECT ${COLUMNS} FROM users
-          WHERE company_id = $1 AND role IN ('branch_staff', 'line_driver')
+          WHERE company_id = $1 AND role IN ('branch_staff','branch_manager','line_driver') AND ($2::uuid IS NULL OR (branch_id=$2 AND role='branch_staff'))
           ORDER BY role, full_name`,
-        [companyId],
+        [companyId, branch ?? null],
       );
       return rows;
     },

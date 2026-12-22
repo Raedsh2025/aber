@@ -6,7 +6,6 @@ export type DemoStatus =
 export type BranchKey = 'ALP' | 'DAM' | 'HMS';
 export type TripKey = 'transit' | 'scheduled' | 'closed' | 'loading';
 
-
 export const DEMO_OTP = '123456';
 export const SENDER_PREFIX = 'عميل تجريبي';
 
@@ -47,6 +46,13 @@ export const USERS = [
     email: 'manager@aber.local',
     role: 'system_admin',
     branch: null,
+  },
+  {
+    key: 'branchManager',
+    name: 'مدير فرع حلب',
+    email: 'branch@aber.local',
+    role: 'branch_manager',
+    branch: 'ALP',
   },
   {
     key: 'staffAlp',

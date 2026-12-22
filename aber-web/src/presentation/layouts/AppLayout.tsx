@@ -35,6 +35,12 @@ const links = {
     { to: '/system/users', label: 'المستخدمون', icon: Users },
     { to: '/admin/vehicles', label: 'المركبات', icon: CarFront },
   ],
+  branch_manager: [
+    shipments[0],
+    { to: '/branch/trips', label: 'رحلات الفرع', icon: Route },
+    shipments[1],
+    { to: '/branch/team', label: 'فريق الفرع', icon: Users },
+  ],
   branch_staff: [
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
@@ -125,7 +131,8 @@ export function AppLayout(): JSX.Element {
   }, [pathname]);
   if (!user) return <></>;
   const search =
-    ['branch_staff', 'system_admin'].includes(user.role) && pathname !== '/branch/shipments';
+    ['branch_manager', 'branch_staff', 'system_admin'].includes(user.role) &&
+    pathname !== '/branch/shipments';
   const section = links[user.role].find(
     (link) => pathname === link.to || pathname.startsWith(link.to + '/'),
   );

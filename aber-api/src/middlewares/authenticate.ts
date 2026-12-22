@@ -2,7 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../shared/AppError';
 
-export type Role = 'system_admin' | 'branch_staff' | 'line_driver' | 'customer';
+export type Role = 'system_admin' | 'branch_staff' | 'branch_manager' | 'line_driver' | 'customer';
 
 export interface AuthUser {
   id: string;
@@ -77,3 +77,5 @@ export function createAuthenticate(
     next();
   };
 }
+
+export const isBranchRole = (role?: string) => role === 'branch_staff' || role === 'branch_manager';

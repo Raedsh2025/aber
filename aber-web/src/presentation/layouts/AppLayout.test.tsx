@@ -79,3 +79,10 @@ it.each(['system_admin', 'branch_staff', 'line_driver'] as const)(
     expect(has('الرئيسية')).toBe(true);
   },
 );
+
+it('shows branch team management without company controls', () => {
+  asRole('branch_manager');
+  expect(has('فريق الفرع')).toBe(true);
+  expect(has('المستخدمون')).toBe(false);
+  expect(has('المركبات')).toBe(false);
+});

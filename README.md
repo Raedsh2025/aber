@@ -13,7 +13,7 @@ The local environment has been initialized and manually verified:
 - PostgreSQL 19 local service and database `aber_local`.
 - Database schema created from the SQL migrations.
 - 14 governorates, 1 demo company, 3 branches and 6 initial route prices.
-- Demo seed created 7 user accounts, 4 trips and 15 shipments.
+- Demo seed created 8 user accounts, 4 trips and 15 shipments.
 - API database health check returned `status: ok`.
 - Admin login through the local API returned a JWT.
 
@@ -68,6 +68,7 @@ docs/                      blueprint, rules, VERIFY.md, DEMO.md
 | Role | Capabilities |
 | --- | --- |
 | Head office | Users, statistics, branches, staff, vehicles, trips, shipments, settlements and reports |
+| Branch manager | Branch operations, reports and own-branch staff management |
 | Branch staff | Create shipments, print labels, process delivery with OTP and view daily reports |
 | Line driver | View assigned trips and scan loading and arrival |
 | Public visitor | Track a shipment and estimate a price without logging in |
@@ -130,7 +131,7 @@ npm run seed:demo
 
 The demo password must be at least 8 characters. The seed creates or reuses the demo company, branches and route prices, then creates demo accounts, vehicles, trips and shipments. Existing account passwords are kept unless `DEMO_RESET_PASSWORDS=true` is explicitly set.
 
-The current local demo seed produced 7 accounts, 4 trips and 15 shipments. It prints the account emails and the demo delivery OTP after a successful run.
+The current local demo seed produced 8 accounts, 4 trips and 15 shipments. It prints the account emails and the demo delivery OTP after a successful run.
 
 ### 4. Start the API
 
@@ -174,6 +175,7 @@ All demo accounts use the password supplied through `DEMO_PASSWORD` when they we
 | --- | --- |
 | `admin@aber.local` | Head office |
 | `manager@aber.local` | Head office (second demo account) |
+| `branch@aber.local` | Aleppo branch manager |
 | `staff@aber.local` | Branch staff, Aleppo |
 | `staff2@aber.local` | Branch staff, Damascus |
 | `staff3@aber.local` | Branch staff, Homs |

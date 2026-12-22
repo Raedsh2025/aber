@@ -1,3 +1,4 @@
+import { isBranchRole } from '@/domain/entities/User';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { JSX } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -30,7 +31,7 @@ export function NewShipmentPage(): JSX.Element {
   const [created, setCreated] = useState<Shipment | null>(null);
 
   // A branch employee can only send from their own branch.
-  const lockedOrigin = user?.role === 'branch_staff' ? (user.branchId ?? '') : '';
+  const lockedOrigin = isBranchRole(user?.role) ? (user?.branchId ?? '') : '';
 
   const {
     register,

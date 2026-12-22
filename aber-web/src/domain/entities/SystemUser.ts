@@ -1,4 +1,5 @@
-export type SystemUserRole = 'system_admin' | 'branch_staff' | 'line_driver' | 'customer';
+export type SystemUserRole =
+  'system_admin' | 'branch_staff' | 'branch_manager' | 'line_driver' | 'customer';
 export interface SystemUser {
   id: string;
   fullName: string;
@@ -14,6 +15,7 @@ export interface SystemUser {
 }
 export const SYSTEM_USER_ROLE_LABEL: Record<SystemUserRole, string> = {
   system_admin: 'الإدارة العامة',
+  branch_manager: 'مدير الفرع',
   branch_staff: 'موظف فرع',
   line_driver: 'سائق',
   customer: 'عميل',

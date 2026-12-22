@@ -11,7 +11,7 @@ export function createReportRouter(service: ReportService, authenticate: Request
   router.use(authenticate);
   router.get(
     '/tasks',
-    authorize('system_admin', 'branch_staff', 'line_driver'),
+    authorize('system_admin', 'branch_staff', 'branch_manager', 'line_driver'),
     asyncHandler(async (req, res) => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
       res.json({ data: await service.tasks(req.user) });
@@ -20,7 +20,7 @@ export function createReportRouter(service: ReportService, authenticate: Request
 
   router.get(
     '/branch-daily',
-    authorize('branch_staff', 'system_admin'),
+    authorize('branch_staff', 'branch_manager', 'system_admin'),
     asyncHandler(async (req: Request, res: Response): Promise<void> => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
       const query = branchDailyQuery.safeParse(req.query);

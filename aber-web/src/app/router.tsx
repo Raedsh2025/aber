@@ -31,6 +31,10 @@ export const routes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
+          {
+            element: <ProtectedRoute roles={['branch_manager']} />,
+            children: [{ path: '/branch/team', element: <StaffPage /> }],
+          },
           { path: '/dashboard', element: <DashboardPage /> },
           {
             element: <ProtectedRoute roles={['system_admin']} />,
@@ -50,7 +54,7 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            element: <ProtectedRoute roles={['branch_staff']} />,
+            element: <ProtectedRoute roles={['branch_staff', 'branch_manager']} />,
             children: [
               { path: '/branch/trips', element: <DriverTripsPage branch /> },
               { path: '/branch/trips/:tripId', element: <TripManifestPage /> },
@@ -64,7 +68,7 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            element: <ProtectedRoute roles={['branch_staff', 'system_admin']} />,
+            element: <ProtectedRoute roles={['branch_staff', 'branch_manager', 'system_admin']} />,
             children: [
               { path: '/branch/shipments', element: <ShipmentsPage /> },
               { path: '/branch/shipments/new', element: <NewShipmentPage /> },

@@ -1,10 +1,19 @@
 import type { Queryable } from '../../db/pool';
 
-export type SystemUserRole = 'system_admin' | 'branch_staff' | 'line_driver' | 'customer';
+export type SystemUserRole =
+  'system_admin' | 'branch_staff' | 'branch_manager' | 'line_driver' | 'customer';
 export interface SystemUserDto {
-  id: string; fullName: string; email: string; phone: string | null;
-  role: SystemUserRole; companyId: string | null; companyName: string | null;
-  branchId: string | null; branchName: string | null; isActive: boolean; createdAt: string;
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  role: SystemUserRole;
+  companyId: string | null;
+  companyName: string | null;
+  branchId: string | null;
+  branchName: string | null;
+  isActive: boolean;
+  createdAt: string;
 }
 export interface SystemUserRepository {
   list(): Promise<SystemUserDto[]>;
@@ -15,7 +24,10 @@ const COLUMNS = `u.id, u.full_name AS "fullName", u.email, u.phone, u.role,
   u.company_id AS "companyId", c.name AS "companyName",
   u.branch_id AS "branchId", b.name AS "branchName",
   u.is_active AS "isActive", u.created_at AS "createdAt"`;
-export function createSystemUserRepository(db: Queryable, transaction: Transaction): SystemUserRepository {
+export function createSystemUserRepository(
+  db: Queryable,
+  transaction: Transaction,
+): SystemUserRepository {
   return {
     async list() {
       const { rows } = await db.query<SystemUserDto>(

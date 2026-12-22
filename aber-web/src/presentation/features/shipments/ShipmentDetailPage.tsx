@@ -1,3 +1,4 @@
+import { isBranchRole } from '@/domain/entities/User';
 import { AcceptShipment, ReissueCode } from './Handover';
 import { ShipmentProgress } from './ShipmentProgress';
 import { ArrowLeft, Phone, Banknote } from 'lucide-react';
@@ -63,8 +64,8 @@ export function ShipmentDetailPage(): JSX.Element {
   if (!shipment || shipment.trackingNumber !== trackingNumber) return <Spinner />;
   const { tracking } = shipment;
   const manager = user?.role === 'system_admin';
-  const destination = user?.role === 'branch_staff' && user.branchId === shipment.destBranchId;
-  const origin = user?.role === 'branch_staff' && user.branchId === shipment.originBranchId;
+  const destination = isBranchRole(user?.role) && user?.branchId === shipment.destBranchId;
+  const origin = isBranchRole(user?.role) && user?.branchId === shipment.originBranchId;
   const operator = user?.companyId === shipment.companyId && (manager || origin || destination);
   const canDeliver =
     !!shipment.acceptedAt && operator && (manager || destination) && shipment.status === 'arrived';

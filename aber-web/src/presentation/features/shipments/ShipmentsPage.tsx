@@ -1,3 +1,4 @@
+import { isBranchRole } from '@/domain/entities/User';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import type { JSX } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
@@ -26,7 +27,7 @@ export function ShipmentsPage(): JSX.Element {
   const search: string = typeof location.state?.search === 'string' ? location.state.search : '';
   const filter = new URLSearchParams(location.search).get('status');
   const status = STATUSES.find((value) => value === filter) ?? '';
-  const branch = useAuthStore((s) => s.user?.role === 'branch_staff');
+  const branch = useAuthStore((s) => isBranchRole(s.user?.role));
   const current = new URLSearchParams(location.search).get('direction');
   const direction =
     branch && (current === 'incoming' || current === 'outgoing' || current === 'pending')

@@ -97,8 +97,27 @@ it('scopes edits to the company manager and rejects extra fields', async () => {
       .send(body);
   expect((await patch('branch_staff', ownId, data)).status).toBe(403);
   expect((await patch('system_admin', randomUUID(), data)).status).toBe(404);
-  expect((await patch('system_admin', ownId, { ...data, role: 'system_admin' })).status).toBe(
-    400,
-  );
+  expect((await patch('system_admin', ownId, { ...data, role: 'system_admin' })).status).toBe(400);
   expect((await patch('system_admin', ownId, data)).status).toBe(204);
+});
+
+it('restricts a branch manager to ordinary staff in their own branch', async () => {
+  const service = createStaffService(repo);
+  const manager = {
+    role: 'branch_manager' as const,
+    id: randomUUID(),
+    companyId: companyA,
+    branchId: ownBranch,
+  };
+  const data = { ...driver, role: 'branch_staff' as const, branchId: ownBranch };
+  for (const body of [
+    { ...data, branchId: otherBranch },
+    { ...data, role: 'branch_manager' as const },
+    { ...data, role: 'line_driver' as const },
+  ]) {
+    await expect(service.create(manager, body)).rejects.toMatchObject({ status: 403 });
+  }
+  await expect(service.create({ ...manager, branchId: null }, data)).rejects.toMatchObject({
+    status: 403,
+  });
 });

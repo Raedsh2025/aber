@@ -1,3 +1,4 @@
+import { isBranchRole } from '../../middlewares/authenticate';
 import { createHash, randomInt } from 'node:crypto';
 import type { AuthUser } from '../../middlewares/authenticate';
 import { AppError } from '../../shared/AppError';
@@ -66,7 +67,7 @@ export function createShipmentService(
     async create(user, body) {
       const companyId = user.companyId;
       if (!companyId) throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');
-      if (user.role === 'branch_staff' && body.originBranchId !== user.branchId) {
+      if (isBranchRole(user.role) && body.originBranchId !== user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'يمكنك تسجيل الشحنات من فرعك فقط');
       }
 
@@ -104,12 +105,12 @@ export function createShipmentService(
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');
       }
       const scope = user.companyId;
-      if (user.role === 'branch_staff' && !user.branchId) {
+      if (isBranchRole(user.role) && !user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
       }
-      if (filters.direction && user.role !== 'branch_staff')
+      if (filters.direction && !isBranchRole(user.role))
         throw new AppError(400, 'BRANCH_REQUIRED', 'اختر نطاق الفرع من حساب موظف الفرع');
-      const branchScope = user.role === 'branch_staff' ? user.branchId : null;
+      const branchScope = isBranchRole(user.role) ? user.branchId : null;
       return repo.list(filters, scope, branchScope);
     },
 
@@ -118,7 +119,7 @@ export function createShipmentService(
       if (!shipment) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
       assertSameCompany(user, shipment.companyId);
       if (
-        user.role === 'branch_staff' &&
+        isBranchRole(user.role) &&
         user.branchId !== shipment.originBranchId &&
         user.branchId !== shipment.destBranchId
       ) {
@@ -156,14 +157,14 @@ export function createShipmentService(
           throw new AppError(409, 'SCAN_REQUIRED', 'هذه الحالة لا تُحدّث إلا عبر مسح بيان الرحلة');
         }
         if (
-          user.role === 'branch_staff' &&
+          isBranchRole(user.role) &&
           (!user.branchId ||
             (user.branchId !== current.originBranchId && user.branchId !== current.destBranchId))
         ) {
           throw new AppError(403, 'FORBIDDEN', 'الشحنة ليست ضمن نطاق فرعك');
         }
         if (
-          user.role === 'branch_staff' &&
+          isBranchRole(user.role) &&
           next === 'returned' &&
           user.branchId !== current.destBranchId &&
           current.status !== 'received'
@@ -176,7 +177,7 @@ export function createShipmentService(
         if (next === 'returned') {
           if (
             current.status === 'received' &&
-            user.role === 'branch_staff' &&
+            isBranchRole(user.role) &&
             current.originBranchId !== user.branchId
           )
             throw new AppError(403, 'FORBIDDEN', 'الإرجاع قبل التحميل لفرع الإرسال فقط');
@@ -197,7 +198,7 @@ export function createShipmentService(
       return transaction(async (tx) => {
         const current = await mustFind(tx, id, true);
         assertSameCompany(user, current.companyId);
-        if (user.role !== 'branch_staff' || user.branchId !== current.destBranchId)
+        if (!isBranchRole(user.role) || user.branchId !== current.destBranchId)
           throw new AppError(403, 'FORBIDDEN', 'تأكيد العهدة لموظف فرع الوجهة فقط');
         if (current.status !== 'arrived')
           throw new AppError(409, 'NOT_ARRIVED', 'يجب تسجيل الوصول أولاً ومعالجة أي مشكلة');
@@ -244,7 +245,7 @@ export function createShipmentService(
       assertSameCompany(user, shipment.companyId);
       if (
         user.role !== 'system_admin' &&
-        (user.role !== 'branch_staff' || user.branchId !== shipment.destBranchId)
+        (!isBranchRole(user.role) || user.branchId !== shipment.destBranchId)
       ) {
         throw new AppError(403, 'FORBIDDEN', 'التسليم متاح لفرع الوجهة فقط');
       }

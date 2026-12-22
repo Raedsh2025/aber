@@ -1,3 +1,4 @@
+import { isBranchRole } from '../../middlewares/authenticate';
 import type { Queryable } from '../../db/pool';
 import type { AuthUser } from '../../middlewares/authenticate';
 
@@ -25,7 +26,7 @@ export async function listTasks(db: Queryable, user: AuthUser): Promise<Task[]> 
       )
     ).rows;
   const manager = user.role === 'system_admin';
-  if (!manager && (user.role !== 'branch_staff' || !user.branchId)) return [];
+  if (!manager && (!isBranchRole(user.role) || !user.branchId)) return [];
   const alerts = manager
     ? (
         await db.query<Task>(

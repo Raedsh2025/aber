@@ -1,3 +1,4 @@
+import { isBranchRole } from '../../middlewares/authenticate';
 import type { AuthUser } from '../../middlewares/authenticate';
 import { AppError } from '../../shared/AppError';
 import type { BranchDailyReport, ReportRepository } from './report.repository';
@@ -28,10 +29,9 @@ export function createReportService(
     async branchDaily(user, query) {
       if (!user.companyId) throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');
       // A branch employee sees only their own branch. A company admin picks one of the company's branches.
-      const branchId =
-        user.role === 'branch_staff' ? user.branchId : (query.branchId ?? user.branchId);
+      const branchId = isBranchRole(user.role) ? user.branchId : (query.branchId ?? user.branchId);
       if (!branchId) throw new AppError(400, 'BRANCH_REQUIRED', 'حدّد الفرع');
-      if (user.role === 'branch_staff' && query.branchId && query.branchId !== branchId) {
+      if (isBranchRole(user.role) && query.branchId && query.branchId !== branchId) {
         throw new AppError(403, 'FORBIDDEN', 'لا تملك صلاحية هذا الفرع');
       }
       const branchName = await repo.findBranchName(user.companyId, branchId);

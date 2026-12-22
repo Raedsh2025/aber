@@ -1,4 +1,4 @@
-export type Role = 'system_admin' | 'branch_staff' | 'line_driver' | 'customer';
+export type Role = 'system_admin' | 'branch_staff' | 'branch_manager' | 'line_driver' | 'customer';
 
 export interface User {
   id: string;
@@ -11,7 +11,10 @@ export interface User {
 
 export const ROLE_LABEL: Record<Role, string> = {
   system_admin: 'الإدارة العامة',
+  branch_manager: 'مدير الفرع',
   branch_staff: 'موظف الفرع',
   line_driver: 'سائق الخط',
   customer: 'عميل (تتبع وتقدير سعر)',
 };
+
+export const isBranchRole = (role?: string) => role === 'branch_staff' || role === 'branch_manager';
