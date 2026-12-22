@@ -82,15 +82,15 @@ describe('/api/reports/branch-daily', () => {
   });
 
   it('lets a company admin choose a branch and a date', async () => {
-    const res = await get(auth('company_admin', null), `?branchId=${otherBranch}&date=2026-11-01`);
+    const res = await get(auth('system_admin', null), `?branchId=${otherBranch}&date=2026-11-01`);
     expect(res.status).toBe(200);
     expect(calls.at(-1)).toEqual({ branchId: otherBranch, date: '2026-11-01' });
   });
 
   it('asks a company admin without a branch to choose one, and rejects bad input', async () => {
-    expect((await get(auth('company_admin', null))).status).toBe(400);
-    expect((await get(auth('company_admin', null), '?date=nope')).status).toBe(400);
-    expect((await get(auth('company_admin', null), `?branchId=${randomUUID()}`)).status).toBe(404);
+    expect((await get(auth('system_admin', null))).status).toBe(400);
+    expect((await get(auth('system_admin', null), '?date=nope')).status).toBe(400);
+    expect((await get(auth('system_admin', null), `?branchId=${randomUUID()}`)).status).toBe(404);
   });
 });
 
@@ -99,11 +99,11 @@ it('reserves settlement for company managers and rejects unavailable collections
     request(app())
       .post('/api/reports/collections/' + id + '/settle')
       .set('Authorization', auth(role, null));
-  for (const role of ['branch_staff', 'system_admin', 'line_driver'])
+  for (const role of ['branch_staff', 'customer', 'line_driver'])
     expect((await post(role, collectionId)).status).toBe(403);
-  expect((await post('company_admin', 'bad')).status).toBe(400);
-  expect((await post('company_admin', randomUUID())).status).toBe(409);
-  expect((await post('company_admin', collectionId)).status).toBe(204);
+  expect((await post('system_admin', 'bad')).status).toBe(400);
+  expect((await post('system_admin', randomUUID())).status).toBe(409);
+  expect((await post('system_admin', collectionId)).status).toBe(204);
 });
 
 it('scopes the task feed to the authenticated role and branch', async () => {

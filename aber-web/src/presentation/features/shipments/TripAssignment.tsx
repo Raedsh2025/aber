@@ -43,7 +43,7 @@ export function TripAssignment({
       ) : list.error ? (
         <p role="alert">{list.error}</p>
       ) : list.items.length === 0 ? (
-        <p>لا توجد رحلة قادمة تطابق المسار وتتسع للشحنة. راجع مدير الشركة.</p>
+        <p>لا توجد رحلة قادمة تطابق المسار وتتسع للشحنة. راجع الإدارة العامة.</p>
       ) : (
         list.items.map((t) => (
           <div

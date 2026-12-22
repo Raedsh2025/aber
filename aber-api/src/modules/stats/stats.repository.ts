@@ -1,7 +1,8 @@
 import type { Queryable } from '../../db/pool';
 
 export interface PlatformStats {
-  companies: Record<string, number>;
+  branches: number;
+  vehicles: number;
   users: number;
   trips: number;
   shipmentsTotal: number;
@@ -29,15 +30,18 @@ const toMap = (rows: CountRow[]): Record<string, number> =>
 export function createStatsRepository(db: Queryable): StatsRepository {
   return {
     async platform() {
-      const [companies, shipments, totals, perDay, cod] = await Promise.all([
-        db.query<CountRow>(
-          `SELECT status::text AS key, count(*)::int AS count FROM companies GROUP BY status`,
-        ),
+      const [shipments, totals, perDay, cod] = await Promise.all([
         db.query<CountRow>(
           `SELECT status::text AS key, count(*)::int AS count FROM shipments GROUP BY status`,
         ),
-        db.query<{ users: number; trips: number; revenue: number }>(
-          `SELECT (SELECT count(*) FROM users)::int AS users,
+        db.query<{
+          branches: number;
+          vehicles: number;
+          users: number;
+          trips: number;
+          revenue: number;
+        }>(
+          `SELECT (SELECT count(*) FROM branches)::int AS branches, (SELECT count(*) FROM vehicles)::int AS vehicles, (SELECT count(*) FROM users)::int AS users,
                   (SELECT count(*) FROM trips)::int AS trips,
                   (SELECT COALESCE(sum(price), 0) FROM shipments)::float AS revenue`,
         ),
@@ -59,9 +63,10 @@ export function createStatsRepository(db: Queryable): StatsRepository {
       ]);
       const codRow = cod.rows[0] ?? { collected: 0, settled: 0 };
       const byStatus = toMap(shipments.rows);
-      const row = totals.rows[0] ?? { users: 0, trips: 0, revenue: 0 };
+      const row = totals.rows[0] ?? { branches: 0, vehicles: 0, users: 0, trips: 0, revenue: 0 };
       return {
-        companies: toMap(companies.rows),
+        branches: row.branches,
+        vehicles: row.vehicles,
         users: row.users,
         trips: row.trips,
         shipmentsTotal: Object.values(byStatus).reduce((a, b) => a + b, 0),

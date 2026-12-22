@@ -9,12 +9,6 @@ export interface Task {
 
 // Scope is always derived from the authenticated account, never query parameters.
 export async function listTasks(db: Queryable, user: AuthUser): Promise<Task[]> {
-  if (user.role === 'system_admin')
-    return (
-      await db.query<Task>(
-        "SELECT 'approval' AS kind, id AS ref, name AS label FROM companies WHERE status='pending' ORDER BY name,id",
-      )
-    ).rows;
   if (!user.companyId) return [];
   const route = ` FROM trips t JOIN branches a ON a.id=t.from_branch_id
     JOIN branches b ON b.id=t.to_branch_id WHERE t.company_id=$1 AND t.status <> 'closed' `;
@@ -30,7 +24,7 @@ export async function listTasks(db: Queryable, user: AuthUser): Promise<Task[]> 
         [user.companyId, user.id],
       )
     ).rows;
-  const manager = user.role === 'company_admin';
+  const manager = user.role === 'system_admin';
   if (!manager && (user.role !== 'branch_staff' || !user.branchId)) return [];
   const alerts = manager
     ? (

@@ -25,24 +25,21 @@ const shipments = [
   { to: '/branch/report', label: 'التقرير اليومي', icon: ClipboardList },
 ];
 const links = {
-  company_admin: [
+  system_admin: [
+    { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
     { to: '/admin/trips', label: 'الرحلات', icon: Route },
     shipments[1],
     { to: '/admin/branches', label: 'الفروع', icon: Building2 },
     { to: '/admin/staff', label: 'الموظفون', icon: Users },
+    { to: '/system/users', label: 'المستخدمون', icon: Users },
     { to: '/admin/vehicles', label: 'المركبات', icon: CarFront },
   ],
   branch_staff: [
+    { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
     { to: '/branch/trips', label: 'رحلات الفرع', icon: Route },
     shipments[1],
-  ],
-  system_admin: [
-    { to: '/system/shipments', label: 'متابعة الشحنات', icon: Package },
-    { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
-    { to: '/system/companies', label: 'الشركات', icon: Building2 },
-    { to: '/system/users', label: 'المستخدمون', icon: Users },
   ],
   line_driver: [{ to: '/driver/trips', label: 'رحلاتي', icon: Truck }],
   customer: [],
@@ -128,7 +125,7 @@ export function AppLayout(): JSX.Element {
   }, [pathname]);
   if (!user) return <></>;
   const search =
-    ['branch_staff', 'company_admin'].includes(user.role) && pathname !== '/branch/shipments';
+    ['branch_staff', 'system_admin'].includes(user.role) && pathname !== '/branch/shipments';
   const section = links[user.role].find(
     (link) => pathname === link.to || pathname.startsWith(link.to + '/'),
   );

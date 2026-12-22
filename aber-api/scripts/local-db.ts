@@ -12,7 +12,12 @@ async function run() {
   const upgrades = (
     init
       ? files.slice(2)
-      : ['003_shipment_handover.sql', '004_dispatch.sql', '005_cod_settlement.sql']
+      : [
+          '003_shipment_handover.sql',
+          '004_dispatch.sql',
+          '005_cod_settlement.sql',
+          '006_head_office.sql',
+        ]
   ).map((file) => ({ file, sql: upgradeBody(migration(file)) }));
   if (init && process.argv.includes('--create')) {
     const sql = createDatabaseSQL(config.database);
@@ -75,7 +80,7 @@ async function run() {
     if (result.rows[0].n !== 9 || !trigger.rowCount)
       throw new Error('لم تكتمل فحوصات بنية قاعدة البيانات.');
     await db.query('COMMIT');
-    console.log('تم تحديث قاعدة عابر والتحقق من العهدة والرحلات بنجاح.');
+    console.log('تم تحديث قاعدة عابر والتحقق من الإدارة العامة والعهدة والرحلات بنجاح.');
   } catch (error) {
     await db.query('ROLLBACK').catch(() => undefined);
     throw error;

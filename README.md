@@ -1,8 +1,8 @@
 # Aber (عابر)
 
-A web platform for shipping companies that operate routes between Syrian governorates. Branch staff receive shipments, drivers scan them onto trips, destination branches scan arrivals and complete delivery with a one-time password (OTP). The public can track shipments and estimate shipping prices without signing in.
+A web platform for Aber, one shipping company operating routes between Syrian governorates. Branch staff receive shipments, drivers scan them onto trips, destination branches scan arrivals and complete delivery with a one-time password (OTP). The public can track shipments and estimate shipping prices without signing in.
 
-Graduation project. Product reference: `docs/aber_project_blueprint.md`. Coding rules: `docs/clinerules.md`.
+Graduation project. [خطة التنفيذ والصلاحيات](docs/ROADMAP.md). Coding rules: `docs/clinerules.md`.
 
 ## Project status
 
@@ -67,13 +67,12 @@ docs/                      blueprint, rules, VERIFY.md, DEMO.md
 
 | Role | Capabilities |
 | --- | --- |
-| System admin | Approve companies and view platform statistics |
-| Company admin | Manage branches, staff, vehicles, trips, shipments and reports |
+| Head office | Users, statistics, branches, staff, vehicles, trips, shipments, settlements and reports |
 | Branch staff | Create shipments, print labels, process delivery with OTP and view daily reports |
 | Line driver | View assigned trips and scan loading and arrival |
 | Public visitor | Track a shipment and estimate a price without logging in |
 
-Shipments are created by branch staff and company admins. The `customer` value remains in the database enum for compatibility.
+Shipments are created by branch staff and head office. The `customer` value remains in the database enum for compatibility.
 
 ## Requirements
 
@@ -97,7 +96,7 @@ npm ci
 npm run db:update
 ```
 
-Check each command succeeded before continuing. The updater runs 003 through 005 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
+Check each command succeeded before continuing. The updater runs 003 through 006 together in one transaction, verifies the schema and rolls back on failure. It can be repeated. It never runs the demo seed or recreates the base schema. Review any overlapping legacy trips and reassign conflicting drivers. Existing trips need explicit driver acceptance and readiness.
 
 ### 1. Configure a new laptop
 
@@ -173,8 +172,8 @@ All demo accounts use the password supplied through `DEMO_PASSWORD` when they we
 
 | Account | Role |
 | --- | --- |
-| `admin@aber.local` | System admin |
-| `manager@aber.local` | Company admin |
+| `admin@aber.local` | Head office |
+| `manager@aber.local` | Head office (second demo account) |
 | `staff@aber.local` | Branch staff, Aleppo |
 | `staff2@aber.local` | Branch staff, Damascus |
 | `staff3@aber.local` | Branch staff, Homs |

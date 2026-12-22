@@ -4,7 +4,6 @@ import type { PoolClient } from 'pg';
 import { pool } from '../src/db/pool';
 import {
   BRANCHES,
-  DEMO_COMPANY,
   DEMO_OTP,
   ROUTES,
   SENDER_PREFIX,
@@ -47,19 +46,9 @@ async function main(): Promise<void> {
   try {
     await client.query('BEGIN');
 
-    // Company (approved) and branches.
-    const existingCompany = await client.query<{ id: string }>(
-      'SELECT id FROM companies WHERE name = $1 LIMIT 1',
-      [DEMO_COMPANY],
-    );
-    const companyId =
-      existingCompany.rows[0]?.id ??
-      (await one(
-        client,
-        `INSERT INTO companies (name, status) VALUES ($1, 'approved') RETURNING id`,
-        [DEMO_COMPANY],
-      ));
-    await client.query(`UPDATE companies SET status = 'approved' WHERE id = $1`, [companyId]);
+    const organization = await client.query<{ id: string }>('SELECT id FROM companies');
+    if (organization.rows.length !== 1) throw new Error('يلزم تأسيس شركة عابر أولاً');
+    const companyId = organization.rows[0].id;
 
     const branchIds = {} as Record<BranchKey, string>;
     for (const b of BRANCHES) {
@@ -106,14 +95,7 @@ async function main(): Promise<void> {
           client,
           `INSERT INTO users (company_id, branch_id, full_name, email, password_hash, role)
            VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-          [
-            u.role === 'system_admin' ? null : companyId,
-            u.branch ? branchIds[u.branch] : null,
-            u.name,
-            u.email,
-            passwordHash,
-            u.role,
-          ],
+          [companyId, u.branch ? branchIds[u.branch] : null, u.name, u.email, passwordHash, u.role],
         );
       }
       userIds[u.key] = id;

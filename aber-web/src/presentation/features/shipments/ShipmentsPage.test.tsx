@@ -96,17 +96,17 @@ describe('ShipmentsPage', () => {
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeTruthy();
   });
 });
-it('shows the shipping company and opens the oversight route without create', async () => {
+it('opens the operational route with shipment creation', async () => {
   list.mockResolvedValue([item]);
   render(
     <MemoryRouter>
-      <ShipmentsPage companies={new Map([['c', 'الشام']])} />
+      <ShipmentsPage />
     </MemoryRouter>,
   );
-  await screen.findByText('الشام');
-  expect(screen.queryByText('شحنة جديدة')).toBeNull();
+  await screen.findByText(item.trackingNumber);
+  expect(screen.queryByText('شحنة جديدة')).toBeTruthy();
   expect(screen.getByText(item.trackingNumber).getAttribute('href')).toBe(
-    '/system/shipments/' + item.trackingNumber,
+    '/branch/shipments/' + item.trackingNumber,
   );
   cleanup();
 });

@@ -101,7 +101,7 @@ describe('BranchDailyReportPage', () => {
   });
 
   it('asks a company admin to choose a branch, then loads it', async () => {
-    useAuthStore.setState({ user: user('company_admin') });
+    useAuthStore.setState({ user: user('system_admin') });
     branchDaily.mockResolvedValue(report);
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('اختر فرعًا لعرض تقريره')).toBeTruthy();
@@ -193,7 +193,7 @@ describe('ShipmentLabelPage', () => {
 });
 
 it('requires confirmation before settling and reloads the branch report', async () => {
-  useAuthStore.setState({ user: user('company_admin') });
+  useAuthStore.setState({ user: user('system_admin') });
   branchDaily.mockResolvedValue(report);
   settle.mockResolvedValue(undefined);
   render(<BranchDailyReportPage />);

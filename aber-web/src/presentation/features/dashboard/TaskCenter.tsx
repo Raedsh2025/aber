@@ -7,7 +7,6 @@ import type { Role } from '@/domain/entities/User';
 import { Card } from '@/presentation/components/ui/Card';
 
 const titles: Record<string, string> = {
-  approval: 'مراجعة طلب شركة',
   accept: 'قبول التكليف',
   ready: 'تأكيد الجاهزية أو العهدة',
   scheduled: 'بدء التحميل',
@@ -79,10 +78,8 @@ export function TaskCenter({ role }: { role: Role }) {
             const shipment = ['issue', 'assign', 'handover', 'deliver'].includes(kind);
             const url = shipment
               ? '/branch/shipments/' + encodeURIComponent(ref)
-              : kind === 'approval'
-                ? '/system/companies'
-                : (role === 'line_driver' ? '/driver/trips/' : '/admin/trips/') +
-                  encodeURIComponent(ref);
+              : (role === 'line_driver' ? '/driver/trips/' : '/admin/trips/') +
+                encodeURIComponent(ref);
             return (
               <Link
                 key={kind + ref}

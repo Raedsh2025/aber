@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
-function show(role: 'branch_staff' | 'company_admin' | 'line_driver', missing: string[]) {
+function show(role: 'branch_staff' | 'system_admin' | 'line_driver', missing: string[]) {
   useAuthStore.setState({
     user: {
       role,
@@ -55,13 +55,13 @@ function show(role: 'branch_staff' | 'company_admin' | 'line_driver', missing: s
   );
 }
 it('blocks closure while a scan is missing', async () => {
-  show('company_admin', ['AB01']);
+  show('system_admin', ['AB01']);
   const close = await screen.findByRole('button', { name: 'إغلاق الرحلة' });
   expect(close.hasAttribute('disabled')).toBe(true);
   expect(screen.getByText('AB01')).toBeTruthy();
 });
 it('allows a manager to confirm closure after reconciliation', async () => {
-  show('company_admin', []);
+  show('system_admin', []);
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   advance.mockResolvedValue({});
   fireEvent.click(await screen.findByRole('button', { name: 'إغلاق الرحلة' }));

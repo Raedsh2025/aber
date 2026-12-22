@@ -27,22 +27,20 @@ export function createShipmentRouters(
   );
 
   shipmentRouter.use(authenticate);
-  const staff = authorize('branch_staff', 'company_admin');
-  const anyOperator = authorize('branch_staff', 'company_admin', 'system_admin');
-
+  const staff = authorize('branch_staff', 'system_admin');
   shipmentRouter.post('/', staff, validateBody(createShipmentBody), h(c.create));
-  shipmentRouter.get('/', anyOperator, h(c.list));
-  shipmentRouter.get('/by-tracking/:trackingNumber', anyOperator, h(c.getByTracking));
+  shipmentRouter.get('/', staff, h(c.list));
+  shipmentRouter.get('/by-tracking/:trackingNumber', staff, h(c.getByTracking));
   shipmentRouter.patch(
     '/:id/status',
-    authorize('branch_staff', 'company_admin'),
+    authorize('branch_staff', 'system_admin'),
     validateBody(statusBody),
     h(c.changeStatus),
   );
   shipmentRouter.post('/:id/accept', authorize('branch_staff'), h(c.accept));
   shipmentRouter.post(
     '/:id/reissue',
-    authorize('company_admin'),
+    authorize('system_admin'),
     validateBody(reissueBody),
     h(c.reissue),
   );

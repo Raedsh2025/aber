@@ -22,7 +22,6 @@ export interface AppRouters {
   branchRouter: Router;
   vehicleRouter: Router;
   staffRouter: Router;
-  companyRouter: Router;
   reportRouter: Router;
   statsRouter: Router;
   estimateRouter: Router;
@@ -61,7 +60,6 @@ export function createApp(config: AppConfig, routers: AppRouters): Express {
   app.use('/api/branches', routers.branchRouter);
   app.use('/api/vehicles', routers.vehicleRouter);
   app.use('/api/staff', routers.staffRouter);
-  app.use('/api/admin/companies', routers.companyRouter);
   app.use('/api/admin/stats', routers.statsRouter);
   if (routers.systemUserRouter) app.use('/api/admin/users', routers.systemUserRouter);
   app.use('/api/reports', routers.reportRouter);

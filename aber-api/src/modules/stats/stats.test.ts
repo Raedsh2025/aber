@@ -12,7 +12,7 @@ const secret = randomBytes(32).toString('hex');
 const repo: StatsRepository = {
   platform: () =>
     Promise.resolve({
-      companies: { approved: 2, pending: 1 },
+      branches: 3, vehicles: 2,
       users: 7,
       trips: 3,
       shipmentsTotal: 5,
@@ -36,7 +36,7 @@ describe('/api/admin/stats', () => {
     expect((await request(app()).get('/api/admin/stats')).status).toBe(401);
     const res = await request(app())
       .get('/api/admin/stats')
-      .set('Authorization', auth('company_admin'));
+      .set('Authorization', auth('branch_staff'));
     expect(res.status).toBe(403);
   });
 
@@ -48,7 +48,7 @@ describe('/api/admin/stats', () => {
     const data = (res.body as { data: Record<string, unknown> }).data;
     expect(data.users).toBe(7);
     expect(data).toMatchObject({
-      companies: { approved: 2, pending: 1 },
+      branches: 3, vehicles: 2,
       shipmentsByStatus: { received: 5 },
       shipmentsPerDay: [{ day: '2026-11-25', count: 5 }],
       cod: { collected: 900, settled: 400, pending: 500 },

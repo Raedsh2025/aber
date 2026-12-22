@@ -9,7 +9,6 @@ import { StaffPage } from '@/presentation/features/admin/StaffPage';
 import { VehiclesPage } from '@/presentation/features/admin/VehiclesPage';
 import { EstimatePage } from '@/presentation/features/estimate/EstimatePage';
 import { SystemStatsPage } from '@/presentation/features/system/SystemStatsPage';
-import { CompaniesPage } from '@/presentation/features/system/CompaniesPage';
 import { UsersPage } from '@/presentation/features/system/UsersPage';
 import { BranchDailyReportPage } from '@/presentation/features/reports/BranchDailyReportPage';
 import { ShipmentLabelPage } from '@/presentation/features/shipments/ShipmentLabelPage';
@@ -17,15 +16,11 @@ import { DriverTripsPage } from '@/presentation/features/trips/DriverTripsPage';
 import { TripManifestPage } from '@/presentation/features/trips/TripManifestPage';
 import { NewShipmentPage } from '@/presentation/features/shipments/NewShipmentPage';
 import { ShipmentDetailPage } from '@/presentation/features/shipments/ShipmentDetailPage';
-import {
-  ShipmentsPage,
-  SystemShipmentsPage,
-} from '@/presentation/features/shipments/ShipmentsPage';
+import { ShipmentsPage } from '@/presentation/features/shipments/ShipmentsPage';
 import { TrackPage } from '@/presentation/features/tracking/TrackPage';
 import { AppLayout } from '@/presentation/layouts/AppLayout';
 import { AuthLayout } from '@/presentation/layouts/AuthLayout';
 
-// Driver, company admin and system admin screens are added in the next Phase 7 PRs.
 export const routes: RouteObject[] = [
   { path: '/', element: <TrackPage /> }, // Public tracking, no login.
   { path: '/estimate', element: <EstimatePage /> }, // Public price estimate, no login.
@@ -38,7 +33,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/dashboard', element: <DashboardPage /> },
           {
-            element: <ProtectedRoute roles={['company_admin']} />,
+            element: <ProtectedRoute roles={['system_admin']} />,
             children: [
               { path: '/admin/branches', element: <BranchesPage /> },
               { path: '/admin/staff', element: <StaffPage /> },
@@ -50,10 +45,7 @@ export const routes: RouteObject[] = [
           {
             element: <ProtectedRoute roles={['system_admin']} />,
             children: [
-              { path: '/system/shipments', element: <SystemShipmentsPage /> },
-              { path: '/system/shipments/:trackingNumber', element: <ShipmentDetailPage /> },
               { path: '/system/stats', element: <SystemStatsPage /> },
-              { path: '/system/companies', element: <CompaniesPage /> },
               { path: '/system/users', element: <UsersPage /> },
             ],
           },
@@ -72,7 +64,7 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            element: <ProtectedRoute roles={['branch_staff', 'company_admin']} />,
+            element: <ProtectedRoute roles={['branch_staff', 'system_admin']} />,
             children: [
               { path: '/branch/shipments', element: <ShipmentsPage /> },
               { path: '/branch/shipments/new', element: <NewShipmentPage /> },

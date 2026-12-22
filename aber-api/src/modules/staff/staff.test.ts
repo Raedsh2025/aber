@@ -65,7 +65,7 @@ describe('/api/staff', () => {
 
   it('stores a bcrypt hash, never the password, and never returns it', async () => {
     emailTaken = false;
-    const res = await post('company_admin', driver);
+    const res = await post('system_admin', driver);
     expect(res.status).toBe(201);
     expect(JSON.stringify(res.body)).not.toContain('a-long-password');
     const stored = inserted.at(-1);
@@ -76,15 +76,15 @@ describe('/api/staff', () => {
 
   it('needs a branch for branch staff and refuses a branch of another company', async () => {
     const staff = { ...driver, role: 'branch_staff', email: 'staff@example.com' };
-    expect((await post('company_admin', staff)).status).toBe(400);
-    expect((await post('company_admin', { ...staff, branchId: otherBranch })).status).toBe(403);
-    expect((await post('company_admin', { ...staff, branchId: ownBranch })).status).toBe(201);
+    expect((await post('system_admin', staff)).status).toBe(400);
+    expect((await post('system_admin', { ...staff, branchId: otherBranch })).status).toBe(403);
+    expect((await post('system_admin', { ...staff, branchId: ownBranch })).status).toBe(201);
   });
 
   it('rejects a short password and reports a duplicate email', async () => {
-    expect((await post('company_admin', { ...driver, password: 'short' })).status).toBe(400);
+    expect((await post('system_admin', { ...driver, password: 'short' })).status).toBe(400);
     emailTaken = true;
-    expect((await post('company_admin', driver)).status).toBe(409);
+    expect((await post('system_admin', driver)).status).toBe(409);
   });
 });
 
@@ -96,9 +96,9 @@ it('scopes edits to the company manager and rejects extra fields', async () => {
       .set('Authorization', auth(role))
       .send(body);
   expect((await patch('branch_staff', ownId, data)).status).toBe(403);
-  expect((await patch('company_admin', randomUUID(), data)).status).toBe(404);
-  expect((await patch('company_admin', ownId, { ...data, role: 'company_admin' })).status).toBe(
+  expect((await patch('system_admin', randomUUID(), data)).status).toBe(404);
+  expect((await patch('system_admin', ownId, { ...data, role: 'system_admin' })).status).toBe(
     400,
   );
-  expect((await patch('company_admin', ownId, data)).status).toBe(204);
+  expect((await patch('system_admin', ownId, data)).status).toBe(204);
 });

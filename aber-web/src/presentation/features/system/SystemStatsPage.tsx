@@ -1,4 +1,4 @@
-import { Banknote, Building2, Boxes, Route, Users } from 'lucide-react';
+import { Banknote, Truck, Building2, Boxes, Route, Users } from 'lucide-react';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { statsRepository } from '@/app/container';
@@ -44,11 +44,10 @@ export function SystemStatsPage(): JSX.Element {
   if (result === null) return <Spinner />;
   if ('error' in result) return <ErrorState message={result.error} onRetry={retry} />;
   const { stats } = result;
-  const companyCount = Object.values(stats.companies).reduce((a, b) => a + b, 0);
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold text-navy-900">إحصاءات المنصة</h1>
+        <h1 className="text-2xl font-extrabold text-navy-900">إحصاءات عابر</h1>
         <div className="no-print flex gap-2">
           <Button onClick={retry} variant="secondary">
             تحديث
@@ -57,13 +56,8 @@ export function SystemStatsPage(): JSX.Element {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatCard label="الشركات" value={number.format(companyCount)} icon={<Building2 />} />
-        <StatCard
-          label="شركات بانتظار الاعتماد"
-          value={number.format(stats.companies.pending ?? 0)}
-          icon={<Building2 />}
-          accent="warning"
-        />
+        <StatCard label="الفروع" value={number.format(stats.branches)} icon={<Building2 />} />
+        <StatCard label="المركبات" value={number.format(stats.vehicles)} icon={<Truck />} />
         <StatCard
           label="المستخدمون"
           value={number.format(stats.users)}

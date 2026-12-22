@@ -48,13 +48,13 @@ const shipment = (status: ShipmentStatus): ShipmentDetail => ({
   createdAt: '2026-11-25T00:00:00Z',
 });
 
-const renderPage = (branchId: string | null = 'd', system = false): void => {
+const renderPage = (branchId: string | null = 'd'): void => {
   useAuthStore.setState({
     user: {
       id: '1',
       fullName: 'test',
       email: 'test@example.test',
-      role: system ? 'system_admin' : branchId ? 'branch_staff' : 'company_admin',
+      role: branchId ? 'branch_staff' : 'system_admin',
       companyId: 'c',
       branchId,
     },
@@ -146,13 +146,13 @@ describe('ShipmentDetailPage status actions', () => {
     expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
   });
 });
-it('shows system admins the history without shipment actions', async () => {
+it('gives head office the operational shipment view', async () => {
   getByTracking.mockResolvedValue(shipment('arrived'));
-  renderPage(null, true);
+  renderPage(null);
   await screen.findByText('سجل الحالات');
-  expect(screen.queryByText('تسليم')).toBeNull();
-  expect(screen.queryByText('صفحة الطباعة')).toBeNull();
-  expect(screen.getByText('العودة إلى القائمة').getAttribute('href')).toBe('/system/shipments');
+  expect(screen.getByText('تسليم')).toBeTruthy();
+  expect(screen.getByText('صفحة الطباعة')).toBeTruthy();
+  expect(screen.getByText('العودة إلى القائمة').getAttribute('href')).toBe('/branch/shipments');
 });
 
 it('holds delivery until the destination accepts custody', async () => {

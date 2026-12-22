@@ -51,7 +51,7 @@ export function upgradeBody(sql: string): string {
 export function installationFiles(files: string[]): string[] {
   const sql = files.filter((name) => name.endsWith('.sql')).sort();
   if (
-    sql.length < 5 ||
+    sql.length < 6 ||
     sql.some((name, i) => !name.startsWith(String(i + 1).padStart(3, '0') + '_'))
   )
     throw new Error('ملفات تأسيس قاعدة البيانات ناقصة أو مكررة. راجع db/migrations.');

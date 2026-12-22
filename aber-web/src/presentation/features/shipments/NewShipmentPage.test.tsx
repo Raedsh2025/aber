@@ -37,7 +37,7 @@ const admin: User = {
   id: 'u',
   fullName: 'مدير',
   email: 'a@example.test',
-  role: 'company_admin',
+  role: 'system_admin',
   companyId: 'c',
   branchId: null,
 };

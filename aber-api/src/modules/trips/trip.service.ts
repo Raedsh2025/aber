@@ -231,7 +231,7 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
-        if (user.role !== (body.action === 'resolve' ? 'company_admin' : 'line_driver'))
+        if (user.role !== (body.action === 'resolve' ? 'system_admin' : 'line_driver'))
           throw new AppError(403, 'FORBIDDEN', 'الإجراء غير متاح لهذا الحساب');
         if (trip.status === 'closed' || trip.custodyComplete)
           throw new AppError(409, 'CLOSED', 'الرحلة مغلقة');
@@ -276,8 +276,8 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
-        if (user.role !== 'company_admin')
-          throw new AppError(403, 'FORBIDDEN', 'التعديل لمدير الشركة فقط');
+        if (user.role !== 'system_admin')
+          throw new AppError(403, 'FORBIDDEN', 'التعديل للإدارة العامة فقط');
         const replacement = trip.status === 'in_transit' || trip.status === 'arrived';
         if (
           trip.status === 'closed' ||
@@ -341,10 +341,10 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
         if (
-          user.role !== 'company_admin' &&
+          user.role !== 'system_admin' &&
           !(user.role === 'branch_staff' && user.branchId === trip.fromBranchId)
         )
-          throw new AppError(403, 'FORBIDDEN', 'فك الإسناد متاح لفرع الانطلاق أو مدير الشركة');
+          throw new AppError(403, 'FORBIDDEN', 'فك الإسناد متاح لفرع الانطلاق أو الإدارة العامة');
         if (trip.status !== 'scheduled' && trip.status !== 'loading')
           throw new AppError(409, 'TRIP_NOT_OPEN', 'انطلقت الرحلة بالفعل');
         const shipment = await tx.shipments.findById(shipmentId, true);
@@ -386,8 +386,8 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
       });
     },
     async scan(user, tripId, body) {
-      if (user.role !== 'line_driver' && user.role !== 'company_admin') {
-        throw new AppError(403, 'FORBIDDEN', 'مسح بيان الرحلة متاح للسائق أو مدير الشركة');
+      if (user.role !== 'line_driver' && user.role !== 'system_admin') {
+        throw new AppError(403, 'FORBIDDEN', 'مسح بيان الرحلة متاح للسائق أو الإدارة العامة');
       }
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
@@ -438,14 +438,14 @@ export function createTripService(repos: TripRepos, transaction: TripTransaction
     },
 
     async changeStatus(user, tripId, next) {
-      if (user.role !== 'line_driver' && user.role !== 'company_admin') {
-        throw new AppError(403, 'FORBIDDEN', 'تغيير حالة الرحلة متاح للسائق أو مدير الشركة');
+      if (user.role !== 'line_driver' && user.role !== 'system_admin') {
+        throw new AppError(403, 'FORBIDDEN', 'تغيير حالة الرحلة متاح للسائق أو الإدارة العامة');
       }
       return transaction(async (tx) => {
         const trip = await mustFindTrip(tx.trips, tripId, true);
         assertTripAccess(user, trip);
         if (user.role === 'line_driver' && next === 'closed') {
-          throw new AppError(403, 'FORBIDDEN', 'إغلاق الرحلة من صلاحية مدير الشركة فقط');
+          throw new AppError(403, 'FORBIDDEN', 'إغلاق الرحلة من صلاحية الإدارة العامة فقط');
         }
         if (!canTripTransition(trip.status, next)) {
           throw new AppError(409, 'INVALID_TRANSITION', 'انتقال حالة الرحلة غير مسموح');

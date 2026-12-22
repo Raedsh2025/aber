@@ -28,7 +28,7 @@ const number = new Intl.NumberFormat('en-US');
 
 export function BranchDailyReportPage(): JSX.Element {
   const role = useAuthStore((s) => s.user?.role);
-  const isAdmin = role === 'company_admin';
+  const isAdmin = role === 'system_admin';
   const branches = useBranchList();
   const [date, setDate] = useState('');
   const [period, setPeriod] = useState(1);

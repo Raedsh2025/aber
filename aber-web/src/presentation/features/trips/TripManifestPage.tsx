@@ -96,7 +96,7 @@ export function TripManifestPage(): JSX.Element {
   const [pendingOnly, setPendingOnly] = useState(false);
   const user = useAuthStore((s) => s.user);
   const branch = user?.role === 'branch_staff';
-  const manager = user?.role === 'company_admin';
+  const manager = user?.role === 'system_admin';
   const { tripId = '' } = useParams();
   const { manifest, loading, error, reload } = useManifest(tripId);
   const { branches } = useBranches();

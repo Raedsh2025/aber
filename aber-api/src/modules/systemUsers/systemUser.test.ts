@@ -13,7 +13,7 @@ const secret = randomBytes(32).toString('hex');
 const id = randomUUID();
 const user: SystemUserDto = {
   id, fullName: 'مستخدم تجريبي', email: 'user@example.com', phone: null,
-  role: 'company_admin', companyId: randomUUID(), companyName: 'شركة تجريبية',
+  role: 'system_admin', companyId: randomUUID(), companyName: 'شركة تجريبية',
   branchId: null, branchName: null, isActive: true, createdAt: new Date().toISOString(),
 };
 let active = true;
@@ -37,7 +37,7 @@ const token = (role: string) => `Bearer ${jwt.sign({ role, companyId: null, bran
 describe('/api/admin/users', () => {
   it('restricts access to system administrators', async () => {
     expect((await request(app()).get('/api/admin/users')).status).toBe(401);
-    expect((await request(app()).get('/api/admin/users').set('Authorization', token('company_admin'))).status).toBe(403);
+    expect((await request(app()).get('/api/admin/users').set('Authorization', token('branch_staff'))).status).toBe(403);
   });
   it('lists user accounts for system administrators', async () => {
     const response = await request(app()).get('/api/admin/users').set('Authorization', token('system_admin'));

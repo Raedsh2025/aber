@@ -68,7 +68,7 @@ describe('GET /api/branches', () => {
   it('refuses a user without a company and a customer', async () => {
     const noCompany = await request(app())
       .get('/api/branches')
-      .set('Authorization', `Bearer ${token('company_admin', null)}`);
+      .set('Authorization', `Bearer ${token('system_admin', null)}`);
     expect(noCompany.status).toBe(403);
     const customer = await request(app())
       .get('/api/branches')
@@ -86,7 +86,7 @@ describe('POST /api/branches', () => {
 
   it('lets a company admin create a branch in the own company', async () => {
     nameTaken = false;
-    const res = await post('company_admin', { governorateCode: 'DAM', name: 'فرع جديد' });
+    const res = await post('system_admin', { governorateCode: 'DAM', name: 'فرع جديد' });
     expect(res.status).toBe(201);
     expect(created.at(-1)).toEqual({ companyId: companyA, name: 'فرع جديد' });
   });
@@ -95,9 +95,9 @@ describe('POST /api/branches', () => {
   });
   it('rejects an unknown governorate and a duplicate name', async () => {
     nameTaken = false;
-    expect((await post('company_admin', { governorateCode: 'ZZZ', name: 'فرع' })).status).toBe(400);
+    expect((await post('system_admin', { governorateCode: 'ZZZ', name: 'فرع' })).status).toBe(400);
     nameTaken = true;
-    expect((await post('company_admin', { governorateCode: 'DAM', name: 'فرع' })).status).toBe(409);
+    expect((await post('system_admin', { governorateCode: 'DAM', name: 'فرع' })).status).toBe(409);
   });
 });
 
@@ -109,9 +109,9 @@ it('scopes edits to the company manager and rejects extra fields', async () => {
       .set('Authorization', `Bearer ${token(role, companyA)}`)
       .send(body);
   expect((await patch('branch_staff', ownId, data)).status).toBe(403);
-  expect((await patch('company_admin', randomUUID(), data)).status).toBe(404);
-  expect((await patch('company_admin', ownId, { ...data, role: 'company_admin' })).status).toBe(
+  expect((await patch('system_admin', randomUUID(), data)).status).toBe(404);
+  expect((await patch('system_admin', ownId, { ...data, role: 'system_admin' })).status).toBe(
     400,
   );
-  expect((await patch('company_admin', ownId, data)).status).toBe(204);
+  expect((await patch('system_admin', ownId, data)).status).toBe(204);
 });

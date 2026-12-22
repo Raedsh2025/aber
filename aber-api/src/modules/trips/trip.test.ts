@@ -254,7 +254,7 @@ const tripBody = {
 };
 
 let ctx: ReturnType<typeof setup>;
-const admin = makeUser('company_admin');
+const admin = makeUser('system_admin');
 beforeEach(() => {
   ctx = setup();
 });
@@ -324,7 +324,7 @@ describe('assign (capacity check)', () => {
   it('blocks another company', async () => {
     const trip = await openTrip();
     const s = ctx.addShipment();
-    const stranger = makeUser('company_admin', { companyId: companyB });
+    const stranger = makeUser('system_admin', { companyId: companyB });
     await expect(ctx.service.assign(stranger, trip.id, s.id)).rejects.toMatchObject({
       status: 403,
     });

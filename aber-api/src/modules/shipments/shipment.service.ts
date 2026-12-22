@@ -47,7 +47,7 @@ export interface ShipmentService {
 }
 
 function assertSameCompany(user: AuthUser, companyId: string): void {
-  if (user.role !== 'system_admin' && user.companyId !== companyId) {
+  if (user.companyId !== companyId) {
     throw new AppError(403, 'FORBIDDEN', 'لا تملك صلاحية على هذه الشحنة');
   }
 }
@@ -100,10 +100,10 @@ export function createShipmentService(
     },
 
     async list(user, filters) {
-      if (user.role !== 'system_admin' && !user.companyId) {
+      if (!user.companyId) {
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بشركة');
       }
-      const scope = user.role === 'system_admin' ? null : user.companyId;
+      const scope = user.companyId;
       if (user.role === 'branch_staff' && !user.branchId) {
         throw new AppError(403, 'FORBIDDEN', 'حسابك غير مرتبط بفرع');
       }
@@ -207,8 +207,8 @@ export function createShipmentService(
       });
     },
     async reissue(user, id, body) {
-      if (user.role !== 'company_admin' || !body.identityChecked)
-        throw new AppError(403, 'FORBIDDEN', 'يتطلب تحقق مدير الشركة من الهوية');
+      if (user.role !== 'system_admin' || !body.identityChecked)
+        throw new AppError(403, 'FORBIDDEN', 'يتطلب تحقق الإدارة العامة من الهوية');
       return transaction(async (tx) => {
         const current = await mustFind(tx, id, true);
         assertSameCompany(user, current.companyId);
@@ -243,7 +243,7 @@ export function createShipmentService(
       const shipment = await mustFind(repo, id);
       assertSameCompany(user, shipment.companyId);
       if (
-        user.role !== 'company_admin' &&
+        user.role !== 'system_admin' &&
         (user.role !== 'branch_staff' || user.branchId !== shipment.destBranchId)
       ) {
         throw new AppError(403, 'FORBIDDEN', 'التسليم متاح لفرع الوجهة فقط');
@@ -258,12 +258,12 @@ export function createShipmentService(
       const state = await repo.getOtpState(id);
       if (!state) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
       if (state.attempts >= MAX_OTP_ATTEMPTS) {
-        throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
+        throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع الإدارة العامة');
       }
       if (!(await matchesOtp(otp, state.hash))) {
         const attempts = await repo.bumpOtpAttempts(id, MAX_OTP_ATTEMPTS, state.hash);
         if (attempts === undefined || attempts >= MAX_OTP_ATTEMPTS) {
-          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
+          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع الإدارة العامة');
         }
         throw new AppError(400, 'WRONG_OTP', 'رمز التحقق غير صحيح');
       }
@@ -275,7 +275,7 @@ export function createShipmentService(
         }
         const lockedState = await tx.getOtpState(id);
         if (!lockedState || lockedState.attempts >= MAX_OTP_ATTEMPTS) {
-          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع مدير الشركة');
+          throw new AppError(429, 'OTP_LOCKED', 'تم تجاوز عدد المحاولات، راجع الإدارة العامة');
         }
         if (lockedState.hash !== state.hash) {
           throw new AppError(400, 'WRONG_OTP', 'رمز التحقق غير صحيح');

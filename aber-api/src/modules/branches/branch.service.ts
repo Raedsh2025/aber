@@ -13,8 +13,8 @@ export interface BranchService {
 export function createBranchService(repo: BranchRepository): BranchService {
   return {
     async update(user, id, body) {
-      if (user.role !== 'company_admin' || !user.companyId)
-        throw new AppError(403, 'FORBIDDEN', 'التعديل متاح لمدير الشركة فقط');
+      if (user.role !== 'system_admin' || !user.companyId)
+        throw new AppError(403, 'FORBIDDEN', 'التعديل متاح للإدارة العامة فقط');
       try {
         const updated = await repo.update(user.companyId, id, body);
         if (!updated) throw new AppError(404, 'NOT_FOUND', 'السجل غير موجود في شركتك');

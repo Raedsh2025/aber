@@ -14,7 +14,7 @@ export function createBranchRouter(service: BranchService, authenticate: Request
 
   router.get(
     '/',
-    authorize('branch_staff', 'company_admin', 'line_driver'),
+    authorize('branch_staff', 'system_admin', 'line_driver'),
     asyncHandler(async (req: Request, res: Response): Promise<void> => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
       res.json({ data: await service.list(req.user) });
@@ -22,7 +22,7 @@ export function createBranchRouter(service: BranchService, authenticate: Request
   );
   router.post(
     '/',
-    authorize('company_admin'),
+    authorize('system_admin'),
     validateBody(createBranchBody),
     asyncHandler(async (req: Request, res: Response): Promise<void> => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');
@@ -31,7 +31,7 @@ export function createBranchRouter(service: BranchService, authenticate: Request
   );
   router.patch(
     '/:id',
-    authorize('company_admin'),
+    authorize('system_admin'),
     validateBody(updateBranchBody),
     asyncHandler(async (req, res) => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');

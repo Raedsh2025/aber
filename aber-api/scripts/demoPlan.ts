@@ -6,7 +6,7 @@ export type DemoStatus =
 export type BranchKey = 'ALP' | 'DAM' | 'HMS';
 export type TripKey = 'transit' | 'scheduled' | 'closed' | 'loading';
 
-export const DEMO_COMPANY = 'شركة عابر التجريبية';
+
 export const DEMO_OTP = '123456';
 export const SENDER_PREFIX = 'عميل تجريبي';
 
@@ -36,16 +36,16 @@ export const ROUTES: {
 export const USERS = [
   {
     key: 'admin',
-    name: 'مدير النظام',
+    name: 'مسؤول الإدارة العامة',
     email: 'admin@aber.local',
     role: 'system_admin',
     branch: null,
   },
   {
     key: 'manager',
-    name: 'مدير الشركة',
+    name: 'مسؤول العمليات',
     email: 'manager@aber.local',
-    role: 'company_admin',
+    role: 'system_admin',
     branch: null,
   },
   {

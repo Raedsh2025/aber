@@ -7,8 +7,8 @@ export type UpsertAdminOutcome = 'created' | 'updated';
 // The update touches only the password, the active flag and updated_at, and only when the
 // existing account already is a system_admin, so no other account can be overwritten.
 const UPSERT_ADMIN_SQL = `
-  INSERT INTO users (full_name, email, password_hash, role)
-  VALUES ('System Administrator', $1, $2, 'system_admin')
+  INSERT INTO users (full_name, email, password_hash, role, company_id)
+  VALUES ('الإدارة العامة', $1, $2, 'system_admin', (SELECT id FROM companies))
   ON CONFLICT (lower(email)) DO UPDATE
      SET password_hash = EXCLUDED.password_hash,
          is_active     = true,

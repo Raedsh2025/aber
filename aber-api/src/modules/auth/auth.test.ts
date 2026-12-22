@@ -97,7 +97,7 @@ describe('POST /api/auth/login', () => {
     'checks %s company at login',
     async (companyStatus) => {
       const email = companyStatus + '@example.test';
-      users.push({ ...users[0], email, companyId: 'c1', role: 'company_admin', companyStatus });
+      users.push({ ...users[0], email, companyId: 'c1', role: 'system_admin', companyStatus });
       const res = await login({ email, password });
       expect(res.status).toBe(companyStatus === 'approved' ? 200 : 401);
     },

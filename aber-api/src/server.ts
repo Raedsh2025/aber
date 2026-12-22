@@ -16,9 +16,6 @@ import { createTripService } from './modules/trips/trip.service';
 import { createStaffRepository } from './modules/staff/staff.repository';
 import { createStaffRouter } from './modules/staff/staff.routes';
 import { createStaffService } from './modules/staff/staff.service';
-import { createCompanyRepository } from './modules/companies/company.repository';
-import { createCompanyRouter } from './modules/companies/company.routes';
-import { createCompanyService } from './modules/companies/company.service';
 import { createReportRepository } from './modules/reports/report.repository';
 import { createReportRouter } from './modules/reports/report.routes';
 import { createReportService } from './modules/reports/report.service';
@@ -95,13 +92,6 @@ const staffRouter = createStaffRouter(
   authenticate,
 );
 
-const companyRouter = createCompanyRouter(
-  createCompanyService(
-    createCompanyRepository(pool, (work) => withTransaction((client) => work(client))),
-  ),
-  authenticate,
-);
-
 const reportRouter = createReportRouter(
   createReportService(createReportRepository(pool)),
   authenticate,
@@ -117,7 +107,7 @@ const systemUserRouter = createSystemUserRouter(
   authenticate,
 );
 
-createApp(
+const app = createApp(
   {
     corsOrigin: env.CORS_ORIGIN,
     isTest: env.NODE_ENV === 'test',
@@ -133,12 +123,24 @@ createApp(
     branchRouter,
     vehicleRouter,
     staffRouter,
-    companyRouter,
     reportRouter,
     statsRouter,
     estimateRouter,
     systemUserRouter,
   },
-).listen(env.PORT, () => {
-  console.log(`aber-api listening on port ${env.PORT}`);
+);
+
+async function start() {
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM companies
+    WHERE to_regclass('public.aber_one_company') IS NOT NULL`);
+  if (rows[0].n !== 1)
+    throw new Error('يلزم تحديث قاعدة عابر إلى إصدار الإدارة العامة عبر npm run db:update');
+  app.listen(env.PORT, () => {
+    console.log(`aber-api listening on port ${env.PORT}`);
+  });
+}
+start().catch(async (error: unknown) => {
+  console.error(error instanceof Error ? error.message : 'تعذّر بدء الخادم');
+  await pool.end();
+  process.exitCode = 1;
 });

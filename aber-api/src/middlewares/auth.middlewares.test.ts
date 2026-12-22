@@ -38,7 +38,7 @@ describe('authenticate', () => {
     app.use(errorHandler);
     const res = await request(app)
       .get('/protected')
-      .set('Authorization', `Bearer ${tokenFor('company_admin')}`);
+      .set('Authorization', `Bearer ${tokenFor('system_admin')}`);
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('COMPANY_SUSPENDED');
   });
@@ -52,7 +52,7 @@ describe('authenticate', () => {
       (_req, res) => res.sendStatus(200),
     );
     app.use(errorHandler);
-    const token = tokenFor('company_admin');
+    const token = tokenFor('system_admin');
     const access = () =>
       request(app)
         .get('/protected')

@@ -47,7 +47,7 @@ export function IncidentReport({
                 .catch(() => undefined);
             }}
           >
-            <p>تتوقف معالجة الشحنة حتى يراجع الفرع أو مدير الشركة البلاغ ويحل المشكلة.</p>
+            <p>تتوقف معالجة الشحنة حتى يراجع الفرع أو الإدارة العامة البلاغ ويحل المشكلة.</p>
             <Select label="نوع المشكلة" name="category" required defaultValue="">
               <option value="">اختر النوع</option>
               <option value="damage">تلف</option>

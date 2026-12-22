@@ -8,8 +8,7 @@ afterEach(cleanup);
 it.each([
   ['line_driver', 'accept', 'قبول التكليف', '/driver/trips/T'],
   ['branch_staff', 'handover', 'استلام العهدة', '/branch/shipments/T'],
-  ['company_admin', 'alert', 'معالجة بلاغ الرحلة', '/admin/trips/T'],
-  ['system_admin', 'approval', 'مراجعة طلب شركة', '/system/companies'],
+  ['system_admin', 'alert', 'معالجة بلاغ الرحلة', '/admin/trips/T'],
 ] as const)('links %s and removes completed work', async (role, kind, title, url) => {
   tasks.mockResolvedValueOnce([{ kind, ref: 'T', label: 'فرع' }]).mockResolvedValueOnce([]);
   render(

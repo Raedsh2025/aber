@@ -59,7 +59,7 @@ describe('/api/vehicles', () => {
   it('lists only the company of the caller', async () => {
     const res = await request(app())
       .get('/api/vehicles')
-      .set('Authorization', auth('company_admin', companyA));
+      .set('Authorization', auth('system_admin', companyA));
     expect(res.status).toBe(200);
     expect(seen.at(-1)).toBe(companyA);
   });
@@ -68,7 +68,7 @@ describe('/api/vehicles', () => {
     const post = (body: object) =>
       request(app())
         .post('/api/vehicles')
-        .set('Authorization', auth('company_admin', companyA))
+        .set('Authorization', auth('system_admin', companyA))
         .send(body);
     plateTaken = false;
     expect((await post({ plateNumber: '123456', capacityKg: 1500 })).status).toBe(201);
@@ -80,7 +80,7 @@ describe('/api/vehicles', () => {
   it('refuses a company admin without a company', async () => {
     const res = await request(app())
       .get('/api/vehicles')
-      .set('Authorization', auth('company_admin', null));
+      .set('Authorization', auth('system_admin', null));
     expect(res.status).toBe(403);
   });
 });
@@ -93,9 +93,9 @@ it('scopes edits to the company manager and rejects extra fields', async () => {
       .set('Authorization', auth(role, companyA))
       .send(body);
   expect((await patch('branch_staff', ownId, data)).status).toBe(403);
-  expect((await patch('company_admin', randomUUID(), data)).status).toBe(404);
-  expect((await patch('company_admin', ownId, { ...data, role: 'company_admin' })).status).toBe(
+  expect((await patch('system_admin', randomUUID(), data)).status).toBe(404);
+  expect((await patch('system_admin', ownId, { ...data, role: 'system_admin' })).status).toBe(
     400,
   );
-  expect((await patch('company_admin', ownId, data)).status).toBe(204);
+  expect((await patch('system_admin', ownId, data)).status).toBe(204);
 });

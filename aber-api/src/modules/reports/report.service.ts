@@ -20,8 +20,8 @@ export function createReportService(
   return {
     tasks: repo.tasks,
     async settle(user, id) {
-      if (user.role !== 'company_admin' || !user.companyId)
-        throw new AppError(403, 'FORBIDDEN', 'التسوية لمدير الشركة فقط');
+      if (user.role !== 'system_admin' || !user.companyId)
+        throw new AppError(403, 'FORBIDDEN', 'التسوية للإدارة العامة فقط');
       if (!(await repo.settle(user.companyId, user.id, id)))
         throw new AppError(409, 'COLLECTION_UNAVAILABLE', 'التحصيل غير متاح للتسوية. حدّث التقرير.');
     },

@@ -32,7 +32,7 @@ afterEach(cleanup);
 
 describe('AppLayout navigation by role', () => {
   it('toggles mobile navigation and closes it with Escape', () => {
-    asRole('company_admin');
+    asRole('system_admin');
     const toggle = screen.getByRole('button', { name: 'القائمة' });
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
@@ -40,19 +40,20 @@ describe('AppLayout navigation by role', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
   it('shows company admin links only to a company admin', () => {
-    asRole('company_admin');
+    asRole('system_admin');
     expect(has('الفروع')).toBe(true);
     expect(has('المركبات')).toBe(true);
     expect(has('الشحنات')).toBe(true);
     expect(has('الشركات')).toBe(false);
   });
 
-  it('shows platform links only to a system admin', () => {
+  it('combines operational and oversight links without company onboarding', () => {
     asRole('system_admin');
-    expect(has('الشركات')).toBe(true);
+    expect(has('الشركات')).toBe(false);
+    expect(has('المستخدمون')).toBe(true);
     expect(has('الإحصاءات')).toBe(true);
-    expect(has('الفروع')).toBe(false);
-    expect(has('الشحنات')).toBe(false);
+    expect(has('الفروع')).toBe(true);
+    expect(has('الشحنات')).toBe(true);
   });
 
   it('shows only the driver trips link to a line driver', () => {
@@ -70,7 +71,7 @@ describe('AppLayout navigation by role', () => {
   });
 });
 
-it.each(['system_admin', 'company_admin', 'branch_staff', 'line_driver'] as const)(
+it.each(['system_admin', 'branch_staff', 'line_driver'] as const)(
   'keeps the public customer shortcut out of the %s workspace',
   (role) => {
     asRole(role);

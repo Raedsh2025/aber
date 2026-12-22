@@ -20,10 +20,10 @@ export function createTripRouter(service: TripService, authenticate: RequestHand
   const router = Router();
   router.use(authenticate);
 
-  const manager = authorize('company_admin');
-  const staff = authorize('branch_staff', 'company_admin');
-  const field = authorize('company_admin', 'line_driver');
-  const operators = authorize('branch_staff', 'company_admin', 'line_driver');
+  const manager = authorize('system_admin');
+  const staff = authorize('branch_staff', 'system_admin');
+  const field = authorize('system_admin', 'line_driver');
+  const operators = authorize('branch_staff', 'system_admin', 'line_driver');
 
   router.post('/', manager, validateBody(createTripBody), h(c.create));
   router.get('/', operators, h(c.list));
@@ -31,7 +31,7 @@ export function createTripRouter(service: TripService, authenticate: RequestHand
   router.get('/suggest', staff, h(c.suggest));
   router.get(
     '/:id/manifest',
-    authorize('branch_staff', 'company_admin', 'line_driver'),
+    authorize('branch_staff', 'system_admin', 'line_driver'),
     h(c.manifest),
   );
   router.post('/:id/assign', staff, validateBody(assignBody), h(c.assign));

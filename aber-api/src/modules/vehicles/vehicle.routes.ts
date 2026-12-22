@@ -14,7 +14,7 @@ const currentUser = (req: Request): NonNullable<Request['user']> => {
 
 export function createVehicleRouter(service: VehicleService, authenticate: RequestHandler): Router {
   const router = Router();
-  router.use(authenticate, authorize('company_admin'));
+  router.use(authenticate, authorize('system_admin'));
 
   router.get(
     '/',
@@ -33,7 +33,7 @@ export function createVehicleRouter(service: VehicleService, authenticate: Reque
   );
   router.patch(
     '/:id',
-    authorize('company_admin'),
+    authorize('system_admin'),
     validateBody(updateVehicleBody),
     asyncHandler(async (req, res) => {
       if (!req.user) throw new AppError(401, 'UNAUTHENTICATED', 'يلزم تسجيل الدخول');

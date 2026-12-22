@@ -1,6 +1,6 @@
 import type { Queryable } from '../../db/pool';
 
-export type SystemUserRole = 'system_admin' | 'company_admin' | 'branch_staff' | 'line_driver' | 'customer';
+export type SystemUserRole = 'system_admin' | 'branch_staff' | 'line_driver' | 'customer';
 export interface SystemUserDto {
   id: string; fullName: string; email: string; phone: string | null;
   role: SystemUserRole; companyId: string | null; companyName: string | null;

@@ -62,8 +62,7 @@ export function ShipmentDetailPage(): JSX.Element {
   if (loadError) return <ErrorState message={loadError} onRetry={() => reload()} />;
   if (!shipment || shipment.trackingNumber !== trackingNumber) return <Spinner />;
   const { tracking } = shipment;
-  const oversight = user?.role === 'system_admin';
-  const manager = user?.role === 'company_admin';
+  const manager = user?.role === 'system_admin';
   const destination = user?.role === 'branch_staff' && user.branchId === shipment.destBranchId;
   const origin = user?.role === 'branch_staff' && user.branchId === shipment.originBranchId;
   const operator = user?.companyId === shipment.companyId && (manager || origin || destination);
@@ -119,7 +118,7 @@ export function ShipmentDetailPage(): JSX.Element {
               : state?.dashboard
                 ? '/dashboard'
                 : {
-                    pathname: oversight ? '/system/shipments' : '/branch/shipments',
+                    pathname: '/branch/shipments',
                     search: state?.filter ?? '',
                   }
           }
@@ -167,7 +166,7 @@ export function ShipmentDetailPage(): JSX.Element {
                       ? 'بعد توثيق الحل تعود الشحنة إلى مرحلة ' +
                         SHIPMENT_STATUS_LABEL[previous] +
                         ' فقط.'
-                      : 'تعذّر تحديد المرحلة السابقة. راجع مدير الشركة.'}
+                      : 'تعذّر تحديد المرحلة السابقة. راجع الإدارة العامة.'}
                 </p>
               </div>
             )}

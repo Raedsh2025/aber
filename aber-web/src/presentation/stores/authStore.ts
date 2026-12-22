@@ -37,7 +37,12 @@ export const useAuthStore = create<AuthState>()(
         set({ user: null, error: null });
       },
     }),
-    { name: 'aber-auth', partialize: (state) => ({ user: state.user }) },
+    {
+      name: 'aber-auth',
+      version: 1,
+      migrate: () => ({ user: null }),
+      partialize: (state) => ({ user: state.user }),
+    },
   ),
 );
 

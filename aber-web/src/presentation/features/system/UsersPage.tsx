@@ -125,7 +125,8 @@ export function UsersPage(): JSX.Element {
                     </div>
                     <div className="wrap-anywhere">
                       <p className="font-semibold">
-                        {user.companyName ?? (user.role === 'system_admin' ? 'إدارة المنصة' : '—')}
+                        {user.companyName ??
+                          (user.role === 'system_admin' ? 'الإدارة العامة' : '—')}
                       </p>
                       <p className="text-sm text-muted">{user.branchName ?? user.phone ?? ''}</p>
                     </div>
@@ -140,7 +141,7 @@ export function UsersPage(): JSX.Element {
                           isSelf
                             ? 'لا يمكنك تعطيل حسابك'
                             : isLastAdmin
-                              ? 'آخر مدير نظام نشط'
+                              ? 'آخر حساب نشط للإدارة العامة'
                               : undefined
                         }
                         disabled={change.loading || Boolean(isSelf && user.isActive) || isLastAdmin}

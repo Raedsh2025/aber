@@ -18,8 +18,8 @@ function requireCompany(user: AuthUser): string {
 export function createVehicleService(repo: VehicleRepository): VehicleService {
   return {
     async update(user, id, body) {
-      if (user.role !== 'company_admin' || !user.companyId)
-        throw new AppError(403, 'FORBIDDEN', 'التعديل متاح لمدير الشركة فقط');
+      if (user.role !== 'system_admin' || !user.companyId)
+        throw new AppError(403, 'FORBIDDEN', 'التعديل متاح للإدارة العامة فقط');
       try {
         const updated = await repo.update(user.companyId, id, body);
         if (updated === 'busy')

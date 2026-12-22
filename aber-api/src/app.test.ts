@@ -11,7 +11,6 @@ const routersForTest = (): AppRouters => ({
   branchRouter: Router(),
   vehicleRouter: Router(),
   staffRouter: Router(),
-  companyRouter: Router(),
   reportRouter: Router(),
   statsRouter: Router(),
   estimateRouter: Router(),
@@ -65,4 +64,10 @@ describe('GET /health', () => {
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
   });
+});
+
+it('does not expose multi-company provisioning or approval endpoints', async () => {
+  const app = testApp();
+  expect((await request(app).post('/api/admin/companies')).status).toBe(404);
+  expect((await request(app).get('/api/admin/companies')).status).toBe(404);
 });

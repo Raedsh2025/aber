@@ -175,14 +175,14 @@ describe('shipmentService.create', () => {
   });
 
   it('refuses a branch from another company', async () => {
-    const user = makeUser('company_admin');
+    const user = makeUser('system_admin');
     await expect(
       service.create(user, { ...body, destBranchId: branchOther }),
     ).rejects.toMatchObject({ code: 'INVALID_BRANCH' });
   });
 
   it('refuses a route without a price', async () => {
-    const user = makeUser('company_admin');
+    const user = makeUser('system_admin');
     await expect(
       service.create(user, { ...body, originBranchId: branchAlp, destBranchId: branchDam }),
     ).rejects.toMatchObject({ code: 'NO_ROUTE_PRICE' });
@@ -261,22 +261,19 @@ describe('shipmentService.changeStatus', () => {
 
   it('rejects shipment listing for operators without a company', async () => {
     await service.create(makeUser('branch_staff'), body);
-    for (const role of ['company_admin', 'branch_staff'] as const) {
+    for (const role of ['system_admin', 'branch_staff'] as const) {
       await expect(service.list(makeUser(role, { companyId: null }), {})).rejects.toMatchObject({
         status: 403,
       });
     }
     await expect(
-      service.list(makeUser('system_admin', { companyId: null }), {}),
-    ).resolves.toHaveLength(1);
-    await expect(
-      service.list(makeUser('company_admin', { companyId: companyB }), {}),
+      service.list(makeUser('system_admin', { companyId: companyB }), {}),
     ).resolves.toEqual([]);
   });
 
   it('blocks users from another company', async () => {
     const s = await service.create(makeUser('branch_staff'), body);
-    const stranger = makeUser('company_admin', { companyId: companyB });
+    const stranger = makeUser('system_admin', { companyId: companyB });
     await expect(service.changeStatus(stranger, s.id, 'loaded')).rejects.toMatchObject({
       status: 403,
     });
@@ -436,7 +433,7 @@ describe('shipment routes', () => {
 it('requires destination custody, records it once, and invalidates the previous code', async () => {
   const origin = makeUser('branch_staff'),
     dest = makeUser('branch_staff', { branchId: branchAlp }),
-    manager = makeUser('company_admin');
+    manager = makeUser('system_admin');
   const s = await service.create(origin, body);
   await expect(service.accept(dest, s.id)).rejects.toMatchObject({ code: 'NOT_ARRIVED' });
   fake.shipments[0].status = 'arrived';
