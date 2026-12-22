@@ -66,6 +66,10 @@ async function run() {
       throw new Error(
         'لم أجد جداول عابر الأساسية. راجع اسم القاعدة. استخدم npm run db:init فقط لقاعدة جديدة فارغة.',
       );
+    if (!init && process.argv.includes('--repair-demo')) {
+      console.log('فحص تكرار شركة العرض وأرشفة النسخة المشوّهة غير المستخدمة إن وجدت');
+      await db.query(readFileSync('db/repairs/duplicate-demo.sql', 'utf8'));
+    }
     for (const { file, sql } of upgrades) {
       console.log('تطبيق', file);
       await db.query(sql);
