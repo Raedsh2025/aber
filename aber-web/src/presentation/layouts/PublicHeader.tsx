@@ -34,23 +34,29 @@ export function PublicHeader({ login = false }: { login?: boolean }) {
           <Link to="/#guide" className="py-2 hover:text-navy-700">
             دليل العميل
           </Link>
+          {!user && !login && <Link to="/register">طلب شحن</Link>}
         </nav>
         {login ? (
           <Link className="font-bold text-navy-700" to="/">
             خدمات العميل
           </Link>
         ) : user?.role === 'customer' ? (
-          <button className="flex items-center gap-2 font-bold" onClick={logout}>
-            <LogOut size={18} />
-            خروج
-          </button>
+          <div className="flex gap-4">
+            <Link className="font-bold" to="/requests">
+              طلباتي
+            </Link>
+            <button className="flex items-center gap-2 font-bold" onClick={logout}>
+              <LogOut size={18} />
+              خروج
+            </button>
+          </div>
         ) : (
           <Link
             to={user ? '/dashboard' : '/login'}
             className="flex items-center gap-2 rounded-md bg-navy-900 px-5 py-3 text-sm font-bold text-white hover:bg-navy-700"
           >
             {user ? <LayoutDashboard size={18} /> : <LogIn size={18} />}
-            {user ? 'لوحة التحكم' : 'دخول الموظفين'}
+            {user ? 'لوحة التحكم' : 'تسجيل الدخول'}
           </Link>
         )}
       </div>

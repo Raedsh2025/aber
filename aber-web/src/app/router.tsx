@@ -1,3 +1,4 @@
+import { RegisterPage, RequestsPage } from '@/presentation/features/RequestsPage';
 import { PricingPage } from '@/presentation/features/PricingPage';
 import { ProfilePage } from '@/presentation/features/ProfilePage';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
@@ -26,7 +27,13 @@ import { AuthLayout } from '@/presentation/layouts/AuthLayout';
 export const routes: RouteObject[] = [
   { path: '/', element: <TrackPage /> }, // Public tracking, no login.
   { path: '/estimate', element: <EstimatePage /> }, // Public price estimate, no login.
-  { element: <AuthLayout />, children: [{ path: '/login', element: <LoginPage /> }] },
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: '/register', element: <RegisterPage /> },
+      { path: '/login', element: <LoginPage /> },
+    ],
+  },
   {
     element: <ProtectedRoute />,
     children: [
@@ -36,6 +43,14 @@ export const routes: RouteObject[] = [
           {
             element: <ProtectedRoute roles={['branch_manager']} />,
             children: [{ path: '/branch/team', element: <StaffPage /> }],
+          },
+          {
+            element: (
+              <ProtectedRoute
+                roles={['customer', 'branch_staff', 'branch_manager', 'system_admin']}
+              />
+            ),
+            children: [{ path: '/requests', element: <RequestsPage /> }],
           },
           { path: '/profile', element: <ProfilePage /> },
           { path: '/dashboard', element: <DashboardPage /> },

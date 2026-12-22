@@ -14,7 +14,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   branch_manager: 'مدير الفرع',
   branch_staff: 'موظف الفرع',
   line_driver: 'سائق الخط',
-  customer: 'عميل (تتبع وتقدير سعر)',
+  customer: 'عميل',
 };
 
 export const isBranchRole = (role?: string) => role === 'branch_staff' || role === 'branch_manager';

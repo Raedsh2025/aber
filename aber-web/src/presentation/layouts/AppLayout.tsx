@@ -28,6 +28,7 @@ const shipments = [
 ];
 const links = {
   system_admin: [
+    { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
     { to: '/admin/pricing', label: 'الأسعار والمسارات', icon: Coins },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
@@ -40,6 +41,7 @@ const links = {
     { to: '/admin/vehicles', label: 'المركبات', icon: CarFront },
   ],
   branch_manager: [
+    { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     shipments[0],
     { to: '/branch/trips', label: 'رحلات الفرع', icon: Route },
@@ -47,6 +49,7 @@ const links = {
     { to: '/branch/team', label: 'فريق الفرع', icon: Users },
   ],
   branch_staff: [
+    { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/system/stats', label: 'الإحصاءات', icon: ChartColumn },
     shipments[0],
@@ -57,7 +60,10 @@ const links = {
     { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
     { to: '/driver/trips', label: 'رحلاتي', icon: Truck },
   ],
-  customer: [],
+  customer: [
+    { to: '/profile', label: 'الملف الشخصي', icon: CircleUserRound },
+    { to: '/requests', label: 'طلبات الشحن', icon: ClipboardList },
+  ],
 } satisfies Record<Role, typeof shipments>;
 
 function Navigation({ role }: { role: Role }): JSX.Element {
@@ -98,30 +104,31 @@ function Navigation({ role }: { role: Role }): JSX.Element {
         )}
       >
         <p className="mb-3 hidden px-4 text-xs font-bold text-slate-300 lg:block">مساحة العمل</p>
-        {[{ to: '/dashboard', label: 'الرئيسية', icon: LayoutDashboard }, ...links[role]].map(
-          ({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                clsx(
-                  'mb-0.5 flex min-h-12 lg:min-h-10 lg:text-sm items-center gap-3 rounded-md border-s-4 px-3 font-semibold transition',
-                  isActive
-                    ? 'border-[#efc56b] bg-white/12 text-white'
-                    : 'border-transparent text-slate-200 hover:bg-white/8',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={20} aria-hidden="true" className={isActive ? 'text-[#efc56b]' : ''} />
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ),
-        )}
+        {(role === 'customer'
+          ? links[role]
+          : [{ to: '/dashboard', label: 'الرئيسية', icon: LayoutDashboard }, ...links[role]]
+        ).map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            onClick={() => setOpen(false)}
+            className={({ isActive }) =>
+              clsx(
+                'mb-0.5 flex min-h-12 lg:min-h-10 lg:text-sm items-center gap-3 rounded-md border-s-4 px-3 font-semibold transition',
+                isActive
+                  ? 'border-[#efc56b] bg-white/12 text-white'
+                  : 'border-transparent text-slate-200 hover:bg-white/8',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icon size={20} aria-hidden="true" className={isActive ? 'text-[#efc56b]' : ''} />
+                {label}
+              </>
+            )}
+          </NavLink>
+        ))}
         <button onClick={logout} className="flex min-h-11 items-center gap-3 px-4 sm:hidden">
           <LogOut size={18} /> خروج
         </button>

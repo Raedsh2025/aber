@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState, type JSX } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 import { loginSchema, type LoginForm } from '@/application/useCases/login';
 import { Button } from '@/presentation/components/ui/Button';
@@ -29,8 +29,7 @@ export function LoginPage(): JSX.Element {
     return <Navigate to={DEFAULT_LANDING_PATH} replace />;
   }
 
-  const onSubmit = (form: LoginForm): Promise<void> =>
-    run(form).catch(() => undefined);
+  const onSubmit = (form: LoginForm): Promise<void> => run(form).catch(() => undefined);
 
   return (
     <Card className="w-full border-white/80 bg-white/95 p-6 shadow-[0_20px_55px_-30px_rgba(20,48,79,0.28)] backdrop-blur sm:p-7">
@@ -40,9 +39,7 @@ export function LoginPage(): JSX.Element {
           مساحة عملك في عابر
         </span>
 
-        <h2 className="text-2xl font-extrabold tracking-tight text-navy-900">
-          مرحباً بعودتك
-        </h2>
+        <h2 className="text-2xl font-extrabold tracking-tight text-navy-900">مرحباً بعودتك</h2>
 
         <p className="mt-2 text-sm leading-6 text-muted">
           سجّل الدخول إلى حسابك لمتابعة الشحنات وإدارة عملياتك.
@@ -81,9 +78,7 @@ export function LoginPage(): JSX.Element {
           <button
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
-            aria-label={
-              showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'
-            }
+            aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
             aria-pressed={showPassword}
             className="absolute start-2 bottom-1 inline-flex h-8 items-center justify-center rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-tint hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-gold-500"
           >
@@ -110,6 +105,9 @@ export function LoginPage(): JSX.Element {
           تسجيل الدخول
         </Button>
       </form>
+      <Link className="block p-3 text-center font-bold text-navy-700" to="/register">
+        إنشاء حساب عميل
+      </Link>
 
       <div className="mt-6 flex items-center justify-center gap-2 border-t border-line/70 pt-4 text-xs text-muted">
         <span className="text-gold-500" aria-hidden="true">

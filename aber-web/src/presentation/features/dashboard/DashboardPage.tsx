@@ -145,7 +145,7 @@ function ShipmentOverview(): JSX.Element {
 export function DashboardPage(): JSX.Element {
   const user = useAuthStore((s) => s.user);
   if (!user) return <></>;
-  if (user.role === 'customer') return <Navigate to="/" replace />;
+  if (user.role === 'customer') return <Navigate to="/requests" replace />;
   const hasShipments = isBranchRole(user.role) || user.role === 'system_admin';
 
   return (

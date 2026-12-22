@@ -17,6 +17,7 @@ export interface AppConfig {
 export interface AppRouters {
   profileRouter?: Router;
   pricingRouter?: Router;
+  requestsRouter?: Router;
   authRouter: Router;
   publicRouter: Router;
   shipmentRouter: Router;
@@ -56,6 +57,7 @@ export function createApp(config: AppConfig, routers: AppRouters): Express {
 
   if (routers.profileRouter) app.use('/api/profile', routers.profileRouter);
   if (routers.pricingRouter) app.use('/api/pricing', routers.pricingRouter);
+  if (routers.requestsRouter) app.use('/api/requests', routers.requestsRouter);
   app.use('/api/auth', routers.authRouter);
   app.use('/api/public', routers.publicRouter);
   app.use('/api/public', routers.estimateRouter);
