@@ -128,6 +128,11 @@ export function DriverTripsPage({
         <h2 className="text-2xl font-bold text-navy-900">
           {overview ? 'الرحلة الحالية والقادمة' : branch ? 'رحلات الفرع' : 'رحلاتي'}
         </h2>
+        {!overview && (
+          <button className="font-bold text-navy-700" onClick={refresh}>
+            تحديث الرحلات
+          </button>
+        )}
         {overview && !loading && !error && (
           <span className="rounded-full bg-gold-100 px-4 py-1 text-sm font-bold text-navy-900">
             {availability}

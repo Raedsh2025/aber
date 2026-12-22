@@ -51,6 +51,7 @@ async function shipmentJourney() {
   const name = 'buyer' + Date.now(),
     email = name + '@aber.local';
   await call(null, 'requests/register', { name, email, password });
+  const manager = await login('branch');
   const c = await login(name),
     s = await login('staff'),
     b = await login('staff2'),
@@ -73,7 +74,7 @@ async function shipmentJourney() {
     body = { weightKg: 5 };
   await call(b, url, body, 'POST', 409);
   await call(c, url, body, 'POST', 403);
-  const results = await Promise.allSettled([call(s, url, body), call(s, url, body)]);
+  const results = await Promise.allSettled([call(manager, url, body), call(manager, url, body)]);
   const receipt = results.find((x) => x.status === 'fulfilled')?.value;
   assert(receipt, 'Request approval failed');
   assert.equal(results.filter((x) => x.status === 'fulfilled').length, 1);
@@ -128,16 +129,36 @@ async function shipmentJourney() {
         kg,
     );
   assert(!(await suggestions(1)).some((x) => x.id === empty.id));
+  const assigned = async () =>
+    (await call(d, prefix + 'manifest')).shipments.find((row) => row.id === receipt.id);
+  assert(!(await assigned()));
+  await call(manager, prefix + 'assign', { shipmentId: receipt.id });
+  assert.equal((await assigned()).status, 'received');
+  assert.equal((await call(manager, 'requests')).items.find((x) => x.id === id).tripId, t.id);
+  const load = { type: 'load', trackingNumber: item.tracking };
+  await call(manager, prefix + 'scan', load, 'POST', 409);
+  await call(s, prefix + 'scan', load, 'POST', 403);
+  const other = 'manager' + Date.now();
+  await call(a, 'staff', {
+    fullName: 'مدير الوجهة',
+    role: 'branch_manager',
+    email: other + '@aber.local',
+    password,
+    branchId: toBranchId,
+  });
+  await call(await login(other), prefix + 'scan', load, 'POST', 403);
   await call(d, prefix + 'dispatch', { action: 'accept' });
   await call(d, prefix + 'dispatch', { action: 'ready', branchId: fromBranchId });
   assert((await suggestions(1)).some((x) => x.id === t.id && x.ready));
   assert(!(await suggestions(101)).some((x) => x.id === t.id));
-  await call(s, prefix + 'assign', { shipmentId: receipt.id });
+  await call(manager, prefix + 'scan', load);
+  assert.equal((await assigned()).status, 'loaded');
   const scan = (type) => call(d, prefix + 'scan', { type, trackingNumber: item.tracking });
   const status = (status, token = d) => call(token, prefix + 'status', { status }, 'PATCH');
-  await scan('load');
+  assert.equal((await scan('load')).duplicate, true);
   await status('in_transit');
   await status('arrived');
+  await call(manager, prefix + 'scan', { ...load, type: 'arrive' }, 'POST', 403);
   await scan('arrive');
   const shipment = 'shipments/' + receipt.id + '/';
   await call(b, shipment + 'accept', {});

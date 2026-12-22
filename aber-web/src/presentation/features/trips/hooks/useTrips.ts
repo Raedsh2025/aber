@@ -1,3 +1,4 @@
+import { useTripRefresh } from './useTripRefresh';
 import { useCallback, useEffect, useState } from 'react';
 import { tripRepository } from '@/app/container';
 import type { Trip } from '@/domain/entities/Trip';
@@ -13,6 +14,7 @@ export function useTrips(): TripsState & { refresh: () => void } {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
+  useTripRefresh(refresh);
   useEffect(() => {
     let cancelled = false;
     tripRepository

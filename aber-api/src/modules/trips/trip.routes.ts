@@ -39,7 +39,12 @@ export function createTripRouter(service: TripService, authenticate: RequestHand
   router.patch('/:id/resources', manager, validateBody(resourcesBody), h(c.resources));
   router.post('/:id/dispatch', field, validateBody(dispatchBody), h(c.dispatch));
   router.post('/:id/incident', authorize('line_driver'), validateBody(incidentBody), h(c.incident));
-  router.post('/:id/scan', field, validateBody(scanBody), h(c.scan));
+  router.post(
+    '/:id/scan',
+    authorize('system_admin', 'line_driver', 'branch_manager'),
+    validateBody(scanBody),
+    h(c.scan),
+  );
   router.patch('/:id/status', field, validateBody(tripStatusBody), h(c.changeStatus));
   return router;
 }

@@ -1,4 +1,6 @@
 import { useCallback, type JSX } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../stores/authStore';
 import { tripRepository } from '@/app/container';
 import type { Shipment } from '@/domain/entities/Shipment';
 import { Button } from '@/presentation/components/ui/Button';
@@ -14,6 +16,7 @@ export function TripAssignment({
   shipment: Shipment;
   reload: () => void;
 }): JSX.Element {
+  const role = useAuthStore((s) => s.user?.role);
   const { id, tripId, originBranchId, destBranchId, weightKg } = shipment;
   const load = useCallback(
     async () =>
@@ -38,10 +41,21 @@ export function TripAssignment({
           تحديث الرحلات
         </Button>
       </div>
+      {tripId && (
+        <div className="grid gap-2">
+          <p>أُضيفت الشحنة إلى كشف الرحلة. يبدأ التحميل بعد قبول السائق وتأكيد جاهزيته.</p>
+          <Link
+            className="rounded-md bg-navy-900 p-3 text-center font-bold text-white"
+            to={(role === 'system_admin' ? '/admin/trips/' : '/branch/trips/') + tripId}
+          >
+            {role === 'branch_staff' ? 'فتح كشف الرحلة' : 'فتح كشف الرحلة والتحميل'}
+          </Link>
+        </div>
+      )}
       {!tripId && (
         <p className="text-sm text-muted">
-          تظهر الرحلات المزوّدة بسائق ومركبة وبسعة كافية. الأولوية للجاهزية ثم أقرب موعد ثم السعة
-          الأنسب.
+          لن تظهر الشحنة للسائق حتى تسندها إلى رحلة. تظهر الرحلات المزوّدة بسائق ومركبة وبسعة كافية.
+          الأولوية للجاهزية ثم أقرب موعد ثم السعة الأنسب.
         </p>
       )}
       {list.loading ? (
@@ -49,7 +63,10 @@ export function TripAssignment({
       ) : list.error ? (
         <p role="alert">{list.error}</p>
       ) : list.items.length === 0 ? (
-        <p>لا توجد رحلة قادمة تطابق المسار وتتسع للشحنة. راجع الإدارة العامة.</p>
+        <p>
+          لا توجد رحلة قادمة مناسبة. اطلب من الإدارة العامة جدولة رحلة بين الفرعين بموعد قادم وسائق
+          ومركبة وسعة كافية، ثم حدّث الرحلات.
+        </p>
       ) : (
         list.items.map((t) => (
           <div
@@ -58,6 +75,11 @@ export function TripAssignment({
           >
             <div>
               <p className="font-bold">{dateTimeFormatter.format(new Date(t.departureAt))}</p>
+              {'driverName' in t && (
+                <p>
+                  {t.driverName} · {t.plateNumber}
+                </p>
+              )}
               <p className="text-small">
                 {!tripId && ('ready' in t && t.ready ? 'جاهزة · ' : 'بانتظار الجاهزية · ')}السعة
                 المتبقية {t.freeKg} كغ · وزن الشحنة {weightKg} كغ

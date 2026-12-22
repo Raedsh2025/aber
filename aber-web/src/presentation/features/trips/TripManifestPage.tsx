@@ -124,6 +124,8 @@ export function TripManifestPage(): JSX.Element {
       : next === 'closed' &&
         (summary.notLoaded.length > 0 || summary.missing.length > 0 || waiting > 0 || issues > 0);
   const scanType = scanTypeFor(trip.status);
+  const branchLoad =
+    user?.role === 'branch_manager' && user.branchId === trip.fromBranchId && scanType === 'load';
   const ready = !!trip.driverReadyAt && !!trip.vehicleId && !!trip.driverId && !trip.dispatchAlert;
   const canProceed = next === 'closed' ? !trip.dispatchAlert : ready;
   const arrival = scanType === 'arrive' || trip.status === 'closed';
@@ -143,7 +145,9 @@ export function TripManifestPage(): JSX.Element {
           العودة إلى الرحلات
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          {branch && !destination && <span className="text-sm text-muted">للاطلاع فقط</span>}
+          {branch && !destination && !branchLoad && (
+            <span className="text-sm text-muted">للاطلاع فقط</span>
+          )}
           <h2 className="font-bold">كشف الرحلة · {trip.id.slice(0, 8)}</h2>
           <Button className="no-print" variant="secondary" onClick={reload}>
             تحديث البيان
@@ -233,7 +237,20 @@ export function TripManifestPage(): JSX.Element {
             )}
           </Card>
 
-          {!branch && ready && scanType && !trip.custodyComplete && (
+          {branchLoad && !ready && (
+            <Card variant="highlight">
+              <p>
+                {trip.dispatchAlert
+                  ? 'التحميل متوقف لحين معالجة البلاغ.'
+                  : !trip.driverId || !trip.vehicleId
+                    ? 'اطلب من الإدارة العامة تحديد السائق والمركبة.'
+                    : !trip.driverAcceptedAt
+                      ? 'بانتظار قبول السائق للرحلة.'
+                      : 'بانتظار تأكيد السائق جاهزيته في فرع الإرسال.'}
+              </p>
+            </Card>
+          )}
+          {(!branch || branchLoad) && ready && scanType && !trip.custodyComplete && (
             <div className="no-print">
               <ScanPanel trip={trip} onDone={reload} />
             </div>

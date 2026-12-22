@@ -20,12 +20,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
-function show(role: 'branch_staff' | 'system_admin' | 'line_driver', missing: string[]) {
+function show(
+  role: 'branch_staff' | 'system_admin' | 'line_driver' | 'branch_manager',
+  missing: string[],
+  branchId: string | null = null,
+  status = 'arrived',
+  ready = true,
+) {
   useAuthStore.setState({
     user: {
       role,
       companyId: 'c',
-      branchId: null,
+      branchId,
       id: 'u',
       email: 'u@example.test',
       fullName: 'user',
@@ -36,10 +42,12 @@ function show(role: 'branch_staff' | 'system_admin' | 'line_driver', missing: st
       id: 'trip',
       driverId: 'u',
       vehicleId: 'v',
-      driverReadyAt: '2026-01-01',
+      fromBranchId: 'o',
+      toBranchId: 'd',
+      driverReadyAt: ready ? '2026-01-01' : null,
       driverAcceptedAt: '2026-01-01',
       custodyComplete: !missing.length,
-      status: 'arrived',
+      status,
       departureAt: '2026-01-01T10:00:00Z',
       loadedKg: 10,
       capacityKg: 100,
@@ -92,4 +100,20 @@ it('limits branch users to reviewing the manifest', async () => {
   expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
   expect(screen.queryByText('إغلاق الرحلة')).toBeNull();
   expect(screen.getByText('العودة إلى الرحلات').getAttribute('href')).toBe('/branch/trips');
+});
+
+it('lets the origin manager scan loads without starting the trip', async () => {
+  show('branch_manager', ['AB01'], 'o', 'scheduled');
+  expect(await screen.findByText('تشغيل الكاميرا')).toBeTruthy();
+  expect(screen.queryByText('انطلاق الرحلة')).toBeNull();
+});
+it('waits for the assigned driver to be ready', async () => {
+  show('branch_manager', ['AB01'], 'o', 'scheduled', false);
+  expect(await screen.findByText(/بانتظار تأكيد السائق/)).toBeTruthy();
+  expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
+});
+it('keeps loading unavailable to destination managers', async () => {
+  show('branch_manager', ['AB01'], 'd', 'loading');
+  await screen.findByText('العودة إلى الرحلات');
+  expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
 });

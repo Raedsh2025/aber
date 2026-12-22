@@ -1,6 +1,6 @@
 # Aber (عابر)
 
-A web platform for Aber, one shipping company operating routes between Syrian governorates. Branch staff receive shipments, drivers scan them onto trips, destination branches scan arrivals and complete delivery with a one-time password (OTP). The public can track shipments and estimate shipping prices without signing in.
+A web platform for Aber, one shipping company operating routes between Syrian governorates. Branch staff receive shipments, origin managers or assigned drivers scan them onto trips after driver readiness, drivers scan arrivals and destination branches confirm custody and complete delivery with a one-time password (OTP). The public can track shipments and estimate shipping prices without signing in.
 
 Graduation project. [خطة التنفيذ والصلاحيات](docs/ROADMAP.md). Coding rules: `docs/clinerules.md`.
 
@@ -68,7 +68,7 @@ docs/                      blueprint, rules, VERIFY.md, DEMO.md
 | Role | Capabilities |
 | --- | --- |
 | Head office | Users, statistics, branches, staff, vehicles, trips, tariffs, complaints, shipments, expenses, settlements and reports |
-| Branch manager | Branch operations, reports, expense vouchers and own-branch staff management |
+| Branch manager | Branch operations, origin loading scans, reports, expense vouchers and own-branch staff management |
 | Branch staff | Create shipments, print labels, process delivery with OTP and view daily reports |
 | Line driver | View assigned trips and scan loading and arrival |
 | Customer | Submit or cancel pending requests, view linked shipments, file a complaint and rate after delivery |

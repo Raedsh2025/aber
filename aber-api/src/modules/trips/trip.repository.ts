@@ -30,6 +30,8 @@ export interface TripDto {
 }
 
 export interface TripSuggestion {
+  driverName?: string;
+  plateNumber?: string;
   ready?: boolean;
   id: string;
   departureAt: string;
@@ -192,7 +194,7 @@ export function createTripRepository(db: Queryable): TripRepository {
 
     async suggest(companyId, from, to, weightKg) {
       const { rows } = await db.query<TripSuggestion>(
-        `SELECT t.id, t.departure_at AS "departureAt", v.free_kg::float AS "freeKg",
+        `SELECT t.id, t.departure_at AS "departureAt", v.free_kg::float AS "freeKg",u.full_name AS "driverName",car.plate_number AS "plateNumber",
  (t.driver_ready_at IS NOT NULL AND t.driver_accepted_at IS NOT NULL) AS ready
            FROM trips t
            JOIN v_trip_load v ON v.trip_id = t.id

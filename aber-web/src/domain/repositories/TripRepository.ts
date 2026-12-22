@@ -10,7 +10,11 @@ export interface CreateTripInput {
   capacityKg?: number;
 }
 
-export type TripSuggestion = Pick<Trip, 'id' | 'departureAt' | 'freeKg'> & { ready?: boolean };
+export type TripSuggestion = Pick<Trip, 'id' | 'departureAt' | 'freeKg'> & {
+  ready?: boolean;
+  driverName?: string;
+  plateNumber?: string | null;
+};
 export interface TripResources {
   driverId?: string;
   vehicleId?: string;

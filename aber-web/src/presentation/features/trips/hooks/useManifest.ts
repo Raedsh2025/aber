@@ -1,3 +1,4 @@
+import { useTripRefresh } from './useTripRefresh';
 import { useCallback, useEffect, useState } from 'react';
 import { tripRepository } from '@/app/container';
 import type { Manifest } from '@/domain/entities/Trip';
@@ -13,6 +14,7 @@ export function useManifest(tripId: string): ManifestState & { reload: () => voi
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
+  useTripRefresh(reload);
   useEffect(() => {
     let cancelled = false;
     tripRepository

@@ -24,6 +24,7 @@ type Item = {
   reply: string | null;
   rating: number | null;
   tracking: string;
+  tripId: string | null;
   progress: ShipmentStatus;
   weight: number;
   price: number;
@@ -152,6 +153,15 @@ export function RequestsPage() {
           <button className="mt-2 font-bold" onClick={() => show(undefined)}>
             إخفاء الرمز
           </button>
+          <div className="mt-4 border-t border-line pt-3">
+            <p>صدرت البوليصة. أسند الشحنة إلى رحلة لتظهر في كشف السائق.</p>
+            <Link
+              className="mt-2 inline-block rounded-md bg-navy-900 px-4 py-2 font-bold text-white"
+              to={'/branch/shipments/' + receipt.trackingNumber}
+            >
+              اختيار رحلة للشحنة
+            </Link>
+          </div>
         </Card>
       )}
       <Resource<{ items: Item[]; branches: Branch[] }> key={user?.id} path="/requests">
@@ -362,10 +372,34 @@ export function RequestsPage() {
                       </details>
                     </>
                   ) : item.tracking ? (
-                    <strong>
-                      {item.tracking} · {SHIPMENT_STATUS_LABEL[item.progress]} · أجرة{' '}
-                      {item.price.toLocaleString()} ل.س
-                    </strong>
+                    <>
+                      {' '}
+                      <strong>
+                        {item.tracking} · {SHIPMENT_STATUS_LABEL[item.progress]} · أجرة{' '}
+                        {item.price.toLocaleString()} ل.س
+                      </strong>
+                      {!customer && (
+                        <div className="flex flex-wrap gap-4 text-sm font-bold text-navy-700">
+                          <Link className="underline" to={'/branch/shipments/' + item.tracking}>
+                            {item.progress === 'received' && !item.tripId
+                              ? 'بانتظار الإسناد · اختيار رحلة'
+                              : 'تفاصيل الشحنة'}
+                          </Link>
+                          {item.tripId && (
+                            <Link
+                              className="underline"
+                              to={
+                                (user?.role === 'system_admin'
+                                  ? '/admin/trips/'
+                                  : '/branch/trips/') + item.tripId
+                              }
+                            >
+                              فتح كشف الرحلة
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <p>{item.reason ? 'مرفوض · ' + item.reason : 'ملغى'}</p>
                   )}
