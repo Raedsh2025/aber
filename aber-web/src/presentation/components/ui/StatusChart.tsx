@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom';
 import type { JSX } from 'react';
 import { SHIPMENT_STATUS_LABEL, type ShipmentStatus } from '@/domain/entities/Shipment';
 
 interface StatusChartProps {
+  linkToShipments?: boolean;
   counts: Partial<Record<ShipmentStatus, number>>;
 }
 
@@ -27,7 +29,7 @@ const STROKE_COLOR: Record<ShipmentStatus, string> = {
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export function StatusChart({ counts }: StatusChartProps): JSX.Element {
+export function StatusChart({ counts, linkToShipments }: StatusChartProps): JSX.Element {
   const statuses = (Object.keys(SHIPMENT_STATUS_LABEL) as ShipmentStatus[]).filter(
     (s) => counts[s] !== undefined,
   );
@@ -76,10 +78,19 @@ export function StatusChart({ counts }: StatusChartProps): JSX.Element {
           شحنة
         </text>
       </svg>
-      <ul className="grid min-w-48 flex-1 gap-2">
+      <ul className={linkToShipments ? 'grid min-w-48 flex-1' : 'grid min-w-48 flex-1 gap-2'}>
         {statuses.map((s) => (
-          <li key={s} className="flex items-center gap-3 text-sm">
-            <span className="w-20 shrink-0 text-muted">{SHIPMENT_STATUS_LABEL[s]}</span>
+          <li key={s} className="relative flex items-center gap-3 text-sm">
+            {linkToShipments ? (
+              <Link
+                to={'/branch/shipments?status=' + s}
+                className="flex min-h-11 w-20 shrink-0 items-center font-semibold text-navy-700 underline-offset-4 after:absolute after:inset-0 hover:underline"
+              >
+                {SHIPMENT_STATUS_LABEL[s]}
+              </Link>
+            ) : (
+              <span className="w-20 shrink-0 text-muted">{SHIPMENT_STATUS_LABEL[s]}</span>
+            )}
             <span className="h-2 flex-1 overflow-hidden rounded-full bg-tint">
               <span
                 className={`block h-full rounded-full ${BAR_COLOR[s]} transition-all duration-700`}

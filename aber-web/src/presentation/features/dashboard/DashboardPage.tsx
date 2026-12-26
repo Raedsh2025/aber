@@ -1,11 +1,12 @@
-import { isBranchRole } from '@/domain/entities/User';
+import { Shortcuts, PageHeading } from './Shortcuts';
+import { useBranches } from '../shipments/hooks/useBranches';
 import { TaskCenter } from './TaskCenter';
 import { DriverTripsPage } from '../trips/DriverTripsPage';
-import { ChevronLeft, Banknote, CheckCircle2, PackagePlus, Package, Truck } from 'lucide-react';
+import { ChevronLeft, Banknote, CheckCircle2, Package, Truck } from 'lucide-react';
 import { type JSX } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
-import { ROLE_LABEL, type User } from '@/domain/entities/User';
+
 import { computeShipmentStats } from '@/domain/services/shipmentStats';
 import { Card } from '@/presentation/components/ui/Card';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
@@ -17,35 +18,6 @@ import { useShipments } from '../shipments/hooks/useShipments';
 
 const numberFormatter = new Intl.NumberFormat('en-US');
 
-function Hero({ user, showNewShipment }: { user: User; showNewShipment: boolean }): JSX.Element {
-  return (
-    <section className="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <p className="mb-1 text-sm font-semibold text-muted">
-          {ROLE_LABEL[user.role]} ·{' '}
-          {new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            timeZone: 'Asia/Damascus',
-          }).format(new Date())}
-        </p>
-        <h1 className="text-2xl font-extrabold text-navy-900 sm:text-3xl">
-          مرحبًا، {user.fullName}
-        </h1>
-      </div>
-      {showNewShipment && (
-        <Link
-          to="/branch/shipments/new"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-navy-900 px-5 font-bold text-white shadow-card transition hover:bg-navy-700 max-sm:w-full"
-        >
-          <PackagePlus size={20} className="text-[#efc56b]" aria-hidden="true" /> شحنة جديدة
-        </Link>
-      )}
-    </section>
-  );
-}
-
 function ShipmentOverview(): JSX.Element {
   const { shipments, loading, error, refresh } = useShipments();
   if (loading) return <Spinner />;
@@ -54,9 +26,10 @@ function ShipmentOverview(): JSX.Element {
 
   return (
     <>
+      <h2 className="text-lg font-extrabold text-navy-900">ملخّص الشحنات</h2>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
-          label="الشحنات المعروضة"
+          label="إجمالي المعروض"
           value={numberFormatter.format(stats.total)}
           icon={<Package />}
         />
@@ -73,7 +46,7 @@ function ShipmentOverview(): JSX.Element {
           accent="success"
         />
         <StatCard
-          label="تحصيل معلّق (ل.س)"
+          label="تحصيل متوقّع (ل.س)"
           value={numberFormatter.format(stats.pendingCod)}
           icon={<Banknote />}
           accent="gold"
@@ -111,27 +84,7 @@ function ShipmentOverview(): JSX.Element {
         <div className="grid gap-5">
           <Card>
             <h3 className="mb-4 text-[17px] font-bold text-navy-900">توزيع الشحنات حسب الحالة</h3>
-            <StatusChart counts={stats.byStatus} />
-          </Card>
-          <Card flush>
-            <h3 className="px-5 pt-4 pb-2 font-bold text-navy-900">متابعة الشحنات</h3>
-            {(
-              [
-                ['arrived', 'وصلت الفرع'],
-                ['issue', 'تحتاج معالجة'],
-                ['received', 'بانتظار التحميل'],
-              ] as const
-            ).map(([status, label]) => (
-              <Link
-                key={status}
-                to={'/branch/shipments?status=' + status}
-                className="flex items-center gap-3 px-5 py-3 hover:bg-tint"
-              >
-                <span className="flex-1">{label}</span>
-                <strong className="text-navy-900">{stats.byStatus[status]}</strong>
-                <ChevronLeft size={16} />
-              </Link>
-            ))}
+            <StatusChart counts={stats.byStatus} linkToShipments />
           </Card>
         </div>
       </div>
@@ -146,13 +99,36 @@ export function DashboardPage(): JSX.Element {
   const user = useAuthStore((s) => s.user);
   if (!user) return <></>;
   if (user.role === 'customer') return <Navigate to="/requests" replace />;
-  const hasShipments = isBranchRole(user.role) || user.role === 'system_admin';
-
+  if (user.role === 'line_driver')
+    return (
+      <div className="grid min-w-0 gap-5">
+        <PageHeading role={user.role} />
+        <DriverTripsPage overview />
+      </div>
+    );
   return (
-    <div className="flex flex-col gap-6">
-      <Hero user={user} showNewShipment={hasShipments} />
-      <TaskCenter key={user.id} role={user.role} />
-      {user.role === 'line_driver' ? <DriverTripsPage overview /> : <ShipmentOverview />}
+    <div className="flex flex-col gap-5">
+      {user.role === 'system_admin' ? (
+        <PageHeading role={user.role} />
+      ) : (
+        <BranchHeading role={user.role} id={user.branchId} />
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]">
+        <TaskCenter key={user.id} role={user.role} />
+        <Shortcuts role={user.role} />
+      </div>
+      <ShipmentOverview />
     </div>
   );
+}
+
+function BranchHeading({
+  role,
+  id,
+}: {
+  role: 'branch_manager' | 'branch_staff';
+  id: string | null;
+}): JSX.Element {
+  const { branches } = useBranches();
+  return <PageHeading role={role} branch={branches.find((b) => b.id === id)?.name} />;
 }

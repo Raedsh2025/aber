@@ -58,8 +58,8 @@ function ChooseTrip({
     () => undefined,
   );
   return (
-    <Card className="no-print flex flex-col gap-3">
-      <div className="flex items-center justify-between">
+    <Card className="no-print flex min-w-0 flex-col gap-3 max-sm:!rounded-none max-sm:!border-0 max-sm:!p-0 max-sm:!shadow-none">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold text-navy-900">
           {'الخطوة التالية · إسناد الشحنة · ' + weightKg + ' كغ'}
         </h3>
@@ -93,7 +93,6 @@ function ChooseTrip({
             </div>
             <Button
               disabled={save.loading}
-
               onClick={() => {
                 void save.run(t.id).catch(() => list.refresh());
               }}

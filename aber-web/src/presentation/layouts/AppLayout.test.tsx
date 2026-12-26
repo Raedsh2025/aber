@@ -97,3 +97,22 @@ it('keeps customer orders separate from operations', () => {
   expect(has('الشحنات')).toBe(false);
   expect(has('المستخدمون')).toBe(false);
 });
+
+it('groups administrative links and keeps profile navigation separate', () => {
+  asRole('system_admin');
+  expect(
+    screen.getByRole('link', { name: 'المركبات' }).closest('section')?.getAttribute('aria-label'),
+  ).toBe('إدارة الموارد');
+  expect(
+    screen
+      .getByRole('link', { name: 'الملف الشخصي' })
+      .closest('section')
+      ?.getAttribute('aria-label'),
+  ).toBe('حسابي');
+});
+it('offers public tools to the customer without internal reporting links', () => {
+  asRole('customer');
+  expect(has('تتبّع شحنة')).toBe(true);
+  expect(has('احسب سعر الشحن')).toBe(true);
+  expect(has('التقرير اليومي')).toBe(false);
+});

@@ -1,3 +1,5 @@
+import { CustomerRequest } from './requests/CustomerRequest';
+import { RequestList } from './requests/RequestList';
 import { ShipmentProgress } from './shipments/ShipmentProgress';
 import { customerStep } from './tracking/customerStep';
 import { TripAssignment } from './shipments/TripAssignment';
@@ -9,7 +11,7 @@ import { Select } from '../components/ui/Select';
 import { Card } from '../components/ui/Card';
 import { Resource, WorkspaceForm } from '../components/ui/WorkspaceForm';
 import { useAuthStore } from '../stores/authStore';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { http } from '@/infrastructure/http/httpClient';
 import {
   GOODS_TYPE_LABEL,
@@ -92,6 +94,8 @@ function Approval({
   branches: Branch[];
   accepted: (r: Shipment) => void;
 }) {
+  const [params] = useSearchParams();
+  const [reviewing, setReviewing] = useState(!!params.get('request'));
   const v = item.payload;
   const [kg, set] = useState(String(v.weightKg));
   const code = (id: string) => branches.find((b) => b.id === id)?.code;
@@ -105,53 +109,82 @@ function Approval({
     '&goodsType=' +
     v.goodsType;
   return (
-    <WorkspaceForm
-      className="grid items-end gap-3 lg:grid-cols-3"
-      label="تأكيد الاستلام وإصدار البوليصة"
-      message="تم إصدار البوليصة"
-      submit={async () =>
-        accepted(
-          (
-            await http.post<{ data: Shipment }>('/requests/' + item.id + '/accept', {
-              weightKg: Number(kg),
-            })
-          ).data.data,
-        )
-      }
-      done={() => {}}
-    >
-      <Input
-        name="kg"
-        label="الوزن الفعلي (كغ)"
-        required
-        type="number"
-        step=".01"
-        min=".01"
-        max="20000"
-        value={kg}
-        onChange={(e) => set(e.target.value)}
-      />
-      <div className="py-2 font-bold">
-        {Number(kg) > 0 && (
-          <Resource<{ price: number }> key={path} path={path}>
-            {(v) => <span>تقدير الأجرة {v.price.toLocaleString()} ل.س</span>}
-          </Resource>
-        )}
-      </div>
-    </WorkspaceForm>
+    <details open={reviewing} onToggle={(e) => setReviewing(e.currentTarget.open)}>
+      <summary className="min-h-11 cursor-pointer py-2 font-bold text-navy-700">
+        مراجعة الوزن وإصدار البوليصة
+      </summary>
+      {reviewing && (
+        <WorkspaceForm
+          className="grid items-end gap-3 lg:grid-cols-3"
+          label="تأكيد الاستلام وإصدار البوليصة"
+          message="تم إصدار البوليصة"
+          submit={async () =>
+            accepted(
+              (
+                await http.post<{ data: Shipment }>('/requests/' + item.id + '/accept', {
+                  weightKg: Number(kg),
+                })
+              ).data.data,
+            )
+          }
+          done={() => {}}
+        >
+          <Input
+            name="kg"
+            label="الوزن الفعلي (كغ)"
+            required
+            type="number"
+            step=".01"
+            min=".01"
+            max="20000"
+            value={kg}
+            onChange={(e) => set(e.target.value)}
+          />
+          <div className="py-2 font-bold">
+            {Number(kg) > 0 && (
+              <Resource<{ price: number }> key={path} path={path}>
+                {(v) => <span>تقدير الأجرة {v.price.toLocaleString()} ل.س</span>}
+              </Resource>
+            )}
+          </div>
+        </WorkspaceForm>
+      )}
+    </details>
   );
 }
 export function RequestsPage() {
   const user = useAuthStore((s) => s.user),
     customer = user?.role === 'customer';
+  const { state } = useLocation();
+  const [params, setParams] = useSearchParams();
   const [receipt, show] = useState<Receipt>();
   return (
-    <div className="grid gap-4">
-      <h1 className="text-2xl font-bold">طلبات الشحن</h1>
+    <div className="grid grid-cols-1 gap-4">
+      <div>
+        {params.has('request') && (
+          <Link
+            className="inline-flex min-h-11 items-center font-bold text-navy-700 underline"
+            to={state?.dashboard ? '/dashboard' : '/alerts'}
+          >
+            {state?.dashboard ? 'العودة إلى الرئيسية' : 'العودة إلى الإشعارات'}
+          </Link>
+        )}
+        <h1 className="text-2xl font-extrabold text-navy-900 sm:text-3xl">
+          {customer ? 'طلبات الشحن الخاصة بي' : 'طلبات الشحن'}
+        </h1>
+        <p className="mt-1.5 text-sm text-muted">
+          {receipt
+            ? 'احتفظ برقم البوليصة، ثم أكمل إسناد الطرد إلى رحلة.'
+            : customer
+              ? 'تابع طلباتك من لحظة الإرسال حتى تسليم الطرد.'
+              : !params.has('request') && 'طابق بيانات الطلب مع الطرد في الفرع قبل إصدار البوليصة.'}
+        </p>
+      </div>
       {receipt && (
-        <Card role="status" variant="highlight">
+        <Card role="status" variant="highlight" className="min-w-0 wrap-anywhere max-sm:!p-3">
           <strong>
-            {receipt.trackingNumber} · {receipt.price.toLocaleString()} ل.س
+            تم إصدار البوليصة <bdi dir="ltr">{receipt.trackingNumber}</bdi> ·{' '}
+            {receipt.price.toLocaleString()} ل.س
           </strong>
           {receipt.deliveryOtp && (
             <div className="my-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-gold-100 p-3">
@@ -190,268 +223,242 @@ export function RequestsPage() {
           </div>
         </Card>
       )}
-      <Resource<{ items: Item[]; branches: Branch[] }>
-        key={user?.id + (receipt?.tripId ?? '')}
-        poll={customer}
-        path="/requests"
-      >
-        {({ items, branches }, reload) => (
-          <>
-            {customer && (
-              <Card variant="highlight">
-                <details open={!items.length}>
-                  <summary className="cursor-pointer font-bold">طلب شحن جديد</summary>
-                  <p className="my-3 text-muted">
-                    أحضر الطرد إلى فرع الإرسال لتثبيت الوزن والأجرة. يمكنك حساب{' '}
-                    <Link to="/estimate" className="underline">
-                      السعر التقريبي
-                    </Link>
-                    .
-                  </p>
-                  <WorkspaceForm
-                    className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    label="إرسال للفرع"
-                    submit={(f) => save('/requests', Object.fromEntries(f))}
-                    done={reload}
-                  >
-                    {['originBranchId', 'destBranchId'].map((name, i) => (
-                      <Select
-                        key={name}
-                        name={name}
-                        required
-                        label={i ? 'فرع الاستلام' : 'فرع الإرسال'}
-                      >
-                        <option value="">اختر الفرع</option>
-                        {branches.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </Select>
-                    ))}
-                    <Select label="البضاعة" name="goodsType">
-                      {Object.entries(GOODS_TYPE_LABEL).map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </Select>
-                    <Input
-                      name="senderName"
-                      label="اسم المرسل"
-                      required
-                      minLength={2}
-                      defaultValue={user?.fullName}
-                    />
-                    <Input
-                      name="senderPhone"
-                      label="هاتف المرسل"
-                      required
-                      type="tel"
-                      pattern="[+]?[0-9]{9,15}"
-                    />
-                    <Input
-                      name="weightKg"
-                      label="الوزن التقريبي (كغ)"
-                      type="number"
-                      required
-                      min=".01"
-                      max="20000"
-                      step=".01"
-                    />
-                    <Input name="receiverName" label="اسم المستلم" required minLength={2} />
-                    <Input
-                      name="receiverPhone"
-                      label="هاتف المستلم"
-                      required
-                      type="tel"
-                      pattern="[+]?[0-9]{9,15}"
-                    />
-                    <Input
-                      name="codAmount"
-                      label="التحصيل عند التسليم (ل.س)"
-                      type="number"
-                      required
-                      min="0"
-                      max="999999999"
-                      defaultValue="0"
-                    />
-                  </WorkspaceForm>
-                </details>
-              </Card>
-            )}
-            <div className="flex justify-between">
-              <strong>بانتظار الفرع · {items.filter((x) => x.status === 'pending').length}</strong>
-              <button onClick={reload}>تحديث القائمة</button>
-            </div>
-            {!items.length && <Card>لا توجد طلبات بعد</Card>}
-            {items.map((item) => {
-              const p = item.payload;
-              return (
-                <Card key={item.id} className="grid gap-3">
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <strong>
-                      {item.origin} ← {item.destination}
-                    </strong>
-                    <span>{new Date(item.createdAt).toLocaleString('ar-SY')}</span>
-                  </div>
-                  <p>
-                    {p.senderName} · <bdi>{p.senderPhone}</bdi> ← {p.receiverName} ·{' '}
-                    <bdi>{p.receiverPhone}</bdi>
-                  </p>
-                  <p className="text-sm text-muted">
-                    {GOODS_TYPE_LABEL[p.goodsType]} · {item.weight ?? p.weightKg} كغ · تحصيل{' '}
-                    {p.codAmount.toLocaleString()} ل.س
-                  </p>
-                  {item.tracking && customer && (
-                    <div className="rounded-md bg-tint p-3 text-navy-900" role="status">
-                      <strong>
-                        {customerStep(item.progress, item.assigned, item.readyForPickup)}
-                      </strong>
-                      {!['issue', 'returned'].includes(item.progress) && (
-                        <ShipmentProgress shipment={{ status: item.progress }} />
-                      )}
-                      <p className="mt-1 text-sm">
-                        آخر حالة للبوليصة <bdi>{item.tracking}</bdi> · تتحدّث تلقائيًا
-                      </p>
-                    </div>
-                  )}
-                  {item.tracking && (customer || user?.role === 'system_admin') && (
-                    <div className="grid gap-3 rounded-lg bg-tint p-3">
-                      {item.complaint && <p className="break-words">الشكوى · {item.complaint}</p>}
-                      {item.reply ? (
-                        <p className="break-words">رد الإدارة · {item.reply}</p>
-                      ) : item.complaint && customer ? (
-                        <p>بانتظار رد الإدارة</p>
-                      ) : (
-                        ((customer && !item.complaint) || (!customer && item.complaint)) && (
-                          <details open={!customer}>
-                            <summary className="cursor-pointer font-bold">
-                              {customer ? 'تقديم شكوى' : 'الرد على الشكوى'}
-                            </summary>
-                            <WorkspaceForm
-                              className="mt-2 grid items-end gap-3 sm:grid-cols-[1fr_auto]"
-                              label="إرسال"
-                              submit={(f) =>
-                                save(
-                                  '/support/' + item.id + (customer ? '/complaint' : '/reply'),
-                                  Object.fromEntries(f),
-                                )
-                              }
-                              done={reload}
-                            >
-                              <Input
-                                required
-                                minLength={3}
-                                maxLength={500}
-                                label={customer ? 'وصف المشكلة' : 'الرد النهائي للعميل'}
-                                name="message"
-                              />
-                            </WorkspaceForm>
-                          </details>
-                        )
-                      )}
-                      {item.rating ? (
-                        <p>التقييم · {item.rating} من ٥</p>
-                      ) : (
-                        customer &&
-                        item.progress === 'delivered' && (
-                          <WorkspaceForm
-                            className="flex items-end gap-3"
-                            label="حفظ التقييم"
-                            submit={(f) =>
-                              save('/support/' + item.id + '/rating', Object.fromEntries(f))
-                            }
-                            done={reload}
-                          >
-                            <Select label="تجربة الشحن" name="rating" required>
-                              <option value="">اختر تقييمك</option>
-                              {[5, 4, 3, 2, 1].map((n) => (
-                                <option key={n} value={n}>
-                                  {n} من ٥
-                                </option>
-                              ))}
-                            </Select>
-                          </WorkspaceForm>
-                        )
-                      )}
-                    </div>
-                  )}
-                  {item.status === 'pending' ? (
-                    <>
-                      {!customer && (
-                        <Approval
-                          item={item}
-                          branches={branches}
-                          accepted={(r) => {
-                            show({ ...r, origin: item.origin, destination: item.destination });
-                            reload();
-                            window.scrollTo(0, 0);
-                          }}
-                        />
-                      )}
-                      <details>
-                        <summary className="cursor-pointer text-danger">
-                          {customer ? 'إلغاء الطلب' : 'رفض الطلب'}
-                        </summary>
-                        <WorkspaceForm
-                          className="mt-3 flex items-end gap-3"
-                          label="تأكيد"
-                          submit={(f) =>
-                            save('/requests/' + item.id + '/close', Object.fromEntries(f))
-                          }
-                          done={reload}
-                        >
-                          {!customer && (
-                            <Input
-                              required
-                              minLength={3}
-                              maxLength={300}
-                              name="reason"
-                              label="سبب الرفض"
-                            />
-                          )}
-                        </WorkspaceForm>
-                      </details>
-                    </>
-                  ) : item.tracking ? (
-                    <>
-                      {' '}
-                      <strong>
-                        {item.tracking} · {SHIPMENT_STATUS_LABEL[item.progress]} · أجرة{' '}
-                        {item.price.toLocaleString()} ل.س
-                      </strong>
-                      {!customer && (
-                        <div className="flex flex-wrap gap-4 text-sm font-bold text-navy-700">
-                          <Link className="underline" to={'/branch/shipments/' + item.tracking}>
-                            {item.progress === 'received' && !item.tripId
-                              ? 'بانتظار الإسناد · اختيار رحلة'
-                              : 'تفاصيل الشحنة'}
-                          </Link>
-                          {item.tripId && (
-                            <Link
-                              className="underline"
-                              to={
-                                (user?.role === 'system_admin'
-                                  ? '/admin/trips/'
-                                  : '/branch/trips/') + item.tripId
-                              }
-                            >
-                              فتح كشف الرحلة
-                            </Link>
-                          )}
+      {!receipt && (
+        <Resource<{ items: Item[]; branches: Branch[] }>
+          key={user?.id}
+          poll={customer}
+          path="/requests"
+        >
+          {({ items, branches }, reload) => (
+            <>
+              {customer && !params.get('request') && (
+                <CustomerRequest
+                  branches={branches}
+                  fullName={user.fullName}
+                  initiallyOpen={!items.length}
+                  done={() => {
+                    setParams({}, { replace: true });
+                    reload();
+                  }}
+                />
+              )}
+              {(items.length > 0 || !customer || params.has('request')) && (
+                <RequestList
+                  items={items}
+                  admin={user?.role === 'system_admin'}
+                  customer={customer}
+                  reload={reload}
+                >
+                  {(item) => {
+                    const p = item.payload;
+                    return (
+                      <Card key={item.id} className="grid grid-cols-1 gap-3 wrap-anywhere">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 text-navy-900">
+                          <strong>
+                            {item.origin} ← {item.destination}
+                          </strong>
+                          <span className="rounded-md bg-tint px-3 py-1 text-sm font-bold">
+                            {item.status === 'pending'
+                              ? 'بانتظار اعتماد الفرع'
+                              : item.status === 'cancelled'
+                                ? 'ملغى'
+                                : item.status === 'rejected'
+                                  ? 'مرفوض'
+                                  : item.readyForPickup
+                                    ? 'جاهزة للاستلام'
+                                    : SHIPMENT_STATUS_LABEL[item.progress]}
+                          </span>
+                          <span className="text-sm text-muted">
+                            {new Date(item.createdAt).toLocaleString('ar-SY-u-nu-latn', {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                              timeZone: 'Asia/Damascus',
+                            })}
+                          </span>
                         </div>
-                      )}
-                    </>
-                  ) : (
-                    <p>{item.reason ? 'مرفوض · ' + item.reason : 'ملغى'}</p>
-                  )}
-                </Card>
-              );
-            })}
-          </>
-        )}
-      </Resource>
+                        <div className="grid gap-2 text-sm sm:grid-cols-2">
+                          <p>
+                            <span className="text-muted">المرسل · </span>
+                            {p.senderName} · <bdi dir="ltr">{p.senderPhone}</bdi>
+                          </p>
+                          <p>
+                            <span className="text-muted">المستلم · </span>
+                            {p.receiverName} · <bdi dir="ltr">{p.receiverPhone}</bdi>
+                          </p>
+                        </div>
+                        <p className="text-sm text-muted">
+                          {GOODS_TYPE_LABEL[p.goodsType]} · {item.weight ?? p.weightKg} كغ · تحصيل{' '}
+                          {p.codAmount.toLocaleString()} ل.س
+                        </p>
+                        {customer && item.status === 'pending' && (
+                          <p className="rounded-md bg-gold-100 p-3 text-sm font-semibold">
+                            أحضر الطرد إلى {item.origin} لوزنه وإصدار البوليصة. يمكنك إلغاء الطلب
+                            قبل اعتماده.
+                          </p>
+                        )}
+                        {item.tracking && customer && (
+                          <div className="rounded-md bg-tint p-3 text-navy-900" role="status">
+                            <strong>
+                              {customerStep(item.progress, item.assigned, item.readyForPickup)}
+                            </strong>
+                            {!['issue', 'returned'].includes(item.progress) && (
+                              <ShipmentProgress shipment={{ status: item.progress }} />
+                            )}
+                            <p className="mt-1 text-sm">تتحدّث حالة الشحنة تلقائيًا.</p>
+                          </div>
+                        )}
+                        {item.tracking &&
+                          (customer ||
+                            (user?.role === 'system_admin' && (item.complaint || item.rating))) && (
+                            <div className="grid gap-3 rounded-lg bg-tint p-3">
+                              {item.complaint && (
+                                <p className="break-words">الشكوى · {item.complaint}</p>
+                              )}
+                              {item.reply ? (
+                                <p className="break-words">رد الإدارة · {item.reply}</p>
+                              ) : item.complaint && customer ? (
+                                <p>بانتظار رد الإدارة</p>
+                              ) : (
+                                ((customer && !item.complaint) ||
+                                  (!customer && item.complaint)) && (
+                                  <details open={!customer}>
+                                    <summary className="min-h-11 cursor-pointer py-2 font-bold">
+                                      {customer ? 'تقديم شكوى' : 'الرد على الشكوى'}
+                                    </summary>
+                                    <WorkspaceForm
+                                      className="mt-2 grid items-end gap-3 sm:grid-cols-[1fr_auto]"
+                                      label="إرسال"
+                                      submit={(f) =>
+                                        save(
+                                          '/support/' +
+                                            item.id +
+                                            (customer ? '/complaint' : '/reply'),
+                                          Object.fromEntries(f),
+                                        )
+                                      }
+                                      done={reload}
+                                    >
+                                      <Input
+                                        required
+                                        minLength={3}
+                                        maxLength={500}
+                                        label={customer ? 'وصف المشكلة' : 'الرد النهائي للعميل'}
+                                        name="message"
+                                      />
+                                    </WorkspaceForm>
+                                  </details>
+                                )
+                              )}
+                              {item.rating ? (
+                                <p>التقييم · {item.rating} من ٥</p>
+                              ) : (
+                                customer &&
+                                item.progress === 'delivered' && (
+                                  <WorkspaceForm
+                                    className="flex flex-wrap items-end gap-3"
+                                    label="حفظ التقييم"
+                                    submit={(f) =>
+                                      save('/support/' + item.id + '/rating', Object.fromEntries(f))
+                                    }
+                                    done={reload}
+                                  >
+                                    <Select label="تجربة الشحن" name="rating" required>
+                                      <option value="">اختر تقييمك</option>
+                                      {[5, 4, 3, 2, 1].map((n) => (
+                                        <option key={n} value={n}>
+                                          {n} من ٥
+                                        </option>
+                                      ))}
+                                    </Select>
+                                  </WorkspaceForm>
+                                )
+                              )}
+                            </div>
+                          )}
+                        {item.status === 'pending' ? (
+                          <>
+                            {!customer && (
+                              <Approval
+                                item={item}
+                                branches={branches}
+                                accepted={(r) => {
+                                  show({
+                                    ...r,
+                                    origin: item.origin,
+                                    destination: item.destination,
+                                  });
+                                  window.scrollTo(0, 0);
+                                }}
+                              />
+                            )}
+                            <details>
+                              <summary className="min-h-11 cursor-pointer py-2 text-danger">
+                                {customer ? 'إلغاء الطلب' : 'رفض الطلب'}
+                              </summary>
+                              <WorkspaceForm
+                                className="mt-3 flex flex-wrap items-end gap-3"
+                                label="تأكيد"
+                                submit={(f) =>
+                                  save('/requests/' + item.id + '/close', Object.fromEntries(f))
+                                }
+                                done={reload}
+                              >
+                                {!customer && (
+                                  <Input
+                                    required
+                                    minLength={3}
+                                    maxLength={300}
+                                    name="reason"
+                                    label="سبب الرفض"
+                                  />
+                                )}
+                              </WorkspaceForm>
+                            </details>
+                          </>
+                        ) : item.tracking ? (
+                          <>
+                            {' '}
+                            <strong>
+                              البوليصة <bdi dir="ltr">{item.tracking}</bdi> · أجرة{' '}
+                              {item.price.toLocaleString()} ل.س
+                            </strong>
+                            {!customer && (
+                              <div className="flex flex-wrap gap-4 text-sm font-bold text-navy-700">
+                                <Link
+                                  className="underline"
+                                  to={'/branch/shipments/' + item.tracking}
+                                >
+                                  {item.progress === 'received' && !item.tripId
+                                    ? 'بانتظار الإسناد · اختيار رحلة'
+                                    : 'تفاصيل الشحنة'}
+                                </Link>
+                                {item.tripId && (
+                                  <Link
+                                    className="underline"
+                                    to={
+                                      (user?.role === 'system_admin'
+                                        ? '/admin/trips/'
+                                        : '/branch/trips/') + item.tripId
+                                    }
+                                  >
+                                    فتح كشف الرحلة
+                                  </Link>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          item.reason && <p>سبب الرفض · {item.reason}</p>
+                        )}
+                      </Card>
+                    );
+                  }}
+                </RequestList>
+              )}
+            </>
+          )}
+        </Resource>
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ export function PublicHeader({ login = false }: { login?: boolean }) {
         </Link>
         <nav
           aria-label="خدمات الشحن"
-          className="flex items-center gap-6 text-sm font-bold text-navy-900 max-sm:order-last max-sm:w-full max-sm:justify-center lg:gap-10 lg:text-base"
+          className="flex items-center gap-5 text-sm font-bold text-navy-900 max-lg:order-last max-lg:w-full max-lg:justify-center max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:gap-y-1 max-sm:text-center max-sm:[&>a]:flex max-sm:[&>a]:min-h-11 max-sm:[&>a]:items-center max-sm:[&>a]:justify-center lg:gap-10 lg:text-base"
         >
           {(
             [
