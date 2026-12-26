@@ -20,3 +20,33 @@ it.each([
   fireEvent.click(screen.getByText('تحديث المهام'));
   expect(await screen.findByText('لا توجد مهام معلّقة')).toBeTruthy();
 });
+
+it.each([
+  ['branch_manager', 'request', 'مراجعة طلب شحن', '/requests?request=T'],
+  ['system_admin', 'complaint', 'الرد على شكوى', '/requests?request=T'],
+  ['branch_staff', 'load', 'تأكيد تحميل الشحنة', '/branch/shipments/T'],
+] as const)('takes %s to the exact %s record', async (role, kind, label, path) => {
+  tasks.mockResolvedValueOnce([{ kind, ref: 'T', label: 'حلب' }]);
+  render(
+    <MemoryRouter>
+      <TaskCenter role={role} />
+    </MemoryRouter>,
+  );
+  expect((await screen.findByText(label)).closest('a')?.getAttribute('href')).toBe(path);
+});
+
+it('keeps urgent work visible before expanding the list', async () => {
+  tasks.mockResolvedValueOnce([
+    ...Array.from({ length: 4 }, (_, i) => ({ kind: 'assign', ref: 'AB' + i, label: 'حلب' })),
+    { kind: 'issue', ref: 'urgent', label: 'دمشق' },
+  ]);
+  render(
+    <MemoryRouter>
+      <TaskCenter role="branch_staff" />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByText('urgent')).toBeTruthy();
+  expect(screen.queryByText('AB3')).toBeNull();
+  fireEvent.click(screen.getByText('عرض كل المهام (5)'));
+  expect(screen.getByText('AB3')).toBeTruthy();
+});

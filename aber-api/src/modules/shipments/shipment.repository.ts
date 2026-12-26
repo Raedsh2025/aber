@@ -157,6 +157,8 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
         );
         if (filters.direction === 'pending')
           where.push("s.status='arrived' AND s.accepted_at IS NULL");
+        if (filters.direction === 'ready')
+          where.push("s.status='arrived' AND s.accepted_at IS NOT NULL");
       }
       if (filters.status) add('s.status = ?', filters.status);
       if (filters.tripId) add('s.trip_id = ?', filters.tripId);

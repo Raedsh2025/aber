@@ -88,4 +88,11 @@ it('shows only the current and nearest scheduled trip on the dashboard', async (
   await screen.findByText('جارٍ التحميل');
   expect(screen.getAllByText('مراجعة التكليف')).toHaveLength(2);
   expect(screen.queryByText('مراجعة البيان')).toBeNull();
+  expect(screen.getByText('الرحلة الحالية').closest('a')?.getAttribute('href')).toBe(
+    '/driver/trips/t1',
+  );
+  expect(screen.getByText('التكليف القادم').closest('a')?.getAttribute('href')).toBe(
+    '/driver/trips/next',
+  );
+  cleanup();
 });

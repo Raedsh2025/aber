@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarClock, Package, Weight } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Package, Weight, Truck, CalendarDays } from 'lucide-react';
 import { useState, type JSX } from 'react';
 import { Link } from 'react-router-dom';
 import type { Branch } from '@/domain/entities/Branch';
@@ -12,11 +12,33 @@ import { useBranches } from '../shipments/hooks/useBranches';
 import { useTrips } from './hooks/useTrips';
 import { branchName, dateTimeFormatter } from './tripFormat';
 
+function tripAction(trip: Trip, branch: boolean): string {
+  if (trip.status === 'closed' || trip.custodyComplete) return 'مراجعة البيان';
+  if (trip.dispatchAlert) return 'متابعة البلاغ';
+  const moving = trip.status === 'in_transit' || trip.status === 'arrived';
+  if (!branch) {
+    if (trip.blockedBy) {
+      if (!moving && !trip.driverAcceptedAt) return 'مراجعة التكليف القادم';
+      return trip.blockedBy === 'vehicle'
+        ? 'بانتظار تفرّغ المركبة'
+        : 'بانتظار انتهاء الرحلة السابقة';
+    }
+    if (moving && !trip.driverReadyAt) return 'تأكيد تسلم العهدة';
+    if (!moving && !trip.driverAcceptedAt) return 'مراجعة التكليف';
+    if (!trip.vehicleId) return 'بانتظار المركبة';
+    if (!trip.driverReadyAt) return 'تأكيد الجاهزية';
+  }
+  if (trip.status === 'in_transit') return 'متابعة الرحلة';
+  return trip.status === 'arrived' ? 'فتح بيان الوصول' : 'فتح بيان التحميل';
+}
+
 function TripCard({
   trip,
   branches,
   branch,
+  slot,
 }: {
+  slot?: 'current' | 'upcoming';
   branch: boolean;
   trip: Trip;
   branches: Branch[];
@@ -26,11 +48,30 @@ function TripCard({
   return (
     <Link
       to={`/${branch ? 'branch' : 'driver'}/trips/${trip.id}`}
-      className="block rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500"
+      className="block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-gold-500"
     >
-      <Card interactive className="flex flex-col gap-4">
+      <Card
+        interactive
+        variant={slot === 'current' ? 'highlight' : 'default'}
+        className="flex h-full flex-col gap-4"
+      >
+        {slot && (
+          <h3 className="flex items-center gap-2 border-b border-line pb-3 font-bold text-navy-700">
+            {slot === 'current' ? (
+              <>
+                <Truck size={20} />
+                الرحلة الحالية
+              </>
+            ) : (
+              <>
+                <CalendarDays size={20} />
+                التكليف القادم
+              </>
+            )}
+          </h3>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-[17px] font-bold text-navy-900">
+          <p className="flex flex-wrap items-center gap-2 text-[17px] font-bold text-navy-900">
             {branchName(branches, trip.fromBranchId)}
             <ArrowLeft size={18} aria-hidden="true" className="text-gold-500" />
             {branchName(branches, trip.toBranchId)}
@@ -40,7 +81,7 @@ function TripCard({
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-small text-muted">
           <span className="inline-flex items-center gap-1.5">
             <CalendarClock size={16} aria-hidden="true" />
-            <span dir="ltr">{dateTimeFormatter.format(new Date(trip.departureAt))}</span>
+            <span>الانطلاق · {dateTimeFormatter.format(new Date(trip.departureAt))}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Package size={16} aria-hidden="true" />
@@ -53,48 +94,43 @@ function TripCard({
             </span>
           </span>
         </div>
-        <p className="text-sm text-muted">
+        <p className="grid gap-1 text-sm text-muted">
           {trip.plateNumber ? 'المركبة · ' + trip.plateNumber : 'لم تُعيّن مركبة'}{' '}
-          {trip.estimatedArrivalAt &&
-            ' · الوصول المتوقع ' + dateTimeFormatter.format(new Date(trip.estimatedArrivalAt))}
+          {trip.estimatedArrivalAt && (
+            <span>
+              الوصول المتوقع · {dateTimeFormatter.format(new Date(trip.estimatedArrivalAt))}
+            </span>
+          )}
         </p>
         {trip.dispatchAlert && (
           <p className="rounded-md bg-gold-100 p-2 text-sm text-danger break-words">
             بلاغ مفتوح · {trip.dispatchAlert}
           </p>
         )}
-        <div className="h-2 overflow-hidden rounded-full bg-tint" aria-hidden="true">
+        <div className="mt-auto h-2 overflow-hidden rounded-full bg-tint" aria-hidden="true">
           <div
             className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-all duration-700"
             style={{ width: `${usedPercent}%` }}
           />
         </div>
-        <span className="rounded-md bg-tint py-2 text-center font-bold text-navy-700">
-          {trip.status === 'closed' || trip.custodyComplete
-            ? 'مراجعة البيان'
-            : !branch && trip.dispatchAlert
-              ? 'متابعة البلاغ'
-              : !branch && trip.blockedBy
-                ? !trip.driverAcceptedAt && ['scheduled', 'loading'].includes(trip.status)
-                  ? 'مراجعة التكليف القادم'
-                  : 'بانتظار انتهاء الرحلة السابقة'
-                : !branch && ['in_transit', 'arrived'].includes(trip.status)
-                  ? !trip.driverReadyAt
-                    ? 'تأكيد تسلم العهدة'
-                    : trip.status === 'arrived'
-                      ? 'فتح بيان الوصول'
-                      : 'متابعة الرحلة'
-                  : !branch && !trip.driverAcceptedAt
-                    ? 'مراجعة التكليف'
-                    : !branch && !trip.vehicleId
-                      ? 'بانتظار المركبة'
-                      : !branch && !trip.driverReadyAt
-                        ? 'تأكيد الجاهزية'
-                        : trip.status === 'in_transit'
-                          ? 'متابعة الرحلة'
-                          : trip.status === 'loading' || trip.status === 'scheduled'
-                            ? 'فتح بيان التحميل'
-                            : 'فتح بيان الوصول'}
+        {slot === 'upcoming' &&
+          ['scheduled', 'loading'].includes(trip.status) &&
+          trip.blockedBy &&
+          !trip.dispatchAlert && (
+            <p className="text-sm leading-6 text-muted">
+              {trip.driverAcceptedAt ? 'تم قبول التكليف.' : 'يمكنك قبول التكليف الآن.'}{' '}
+              {trip.blockedBy === 'vehicle'
+                ? 'أكّد الجاهزية بعد تفرّغ المركبة.'
+                : 'أكّد الجاهزية بعد تسليم عهدة الرحلة الجارية.'}
+            </p>
+          )}
+        <span
+          className={
+            'rounded-md px-2 py-3 text-center font-bold ' +
+            (slot === 'current' ? 'bg-navy-900 text-white' : 'bg-tint text-navy-700')
+          }
+        >
+          {tripAction(trip, branch)}
         </span>
       </Card>
     </Link>
@@ -109,7 +145,7 @@ export function DriverTripsPage({
   overview?: boolean;
 }): JSX.Element {
   const { trips, loading, error, refresh } = useTrips();
-  const { branches } = useBranches();
+  const { branches, error: branchError } = useBranches();
   const [openOnly, setOpenOnly] = useState(false);
   const [alerts, setAlerts] = useState(false);
   const rank = (t: Trip) =>
@@ -124,23 +160,31 @@ export function DriverTripsPage({
     .filter((t) => (!openOnly || t.status !== 'closed') && (!alerts || !!t.dispatchAlert))
     .sort(
       (a, b) =>
-        (branch ? 0 : rank(a) - rank(b)) || Date.parse(a.departureAt) - Date.parse(b.departureAt),
+        (branch
+          ? Number(a.status === 'closed') - Number(b.status === 'closed')
+          : rank(a) - rank(b)) || Date.parse(a.departureAt) - Date.parse(b.departureAt),
     );
   const current = ordered.find((t) => rank(t) === 1);
-  const upcoming = ordered.find((t) => t !== current && rank(t) < 4);
+  const upcoming = ordered
+    .filter((t) => t !== current && rank(t) < 4)
+    .sort((a, b) => Date.parse(a.departureAt) - Date.parse(b.departureAt))[0];
   const availability = current?.dispatchAlert
     ? 'متوقف بانتظار معالجة البلاغ'
     : current?.status === 'arrived'
-      ? 'بانتظار استلام الفرع'
+      ? 'وصلت الرحلة · تابع تسليم العهدة'
       : current?.status === 'in_transit'
-        ? 'في الطريق'
+        ? current.driverReadyAt
+          ? 'عند الوصول، افتح الرحلة وسجّل وصول المركبة.'
+          : 'افتح الرحلة لتأكيد تسلّم العهدة.'
         : current?.status === 'scheduled'
           ? 'جاهز للتحميل'
           : current
             ? 'جارٍ التحميل'
             : upcoming
               ? upcoming.blockedBy
-                ? 'بانتظار انتهاء الرحلة السابقة'
+                ? upcoming.blockedBy === 'vehicle'
+                  ? 'بانتظار تفرّغ المركبة'
+                  : 'بانتظار انتهاء الرحلة السابقة'
                 : 'لديك رحلة مجدولة'
               : 'لا توجد رحلة نشطة';
   const visible = overview ? [current, upcoming].filter((t): t is Trip => !!t) : ordered;
@@ -148,9 +192,9 @@ export function DriverTripsPage({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold text-navy-900">
-          {overview ? 'الرحلة الحالية والقادمة' : branch ? 'رحلات الفرع' : 'رحلاتي'}
-        </h2>
+        {!overview && (
+          <h2 className="text-2xl font-bold text-navy-900">{branch ? 'رحلات الفرع' : 'رحلاتي'}</h2>
+        )}
         {!overview && (
           <button className="font-bold text-navy-700" onClick={refresh}>
             تحديث الرحلات
@@ -162,7 +206,10 @@ export function DriverTripsPage({
           </span>
         )}
         {overview ? (
-          <Link className="font-bold text-navy-700 underline" to="/driver/trips">
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 font-bold text-navy-700 underline"
+            to="/driver/trips"
+          >
             عرض كل الرحلات
           </Link>
         ) : (
@@ -186,6 +233,11 @@ export function DriverTripsPage({
           </>
         )}
       </div>
+      {branchError && (
+        <p role="alert" className="text-danger">
+          تعذّر تحميل أسماء الفروع. أعد تحميل الصفحة.
+        </p>
+      )}
       {loading ? (
         <Spinner />
       ) : error ? (
@@ -217,7 +269,13 @@ export function DriverTripsPage({
           className={overview && visible.length === 1 ? 'grid gap-4' : 'grid gap-4 md:grid-cols-2'}
         >
           {visible.map((trip) => (
-            <TripCard branch={branch} key={trip.id} trip={trip} branches={branches} />
+            <TripCard
+              slot={overview ? (trip === current ? 'current' : 'upcoming') : undefined}
+              branch={branch}
+              key={trip.id}
+              trip={trip}
+              branches={branches}
+            />
           ))}
         </div>
       )}

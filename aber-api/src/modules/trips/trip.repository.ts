@@ -1,3 +1,4 @@
+import { dispatchBlocker } from './dispatchBlocker';
 import type { Queryable } from '../../db/pool';
 import type { TripStatus } from '../../shared/domain/tripStatus';
 import type { ManifestRow } from './manifest';
@@ -104,18 +105,6 @@ export interface TripRepository {
   manifest(tripId: string): Promise<ManifestRow[]>;
 }
 
-// Resolve old simultaneous commitments in one order so they cannot mutually block.
-const priority = (alias: string) => `(CASE ${alias}.status WHEN 'arrived' THEN 0
- WHEN 'in_transit' THEN 1 WHEN 'loading' THEN 2 ELSE 3 END, ${alias}.departure_at, ${alias}.id)`;
-const blocker = `LEFT JOIN LATERAL (
- SELECT x.id, CASE WHEN x.driver_id=t.driver_id THEN 'driver' ELSE 'vehicle' END AS kind
- FROM v_dispatch_commitments d JOIN trips x ON x.id=d.id
- WHERE x.company_id=t.company_id AND x.id<>t.id AND t.status<>'closed'
- AND (x.driver_id=t.driver_id OR x.vehicle_id=t.vehicle_id)
- AND (d.active OR x.driver_ready_at IS NOT NULL)
- AND ((t.status='scheduled' AND t.driver_ready_at IS NULL) OR ${priority('x')} < ${priority('t')})
- ORDER BY ${priority('x')} LIMIT 1
-) busy ON true`;
 const selectTrips = (viewer: '$2' | 'NULL') => `
   SELECT CASE WHEN t.driver_id=${viewer}::uuid AND busy.kind='driver' THEN busy.id END AS "blockingTripId", busy.kind AS "blockedBy" , (t.status='arrived' AND NOT EXISTS(SELECT 1 FROM v_dispatch_commitments d WHERE d.id=t.id)) AS "custodyComplete",
  t.driver_accepted_at AS "driverAcceptedAt",t.driver_ready_at AS "driverReadyAt",
@@ -128,7 +117,7 @@ const selectTrips = (viewer: '$2' | 'NULL') => `
          v.loaded_kg::float AS "loadedKg", v.free_kg::float AS "freeKg",
          v.shipments_count::int AS "shipmentsCount"
     FROM trips t
-    JOIN v_trip_load v ON v.trip_id = t.id ${blocker}`;
+    JOIN v_trip_load v ON v.trip_id = t.id ${dispatchBlocker}`;
 
 const LIST_LIMIT = 200;
 const SUGGEST_LIMIT = 3;
@@ -140,7 +129,7 @@ export function createTripRepository(db: Queryable): TripRepository {
     async conflict(b, active, operating = false) {
       if (operating) {
         const { rows } = await db.query<{ kind: 'driver' | 'vehicle' | null }>(
-          `SELECT busy.kind FROM trips t ${blocker} WHERE t.id=$1`,
+          `SELECT busy.kind FROM trips t ${dispatchBlocker} WHERE t.id=$1`,
           [b.id],
         );
         return rows[0]?.kind ?? undefined;

@@ -125,3 +125,34 @@ it('discards late list results from the previous session', async () => {
   await pending;
   expect(useShipmentStore.getState().items).toEqual([]);
 });
+
+it('separates incoming custody checks from shipments ready for delivery', async () => {
+  const { useAuthStore } = await import('@/presentation/stores/authStore');
+  useAuthStore.setState({
+    user: {
+      id: 'u',
+      fullName: 'موظف',
+      email: 'u@example.test',
+      role: 'branch_staff',
+      companyId: 'c',
+      branchId: 'd',
+    },
+  });
+  list.mockResolvedValue([]);
+  try {
+    render(
+      <MemoryRouter initialEntries={['/branch/shipments?direction=ready']}>
+        <ShipmentsPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('لا توجد شحنات');
+    expect(list).toHaveBeenLastCalledWith({ direction: 'ready' });
+    fireEvent.click(screen.getByRole('button', { name: 'بانتظار العهدة' }));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ direction: 'pending' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الصادر' }));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ direction: 'outgoing' }));
+  } finally {
+    cleanup();
+    useAuthStore.setState({ user: null });
+  }
+});

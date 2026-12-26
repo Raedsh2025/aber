@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Bell, ChevronLeft, RefreshCw } from 'lucide-react';
+import {
+  CircleAlert,
+  CircleCheck,
+  ClipboardList,
+  Package,
+  Truck,
+  ChevronLeft,
+  RefreshCw,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { reportRepository } from '@/app/container';
 import type { Task } from '@/domain/repositories/ReportRepository';
@@ -7,6 +15,9 @@ import type { Role } from '@/domain/entities/User';
 import { Card } from '@/presentation/components/ui/Card';
 
 const titles: Record<string, string> = {
+  request: 'مراجعة طلب شحن',
+  complaint: 'الرد على شكوى',
+  load: 'تأكيد تحميل الشحنة',
   accept: 'قبول التكليف',
   ready: 'تأكيد الجاهزية أو العهدة',
   scheduled: 'بدء التحميل',
@@ -21,6 +32,68 @@ const titles: Record<string, string> = {
   deliver: 'تسليم للمستلم',
 };
 
+const priority = [
+  'alert',
+  'issue',
+  'complaint',
+  'handover',
+  'load',
+  'deliver',
+  'request',
+  'assign',
+  'resources',
+];
+function rank(kind: string) {
+  const index = priority.indexOf(kind);
+  return index < 0 ? priority.length : index;
+}
+function TaskRow({ item, role }: { item: Task; role: Role }) {
+  const { kind, ref, label } = item;
+  const request = kind === 'request' || kind === 'complaint';
+  const shipment = ['issue', 'assign', 'load', 'handover', 'deliver'].includes(kind);
+  const urgent = ['alert', 'issue', 'complaint'].includes(kind);
+  const Icon = urgent ? CircleAlert : request ? ClipboardList : shipment ? Package : Truck;
+  const path = request
+    ? '/requests?request='
+    : shipment
+      ? '/branch/shipments/'
+      : role === 'line_driver'
+        ? '/driver/trips/'
+        : role === 'system_admin'
+          ? '/admin/trips/'
+          : '/branch/trips/';
+  return (
+    <Link
+      to={path + encodeURIComponent(ref)}
+      state={{ dashboard: true }}
+      className="flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
+    >
+      <span
+        className={
+          'grid size-10 shrink-0 place-items-center rounded-full ' +
+          (urgent ? 'bg-danger/10 text-danger' : 'bg-gold-100 text-navy-700')
+        }
+      >
+        <Icon size={19} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-3">
+          <strong className={urgent ? 'text-danger' : 'text-navy-900'}>
+            {titles[kind] ?? 'مراجعة الرحلة'}
+          </strong>
+          {shipment && (
+            <bdi dir="ltr" className="font-mono text-sm text-muted">
+              {ref}
+            </bdi>
+          )}
+        </span>
+        <span className="block text-sm text-muted wrap-anywhere">{label}</span>
+      </span>
+      <ChevronLeft size={17} aria-hidden="true" className="shrink-0 text-muted" />
+    </Link>
+  );
+}
+
 export function TaskCenter({ role }: { role: Role }) {
   const [items, setItems] = useState<Task[]>([]);
   const [expanded, setExpanded] = useState(false);
@@ -32,7 +105,7 @@ export function TaskCenter({ role }: { role: Role }) {
       try {
         const rows = await reportRepository.tasks();
         if (active) {
-          setItems(rows);
+          setItems([...rows].sort((a, b) => rank(a.kind) - rank(b.kind)));
           setState('ok');
         }
       } catch {
@@ -48,67 +121,61 @@ export function TaskCenter({ role }: { role: Role }) {
       clearInterval(timer);
     };
   }, [version]);
+  const limit = 4;
   return (
-    <Card className="no-print">
-      <div className="flex items-center gap-3">
-        <Bell size={20} aria-hidden="true" className="text-navy-700" />
-        <h2 className="font-bold text-navy-900">مهام تنتظر إجراءك</h2>
-        <span role="status" className="text-sm text-muted">
-          {state === 'error'
-            ? 'تعذّر تحديث المهام'
-            : state === 'loading'
-              ? 'جارٍ التحديث…'
-              : items.length || 'لا توجد مهام معلّقة'}
-        </span>
+    <Card flush className="no-print min-w-0">
+      <div className="flex min-h-16 flex-wrap items-center gap-2 border-b border-line px-4 sm:px-5">
+        <h2 className="text-lg font-bold text-navy-900">مهام تنتظر إجراءك</h2>
+        {state === 'ok' && (
+          <span className="rounded-md bg-tint px-2 text-sm font-bold text-navy-700">
+            {items.length}
+          </span>
+        )}
         <button
           type="button"
-          className="ms-auto flex items-center gap-2 rounded-md p-2 text-sm font-bold text-navy-700 hover:bg-tint"
+          aria-label="تحديث المهام"
+          disabled={state === 'loading'}
+          className="ms-auto flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm font-bold text-navy-700 hover:bg-tint"
           onClick={() => {
             setState('loading');
             setVersion((v) => v + 1);
           }}
         >
-          <RefreshCw size={16} />
-          تحديث المهام
+          <RefreshCw size={16} className={state === 'loading' ? 'animate-spin' : ''} />
+          <span className="max-sm:sr-only">تحديث المهام</span>
         </button>
       </div>
-      {state === 'ok' && items.length > 0 && (
-        <div className="mt-2 grid gap-2 lg:grid-cols-3">
-          {items.slice(0, expanded ? items.length : 3).map(({ kind, ref, label }) => {
-            const shipment = ['issue', 'assign', 'handover', 'deliver'].includes(kind);
-            const url = shipment
-              ? '/branch/shipments/' + encodeURIComponent(ref)
-              : (role === 'line_driver' ? '/driver/trips/' : '/admin/trips/') +
-                encodeURIComponent(ref);
-            return (
-              <Link
-                key={kind + ref}
-                to={url}
-                className="flex items-center justify-between gap-2 rounded-lg border border-line p-3 hover:bg-tint"
-              >
-                <div>
-                  <strong
-                    className={['alert', 'issue'].includes(kind) ? 'text-danger' : 'text-navy-900'}
-                  >
-                    {titles[kind]}
-                  </strong>{' '}
-                  {shipment && <bdi className="text-sm">{ref}</bdi>}
-                  <div className="text-sm text-muted">{label}</div>
-                </div>
-                <ChevronLeft size={17} aria-hidden="true" />
-              </Link>
-            );
-          })}
-        </div>
-      )}
-      {state === 'ok' && items.length > 3 && (
-        <button
-          className="mt-2 p-1 text-sm font-bold text-navy-700"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
+      {state !== 'ok' || !items.length ? (
+        <div
+          role="status"
+          className="grid min-h-36 place-content-center justify-items-center gap-3 p-5 text-center font-semibold text-muted lg:min-h-72"
         >
-          {expanded ? 'عرض أقل' : 'عرض كل المهام (' + items.length + ')'}
-        </button>
+          {state === 'error' ? (
+            'تعذّر تحديث المهام. أعد المحاولة من زر التحديث.'
+          ) : state === 'loading' ? (
+            'جارٍ التحديث…'
+          ) : (
+            <>
+              <CircleCheck size={34} className="text-success" />
+              لا توجد مهام معلّقة
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          {items.slice(0, expanded ? items.length : limit).map((item) => (
+            <TaskRow key={item.kind + item.ref} item={item} role={role} />
+          ))}
+          {items.length > limit && (
+            <button
+              className="min-h-12 w-full text-sm font-bold text-navy-700 hover:bg-tint"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? 'عرض أقل' : 'عرض كل المهام (' + items.length + ')'}
+            </button>
+          )}
+        </>
       )}
     </Card>
   );

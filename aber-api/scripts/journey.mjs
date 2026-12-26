@@ -70,6 +70,11 @@ async function shipmentJourney() {
     codAmount: 500,
   };
   const { id } = await call(c, 'requests', data);
+  const hasTask = async (token, kind, ref) =>
+    (await call(token, 'reports/tasks')).some((t) => t.kind === kind && t.ref === ref);
+  assert(await hasTask(s, 'request', id));
+  assert(await hasTask(manager, 'request', id));
+  assert(!(await hasTask(b, 'request', id)));
   const url = 'requests/' + id + '/accept',
     body = { weightKg: 5 };
   await call(b, url, body, 'POST', 409);
@@ -82,16 +87,21 @@ async function shipmentJourney() {
   assert.equal(item.weight, 5);
   assert.equal(item.tracking, receipt.trackingNumber);
   assert(!JSON.stringify(item).includes(receipt.deliveryOtp));
+  assert(!(await hasTask(s, 'request', id)));
   const path = 'support/' + id + '/';
   await call(c, path + 'rating', { rating: 5 }, 'POST', 409);
   await call(c, path + 'complaint', { message: 'تأخير الشحنة' });
   assert(
     (await call(a, 'support')).some((e) => e.kind === 'complaint' && e.title === item.tracking),
   );
+  assert(await hasTask(a, 'complaint', id));
+  assert(!(await hasTask(manager, 'complaint', id)));
   await call(s, path + 'reply', { message: 'test' }, 'POST', 403);
   await call(a, path + 'reply', { message: 'جار المتابعة' });
+  assert(!(await hasTask(a, 'complaint', id)));
   const reply = (await call(c, 'support')).find((x) => x.kind === 'reply');
   assert(reply);
+  assert.equal(reply.link, '/requests?request=' + id);
   await call(a, 'support/read', { key: reply.key });
   assert(!(await call(c, 'support')).find((x) => x.kind === 'reply').seen);
   await call(c, 'support/read', { key: reply.key });
@@ -138,6 +148,7 @@ async function shipmentJourney() {
   assert(progress.assigned && !progress.tripId);
   assert.equal((await call(manager, 'requests')).items.find((x) => x.id === id).tripId, t.id);
   const load = { type: 'load', trackingNumber: item.tracking };
+  assert(!(await hasTask(s, 'load', item.tracking)));
   await call(manager, prefix + 'scan', load, 'POST', 409);
   await call(s, prefix + 'scan', load, 'POST', 409);
   await call(b, prefix + 'scan', load, 'POST', 403);
@@ -154,7 +165,10 @@ async function shipmentJourney() {
   await call(d, prefix + 'dispatch', { action: 'ready', branchId: fromBranchId });
   assert((await suggestions(1)).some((x) => x.id === t.id && x.ready));
   assert(!(await suggestions(101)).some((x) => x.id === t.id));
+  assert(await hasTask(s, 'load', item.tracking));
+  assert(!(await hasTask(b, 'load', item.tracking)));
   await call(manager, prefix + 'scan', load);
+  assert(!(await hasTask(s, 'load', item.tracking)));
   assert.equal((await assigned()).status, 'loaded');
   const scan = (type) => call(d, prefix + 'scan', { type, trackingNumber: item.tracking });
   const status = (status, token = d) => call(token, prefix + 'status', { status }, 'PATCH');
@@ -166,10 +180,18 @@ async function shipmentJourney() {
   const shipment = 'shipments/' + receipt.id + '/';
   const track = () => call(null, 'public/track/' + receipt.trackingNumber);
   assert.equal((await track()).readyForPickup, false);
+  const inQueue = async (token, direction) =>
+    (await call(token, 'shipments?direction=' + direction)).some((x) => x.id === receipt.id);
+  assert(await inQueue(b, 'pending'));
+  assert(!(await inQueue(b, 'ready')));
   await call(b, shipment + 'accept', {});
+  assert(!(await inQueue(b, 'pending')));
+  assert(await inQueue(b, 'ready'));
+  assert(!(await inQueue(s, 'ready')));
   assert.equal((await track()).readyForPickup, true);
   assert.equal((await call(c, 'requests')).items[0].readyForPickup, true);
   await call(b, shipment + 'deliver', { otp: receipt.deliveryOtp });
+  assert(!(await inQueue(b, 'ready')));
   await status('closed', a);
   await call(c, path + 'rating', { rating: 5 });
   await call(c, path + 'rating', { rating: 4 }, 'POST', 409);

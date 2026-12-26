@@ -1,3 +1,4 @@
+import { dispatchBlocker } from '../trips/dispatchBlocker';
 import { isBranchRole } from '../../middlewares/authenticate';
 import type { Queryable } from '../../db/pool';
 import type { AuthUser } from '../../middlewares/authenticate';
@@ -38,17 +39,38 @@ export async function listTasks(db: Queryable, user: AuthUser): Promise<Task[]> 
         )
       ).rows
     : [];
+  const scope = [user.companyId, manager ? null : user.branchId];
+  const requests = await db.query<Task>(
+    `SELECT CASE WHEN q.status='pending' THEN 'request' ELSE 'complaint' END AS kind,
+      q.id AS ref, a.name || ' ← ' || b.name || ' · ' ||
+        COALESCE(s.tracking_number, q.payload->>'senderName', '') AS label
+    FROM shipping_requests q JOIN branches a ON a.id=q.branch_id
+    JOIN branches b ON b.id=q.destination_id LEFT JOIN shipments s ON s.id=q.shipment_id
+    WHERE a.company_id=$1 AND ($2::uuid IS NULL OR a.id=$2)
+      AND (q.status='pending' OR ($2 IS NULL AND q.complaint IS NOT NULL AND q.reply IS NULL))
+    ORDER BY q.status='pending',q.created_at,q.id`,
+    scope,
+  );
   const parcels = await db.query<Task>(
     `SELECT CASE WHEN s.status='issue' THEN 'issue'
-    WHEN s.status='received' THEN 'assign' WHEN s.accepted_at IS NULL THEN 'handover' ELSE 'deliver' END AS kind,
-    s.tracking_number AS ref, a.name || ' ← ' || b.name AS label
+      WHEN s.status='received' AND s.trip_id IS NOT NULL THEN 'load'
+      WHEN s.status='received' THEN 'assign'
+      WHEN s.accepted_at IS NULL THEN 'handover' ELSE 'deliver' END AS kind,
+      s.tracking_number AS ref, a.name || ' ← ' || b.name AS label
     FROM shipments s JOIN branches a ON a.id=s.origin_branch_id JOIN branches b ON b.id=s.dest_branch_id
     WHERE s.company_id=$1 AND (
       (s.status='issue' AND ($2::uuid IS NULL OR $2 IN (a.id,b.id))) OR
-      (s.status='received' AND s.trip_id IS NULL AND ($2 IS NULL OR a.id=$2)) OR
+      (s.status='received' AND ($2 IS NULL OR a.id=$2) AND
+        (s.trip_id IS NULL OR EXISTS (
+          SELECT 1 FROM trips t ${dispatchBlocker}
+          WHERE t.id=s.trip_id AND t.company_id=$1 AND t.from_branch_id=a.id
+          AND t.status IN ('scheduled','loading') AND t.dispatch_alert IS NULL
+          AND t.driver_id IS NOT NULL AND t.vehicle_id IS NOT NULL
+          AND t.driver_ready_at IS NOT NULL AND t.driver_accepted_at IS NOT NULL AND busy.id IS NULL
+        ))) OR
       (s.status='arrived' AND (b.id=$2 OR ($2 IS NULL AND s.accepted_at IS NOT NULL))))
     ORDER BY s.status='issue' DESC,s.status='arrived' DESC,s.created_at,s.id`,
-    [user.companyId, manager ? null : user.branchId],
+    scope,
   );
-  return [...alerts, ...parcels.rows];
+  return [...alerts, ...requests.rows, ...parcels.rows];
 }

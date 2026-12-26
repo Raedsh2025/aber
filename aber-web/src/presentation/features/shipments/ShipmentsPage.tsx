@@ -30,9 +30,14 @@ export function ShipmentsPage(): JSX.Element {
   const branch = useAuthStore((s) => isBranchRole(s.user?.role));
   const current = new URLSearchParams(location.search).get('direction');
   const direction =
-    branch && (current === 'incoming' || current === 'outgoing' || current === 'pending')
+    branch &&
+    (current === 'incoming' ||
+      current === 'outgoing' ||
+      current === 'pending' ||
+      current === 'ready')
       ? current
       : '';
+  const arrivalQueue = direction === 'pending' || direction === 'ready';
   const update = (text: string, next: string, scope: string = direction) =>
     navigate(
       {
@@ -49,13 +54,13 @@ export function ShipmentsPage(): JSX.Element {
   const { shipments, loading, error, refresh } = useShipments({
     direction: direction || undefined,
     search: debouncedSearch || undefined,
-    status: direction === 'pending' ? undefined : status || undefined,
+    status: arrivalQueue ? undefined : status || undefined,
   });
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-navy-900 text-[20px] font-bold">الشحنات</h2>
+        <h1 className="text-2xl font-extrabold text-navy-900 sm:text-3xl">الشحنات</h1>
         <Link
           to="/branch/shipments/new"
           className="inline-flex h-11 items-center rounded-md bg-linear-to-b from-navy-700 to-navy-900 px-5 font-semibold text-white shadow-card transition hover:shadow-lift active:scale-[0.98]"
@@ -64,49 +69,37 @@ export function ShipmentsPage(): JSX.Element {
         </Link>
       </div>
 
-      {branch && (
-        <div className="flex flex-wrap gap-2">
-          {[
-            ['', 'الكل'],
-            ['incoming', 'الوارد'],
-            ['outgoing', 'الصادر'],
-            ['pending', 'بانتظار استلام العهدة'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              aria-pressed={direction === value}
-              className={
-                direction === value
-                  ? 'rounded-lg bg-navy-900 px-4 py-2 font-bold text-white'
-                  : 'rounded-lg border border-line bg-white px-4 py-2 text-navy-900'
-              }
-              onClick={() => update(search, value === 'pending' ? '' : status, value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['issue', 'الشحنات المتعثّرة'],
-            ['returned', 'المرتجعات'],
-          ] as const
-        ).map(([key, title]) => (
-          <button
-            key={key}
-            aria-pressed={status === key}
-            className="rounded-md border border-line px-4 py-2 text-sm font-bold text-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white"
-            onClick={() =>
-              update(search, status === key ? '' : key, direction === 'pending' ? '' : direction)
-            }
+      <Card className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]">
+        {branch && (
+          <div
+            role="group"
+            aria-label="نطاق الشحنات"
+            className="col-span-full grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
           >
-            {title}
-          </button>
-        ))}
-      </div>
-      <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+            {[
+              ['', 'الكل'],
+              ['incoming', 'الوارد'],
+              ['outgoing', 'الصادر'],
+              ['pending', 'بانتظار العهدة'],
+              ['ready', 'جاهزة للتسليم'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                aria-pressed={direction === value}
+                className="min-h-11 rounded-md border border-line px-2 text-sm font-bold text-navy-900 aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white max-sm:first:col-span-full sm:px-4"
+                onClick={() =>
+                  update(
+                    search,
+                    value === 'pending' || value === 'ready' || arrivalQueue ? '' : status,
+                    value,
+                  )
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <Input
           label="بحث (رقم البوليصة أو اسم المستلم)"
           maxLength={50}
@@ -117,8 +110,8 @@ export function ShipmentsPage(): JSX.Element {
         />
         <Select
           label="الحالة"
-          value={direction === 'pending' ? 'arrived' : status}
-          disabled={direction === 'pending'}
+          value={arrivalQueue ? 'arrived' : status}
+          disabled={arrivalQueue}
           onChange={(e) => update(search, e.target.value)}
         >
           <option value="">الكل</option>
@@ -128,6 +121,29 @@ export function ShipmentsPage(): JSX.Element {
             </option>
           ))}
         </Select>
+        {arrivalQueue ? (
+          <p className="col-span-full text-sm font-semibold text-navy-700">
+            {direction === 'pending'
+              ? 'طابق رقم البوليصة مع الطرد، ثم افتح الشحنة لتأكيد استلام العهدة.'
+              : 'استلم الفرع هذه الطرود. افتح الشحنة للتحقق من رمز المستلم وإتمام التسليم.'}
+          </p>
+        ) : (
+          <div role="group" aria-label="حالات خاصة" className="col-span-full flex flex-wrap gap-2">
+            {[
+              ['issue', 'الشحنات المتعثّرة'],
+              ['returned', 'المرتجعات'],
+            ].map(([key, title]) => (
+              <button
+                key={key}
+                aria-pressed={status === key}
+                className="min-h-11 rounded-md bg-tint px-3 text-sm font-bold text-navy-700 aria-pressed:bg-navy-900 aria-pressed:text-white"
+                onClick={() => update(search, status === key ? '' : key)}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -204,6 +220,11 @@ export function ShipmentsPage(): JSX.Element {
                     </td>
                     <td className="p-3">
                       <StatusBadge status={s.status} />
+                      {s.status === 'arrived' && (
+                        <span className="mt-1 block text-xs font-semibold text-navy-700">
+                          {s.acceptedAt ? 'جاهزة للتسليم' : 'بانتظار العهدة'}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
