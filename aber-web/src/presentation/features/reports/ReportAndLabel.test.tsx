@@ -75,12 +75,14 @@ describe('BranchDailyReportPage', () => {
     branchDaily.mockResolvedValue(report);
     render(<BranchDailyReportPage />);
     expect(await screen.findByText('90,000')).toBeTruthy();
+    fireEvent.click(screen.getByText('التحصيل والتسويات'));
     expect(screen.getByText('AB123456')).toBeTruthy();
     expect(screen.queryByText('تسجيل التسوية')).toBeNull();
-    expect(screen.getByText('COD المطلوب تحصيله')).toBeTruthy();
-    expect(screen.getByText('COD المحصّل')).toBeTruthy();
-    expect(screen.getByText('COD المُسوّى')).toBeTruthy();
-    expect(screen.getByText('COD قيد التسوية')).toBeTruthy();
+    fireEvent.click(screen.getByText('الملخص'));
+    expect(screen.getByText('المطلوب عند التسليم')).toBeTruthy();
+    expect(screen.getByText('المبلغ المحصّل')).toBeTruthy();
+    expect(screen.getByText('المبلغ المُسوّى')).toBeTruthy();
+    expect(screen.getByText('المتبقي للتسوية')).toBeTruthy();
     expect(branchDaily).toHaveBeenCalledWith({ date: undefined, branchId: undefined });
     expect(screen.queryByText('اختر فرعًا لعرض تقريره')).toBeNull();
   });
@@ -96,7 +98,7 @@ describe('BranchDailyReportPage', () => {
       byStatus: {},
     });
     render(<BranchDailyReportPage />);
-    expect(await screen.findByText('COD المحصّل')).toBeTruthy();
+    expect(await screen.findByText('المبلغ المحصّل')).toBeTruthy();
     expect(screen.queryByText('لا توجد شحنات في هذا اليوم')).toBeNull();
   });
 
@@ -199,6 +201,7 @@ it('requires confirmation before settling and reloads the branch report', async 
   render(<BranchDailyReportPage />);
   await screen.findByText('فرع حلب');
   fireEvent.change(screen.getByLabelText('الفرع'), { target: { value: 'b1' } });
+  fireEvent.click(await screen.findByText('التحصيل والتسويات'));
   fireEvent.click(await screen.findByText('تسجيل التسوية'));
   fireEvent.click(screen.getByText('إلغاء'));
   expect(settle).not.toHaveBeenCalled();
@@ -230,6 +233,7 @@ it('includes the end date in weekly totals and filters operational history', asy
     ],
   });
   render(<BranchDailyReportPage />);
+  fireEvent.click(await screen.findByText('سجل العمليات'));
   await screen.findByText('منفذ العملية');
   fireEvent.change(screen.getByLabelText(/التاريخ/), { target: { value: '2026-11-25' } });
   fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '7' } });
@@ -239,4 +243,44 @@ it('includes the end date in weekly totals and filters operational history', asy
   );
   fireEvent.change(screen.getByLabelText('نوع العملية'), { target: { value: 'settlement' } });
   expect(screen.getByText('لا توجد عمليات مطابقة')).toBeTruthy();
+});
+
+it('filters collection totals without changing the report or offering branch staff settlement or ledger actions', async () => {
+  useAuthStore.setState({ user: user('branch_staff') });
+  branchDaily.mockResolvedValue({
+    ...report,
+    ledger: { opening: 0, expenses: [] },
+    collections: [
+      ...report.collections,
+      { ...report.collections[0], id: 'p2', trackingNumber: 'AB789', settled: true, amount: 2000 },
+    ],
+  });
+  render(<BranchDailyReportPage />);
+  fireEvent.click(await screen.findByText('التحصيل والتسويات'));
+  expect(screen.queryByText('العهدة والمصروفات')).toBeNull();
+  expect(screen.queryByText('تسجيل التسوية')).toBeNull();
+  fireEvent.change(screen.getByLabelText('حالة التسوية'), { target: { value: 'pending' } });
+  expect(screen.getByRole('status').textContent).toContain('1,000');
+  expect(screen.getByText('AB789').closest('tr')?.classList.contains('print:table-row')).toBe(true);
+  fireEvent.change(screen.getByLabelText('بحث برقم التتبع'), { target: { value: 'ab789' } });
+  expect(screen.getByText('لا توجد تحصيلات مطابقة')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('حالة التسوية'), { target: { value: 'settled' } });
+  expect(screen.getByRole('status').textContent).toContain('2,000');
+  expect(branchDaily).toHaveBeenCalledTimes(1);
+});
+
+it('allows branch managers to record expenses even without shipments', async () => {
+  useAuthStore.setState({ user: user('branch_manager') });
+  branchDaily.mockResolvedValue({
+    ...report,
+    shipmentsCount: 0,
+    collectedCod: 0,
+    collections: [],
+    date: '2020-01-02',
+    ledger: { opening: 500, closing: 500, paid: 0, expenses: [] },
+  });
+  render(<BranchDailyReportPage />);
+  fireEvent.click(await screen.findByText('العهدة والمصروفات'));
+  expect(screen.getByText('تسجيل مصروف بسند')).toBeTruthy();
+  expect(screen.queryByText('تسجيل التسوية')).toBeNull();
 });
