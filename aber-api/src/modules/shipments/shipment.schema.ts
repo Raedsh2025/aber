@@ -28,7 +28,7 @@ export const listQuery = z.object({
   status: statusBody.shape.status.optional(),
   branchId: z.uuid().optional(),
   tripId: z.uuid().optional(),
-  direction: z.enum(['incoming', 'outgoing', 'pending']).optional(),
+  direction: z.enum(['incoming', 'outgoing', 'pending', 'ready']).optional(),
   search: z.string().trim().max(50).optional(),
 });
 
