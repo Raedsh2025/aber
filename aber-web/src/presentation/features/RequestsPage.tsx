@@ -175,9 +175,16 @@ export function RequestsPage() {
         <p className="mt-1.5 text-sm text-muted">
           {receipt
             ? 'احتفظ برقم البوليصة، ثم أكمل إسناد الطرد إلى رحلة.'
-            : customer
-              ? 'تابع طلباتك من لحظة الإرسال حتى تسليم الطرد.'
-              : !params.has('request') && 'طابق بيانات الطلب مع الطرد في الفرع قبل إصدار البوليصة.'}
+            : params.get('view') === 'complaints'
+              ? customer
+                ? 'تابع الشكاوى التي تنتظر رد الإدارة.'
+                : 'راجع كل شكوى وأرسل ردّك للعميل.'
+              : params.get('view') === 'answered'
+                ? 'راجع الشكاوى السابقة وردود الإدارة.'
+                : customer
+                  ? 'تابع طلباتك من لحظة الإرسال حتى تسليم الطرد.'
+                  : !params.has('request') &&
+                    'طابق بيانات الطلب مع الطرد في الفرع قبل إصدار البوليصة.'}
         </p>
       </div>
       {receipt && (
@@ -312,10 +319,18 @@ export function RequestsPage() {
                             (user?.role === 'system_admin' && (item.complaint || item.rating))) && (
                             <div className="grid gap-3 rounded-lg bg-tint p-3">
                               {item.complaint && (
-                                <p className="break-words">الشكوى · {item.complaint}</p>
+                                <div className="rounded-md border border-line bg-surface p-3">
+                                  <strong>الشكوى</strong>
+                                  <p className="whitespace-pre-wrap wrap-anywhere">
+                                    {item.complaint}
+                                  </p>
+                                </div>
                               )}
                               {item.reply ? (
-                                <p className="break-words">رد الإدارة · {item.reply}</p>
+                                <div className="rounded-md border-s-4 border-success bg-surface p-3">
+                                  <strong>رد الإدارة</strong>
+                                  <p className="whitespace-pre-wrap wrap-anywhere">{item.reply}</p>
+                                </div>
                               ) : item.complaint && customer ? (
                                 <p>بانتظار رد الإدارة</p>
                               ) : (
@@ -327,7 +342,7 @@ export function RequestsPage() {
                                     </summary>
                                     <WorkspaceForm
                                       className="mt-2 grid items-end gap-3 sm:grid-cols-[1fr_auto]"
-                                      label="إرسال"
+                                      label={customer ? 'إرسال الشكوى' : 'إرسال الرد'}
                                       submit={(f) =>
                                         save(
                                           '/support/' +
@@ -338,13 +353,23 @@ export function RequestsPage() {
                                       }
                                       done={reload}
                                     >
-                                      <Input
-                                        required
-                                        minLength={3}
-                                        maxLength={500}
-                                        label={customer ? 'وصف المشكلة' : 'الرد النهائي للعميل'}
-                                        name="message"
-                                      />
+                                      <label className="grid min-w-0 gap-2 text-sm font-bold text-navy-900">
+                                        {customer ? 'وصف المشكلة' : 'الرد النهائي للعميل'}
+                                        <textarea
+                                          className="min-h-24 min-w-0 rounded-lg border border-line bg-surface p-3 font-normal"
+                                          required
+                                          rows={3}
+                                          minLength={3}
+                                          maxLength={500}
+                                          name="message"
+                                        />
+                                        <span className="font-normal text-muted">
+                                          {customer
+                                            ? 'يمكن إرسال شكوى واحدة لكل طلب.'
+                                            : 'راجع النص قبل الإرسال. يمكن الرد مرة واحدة.'}{' '}
+                                          الحد الأقصى 500 حرف.
+                                        </span>
+                                      </label>
                                     </WorkspaceForm>
                                   </details>
                                 )

@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
 import { Ledger } from './Ledger';
 import { ActivityLog } from './ActivityLog';
@@ -29,19 +31,38 @@ const damascusDate = (offset: number) =>
   );
 const number = new Intl.NumberFormat('en-US');
 
-export function BranchDailyReportPage(): JSX.Element {
+const reviewSchema = z.object({
+  view: z.literal('pending'),
+  branchId: z.uuid(),
+  date: z.iso.date(),
+});
+type Review = z.infer<typeof reviewSchema>;
+
+export function BranchReportRoute() {
+  const [params] = useSearchParams();
+  const review = reviewSchema.safeParse(Object.fromEntries(params));
+  return (
+    <BranchDailyReportPage
+      key={params.toString()}
+      review={review.success ? review.data : undefined}
+    />
+  );
+}
+
+export function BranchDailyReportPage({ review }: { review?: Review }): JSX.Element {
   const role = useAuthStore((s) => s.user?.role);
   const isAdmin = role === 'system_admin';
+  const task = isAdmin ? review : undefined;
   const branches = useBranchList();
-  const [section, setSection] = useState<Section>('summary');
-  const [date, setDate] = useState('');
+  const [section, setSection] = useState<Section>(task ? 'collections' : 'summary');
+  const [date, setDate] = useState(task?.date ?? '');
   const [period, setPeriod] = useState(1);
   const end = date || damascusDate(0);
   const fromDate =
     period === 1
       ? undefined
       : new Date(Date.parse(end) - (period - 1) * 86400000).toISOString().slice(0, 10);
-  const [branchId, setBranchId] = useState('');
+  const [branchId, setBranchId] = useState(task?.branchId ?? '');
   const [result, setResult] = useState<Loaded>(null);
   const [version, setVersion] = useState(0);
   const retry = useCallback(() => {
@@ -275,7 +296,14 @@ export function BranchDailyReportPage(): JSX.Element {
           </div>
           <div className={panel('collections')}>
             {report.collections?.length ? (
-              <CollectionsTable rows={report.collections} canSettle={isAdmin} onSaved={retry} />
+              <CollectionsTable
+                pendingOnly={
+                  !!task && task.branchId === branchId && task.date === date && period === 1
+                }
+                rows={report.collections}
+                canSettle={isAdmin}
+                onSaved={retry}
+              />
             ) : (
               <Card className="no-print">
                 <EmptyState title="لا توجد تحصيلات خلال هذه الفترة" />

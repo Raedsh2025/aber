@@ -39,3 +39,15 @@ it('keeps active, pending, archived and unanswered complaints separate', () => {
   expect(screen.queryByText('done')).toBeNull();
   expect(screen.getByText('moving')).toBeTruthy();
 });
+
+it('separates answered complaints and allows searching reply text', () => {
+  show('/requests?view=answered', true);
+  expect(screen.getByText('done')).toBeTruthy();
+  expect(screen.queryByText('moving')).toBeNull();
+  fireEvent.change(screen.getByLabelText('بحث في الطلبات'), { target: { value: 'RESOLVED' } });
+  expect(screen.getByText('done')).toBeTruthy();
+  fireEvent.click(screen.getByText('شكاوى بانتظار الرد'));
+  expect(screen.getByText('لا توجد طلبات مطابقة للبحث.')).toBeTruthy();
+  fireEvent.click(screen.getByText('مسح البحث'));
+  expect(screen.getByText('moving')).toBeTruthy();
+});

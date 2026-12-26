@@ -1,10 +1,12 @@
+import { DirectoryHeader, FormDialog } from '../../components/ui/Directory';
+import { ViewSwitch } from '../../components/ui/ViewSwitch';
 import { RouteMap } from './RouteMap';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { TRIP_STATUS_LABEL } from '@/domain/entities/Trip';
 import { useState, type JSX } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { createTrip } from '@/app/container';
 import { createTripSchema, type CreateTripForm } from '@/application/useCases/createTrip';
 import { Button } from '@/presentation/components/ui/Button';
@@ -18,6 +20,7 @@ import { useBranchList, useStaffList, useTripList, useVehicleList } from './hook
 import { ListState } from './ListState';
 
 export function AdminTripsPage(): JSX.Element {
+  const [view, setView] = useState<'all' | 'open' | 'attention' | 'closed'>('open');
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
@@ -28,15 +31,33 @@ export function AdminTripsPage(): JSX.Element {
   const save = useSubmit(createTrip, 'تم إنشاء الرحلة', trips.refresh);
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<CreateTripForm>({ resolver: zodResolver(createTripSchema) });
 
+  const [origin, destination, vehicle] = useWatch({
+    control,
+    name: ['fromBranchId', 'toBranchId', 'vehicleId'],
+  });
   const drivers = staff.items.filter((m) => m.role === 'line_driver' && m.isActive);
   const names = new Map(staff.items.map((m) => [m.id, m.fullName]));
   const plates = new Map(vehicles.items.map((v) => [v.id, v.plateNumber]));
-  const visible = trips.items.filter(
+  const open = trips.items.filter((t) => t.status !== 'closed');
+  const attention = open.filter(
+    (t) => t.dispatchAlert || t.custodyComplete || !t.driverId || !t.vehicleId || t.declineReason,
+  );
+  const rows =
+    view === 'open'
+      ? open
+      : view === 'attention'
+        ? attention
+        : view === 'closed'
+          ? trips.items.filter((t) => t.status === 'closed')
+          : trips.items;
+  const visible = rows.filter(
     (t) =>
       (!filter ||
         t.status === filter ||
@@ -59,40 +80,53 @@ export function AdminTripsPage(): JSX.Element {
       .then(() => {
         reset();
         setCreating(false);
+        setView('open');
         setFilter('');
         setQuery('');
       })
       .catch(() => undefined);
 
-  const branchOptions = branches.items.map((b) => (
-    <option key={b.id} value={b.id}>
-      {b.name}
-    </option>
-  ));
+  const branchOptions = (exclude?: string) =>
+    branches.items.map((b) => (
+      <option key={b.id} value={b.id} disabled={b.id === exclude}>
+        {b.name}
+      </option>
+    ));
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold text-navy-900">الرحلات</h1>
-        <Button aria-expanded={creating} onClick={() => setCreating(!creating)}>
-          {creating ? 'إخفاء النموذج' : '+ رحلة جديدة'}
-        </Button>
-      </div>
-      <RouteMap trips={visible} branches={branches.items} />
+      <DirectoryHeader
+        title="إدارة الرحلات"
+        total={trips.items.length}
+        action="رحلة جديدة"
+        onAdd={() => setCreating(true)}
+      />
       {creating && (
-        <Card variant="highlight">
+        <FormDialog
+          title="جدولة رحلة"
+          busy={save.loading}
+          onDismiss={() => {
+            reset();
+            save.clearError();
+            setCreating(false);
+          }}
+        >
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
             <Select
               label="من فرع"
               error={errors.fromBranchId?.message}
-              {...register('fromBranchId')}
+              {...register('fromBranchId', {
+                onChange: (e: React.ChangeEvent<HTMLSelectElement>) => {
+                  if (destination === e.target.value) setValue('toBranchId', '');
+                },
+              })}
             >
               <option value="">اختر...</option>
-              {branchOptions}
+              {branchOptions()}
             </Select>
             <Select label="إلى فرع" error={errors.toBranchId?.message} {...register('toBranchId')}>
               <option value="">اختر...</option>
-              {branchOptions}
+              {branchOptions(origin)}
             </Select>
             <Select label="السائق (اختياري)" {...register('driverId')}>
               <option value="">بدون</option>
@@ -102,7 +136,12 @@ export function AdminTripsPage(): JSX.Element {
                 </option>
               ))}
             </Select>
-            <Select label="المركبة" {...register('vehicleId')}>
+            <Select
+              label="المركبة"
+              {...register('vehicleId', {
+                onChange: () => setValue('capacityKg', '', { shouldValidate: true }),
+              })}
+            >
               <option value="">بدون</option>
               {vehicles.items
                 .filter((v) => v.isActive)
@@ -131,14 +170,20 @@ export function AdminTripsPage(): JSX.Element {
               يمكن جدولة رحلة قبل تعيين السائق والمركبة. عند ترك الوصول فارغاً تُستخدم مدة المسار أو
               ساعة عند غيابها.
             </p>
-            <Input
-              label="السعة (كغ) إن لم تُحدَّد مركبة"
-              type="number"
-              dir="ltr"
-              className="text-start"
-              error={errors.capacityKg?.message}
-              {...register('capacityKg')}
-            />
+            {vehicle ? (
+              <p className="self-center rounded-lg bg-tint p-3 font-bold">
+                سعة المركبة · {vehicles.items.find((v) => v.id === vehicle)?.capacityKg} كغ
+              </p>
+            ) : (
+              <Input
+                label="السعة (كغ) إن لم تُحدَّد مركبة"
+                type="number"
+                dir="ltr"
+                className="text-start"
+                error={errors.capacityKg?.message}
+                {...register('capacityKg')}
+              />
+            )}
             {save.error && (
               <p
                 role="alert"
@@ -151,8 +196,22 @@ export function AdminTripsPage(): JSX.Element {
               إنشاء رحلة
             </Button>
           </form>
-        </Card>
+        </FormDialog>
       )}
+      <ViewSwitch
+        label="عرض الرحلات"
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setFilter('');
+        }}
+        options={[
+          { value: 'open', label: 'غير المغلقة (' + open.length + ')' },
+          { value: 'attention', label: 'تحتاج متابعة (' + attention.length + ')' },
+          { value: 'closed', label: 'المغلقة (' + (trips.items.length - open.length) + ')' },
+          { value: 'all', label: 'الكل (' + trips.items.length + ')' },
+        ]}
+      />
       <Card className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
         <Input
           type="search"
@@ -161,16 +220,20 @@ export function AdminTripsPage(): JSX.Element {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Select label="حالة الرحلة" value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">كل الحالات</option>
-          <option value="alert">بلاغات مفتوحة</option>
-          <option value="declined">اعتذارات السائقين</option>
-          {Object.entries(TRIP_STATUS_LABEL).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        {view !== 'closed' && (
+          <Select label="حالة الرحلة" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">كل الحالات</option>
+            <option value="alert">بلاغات مفتوحة</option>
+            <option value="declined">اعتذارات السائقين</option>
+            {Object.entries(TRIP_STATUS_LABEL)
+              .filter(([id]) => id !== 'closed' || view === 'all')
+              .map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+          </Select>
+        )}
         <Button
           variant="secondary"
           onClick={() => {
@@ -181,6 +244,24 @@ export function AdminTripsPage(): JSX.Element {
           مسح الفلاتر
         </Button>
       </Card>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-sm text-muted">
+          النتائج · {visible.length} من {rows.length}
+        </p>
+        <button
+          type="button"
+          className="min-h-11 font-bold text-navy-700"
+          onClick={() => {
+            trips.refresh();
+            vehicles.refresh();
+            staff.refresh();
+            branches.refresh();
+          }}
+        >
+          تحديث الرحلات
+        </button>
+      </div>
+      <RouteMap trips={visible} branches={branches.items} />
       <ListState
         loading={trips.loading}
         error={trips.error}
@@ -193,22 +274,22 @@ export function AdminTripsPage(): JSX.Element {
             {visible.map((t) => (
               <li
                 key={t.id}
-                className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3 last:border-b-0"
+                className="grid items-center gap-3 wrap-anywhere lg:grid-cols-[1.4fr_0.85fr_1.25fr] border-b border-line/70 px-4 py-3 last:border-b-0"
               >
-                <span>
-                  <p className="flex items-center gap-2 font-bold text-navy-900">
+                <div>
+                  <p className="flex flex-wrap items-center gap-2 font-bold text-navy-900">
                     {branchName(branches.items, t.fromBranchId)}
                     <ArrowLeft size={16} aria-hidden="true" className="text-gold-500" />
                     {branchName(branches.items, t.toBranchId)}
                   </p>
                   <p className="flex flex-wrap gap-x-3 text-small text-muted">
-                    <span dir="ltr">{dateTimeFormatter.format(new Date(t.departureAt))}</span>
+                    <span>الانطلاق · {dateTimeFormatter.format(new Date(t.departureAt))}</span>
                     <span>
                       المتبقي {t.freeKg} من {t.capacityKg} كغ
                     </span>
                     <span>{t.shipmentsCount} شحنة</span>
                   </p>
-                </span>
+                </div>
                 <div className="text-sm">
                   <p className="font-bold text-navy-900">
                     {names.get(t.driverId ?? '') ?? 'دون سائق'}
@@ -217,7 +298,7 @@ export function AdminTripsPage(): JSX.Element {
                     {plates.get(t.vehicleId ?? '') ?? 'دون مركبة'} · <bdi>{t.id.slice(0, 8)}</bdi>
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <TripStatusBadge status={t.status} />
                     {t.status !== 'closed' && (
@@ -257,10 +338,18 @@ export function AdminTripsPage(): JSX.Element {
                     )}
                   </div>
                   <Link
-                    className="rounded-md bg-tint px-4 py-2 font-bold text-navy-700 hover:bg-navy-900 hover:text-white"
+                    className="inline-flex min-h-11 items-center rounded-md bg-tint px-3 py-2 font-bold text-navy-700 hover:bg-navy-900 hover:text-white"
                     to={'/admin/trips/' + t.id}
                   >
-                    بيان الرحلة
+                    {t.dispatchAlert
+                      ? 'معالجة البلاغ'
+                      : t.status === 'closed'
+                        ? 'عرض البيان'
+                        : t.custodyComplete
+                          ? 'مراجعة الإغلاق'
+                          : !t.driverId || !t.vehicleId
+                            ? 'تحديد الطاقم'
+                            : 'بيان الرحلة'}
                   </Link>
                 </div>
               </li>

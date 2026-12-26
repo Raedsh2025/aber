@@ -10,6 +10,7 @@ export interface Task {
   kind: string;
   ref: string;
   label: string;
+  date?: string;
 }
 export interface ReportRepository {
   tasks(): Promise<Task[]>;

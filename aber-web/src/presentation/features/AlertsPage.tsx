@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { ViewSwitch } from '../components/ui/ViewSwitch';
+import { Button } from '../components/ui/Button';
+import { Select } from '../components/ui/Select';
+import { EmptyState } from '../components/ui/EmptyState';
 import { Link } from 'react-router-dom';
 import { save } from '@/infrastructure/repositories/Workspace';
 import { Card } from '../components/ui/Card';
@@ -18,52 +23,124 @@ type Alert = {
   key: string;
   title: string;
   kind: keyof typeof labels;
-  progress: string;
+  progress: string | null;
   link: string;
   seen: boolean;
 };
 export function AlertsPage() {
   const user = useAuthStore((s) => s.user);
+  const [view, setView] = useState<'all' | 'new' | 'seen'>('all');
+  const [group, setGroup] = useState('');
   return (
-    <Resource<Alert[]> path="/support" key={user?.id}>
-      {(items, reload) => (
-        <div className="grid gap-3">
-          <div className="flex justify-between">
-            <h1 className="text-2xl font-bold">
-              الإشعارات · {items.filter((x) => !x.seen).length} جديدة
-            </h1>
-            <button onClick={reload}>تحديث</button>
-          </div>
-          {!items.length && <Card>لا توجد إشعارات حالياً</Card>}
-          {items.map((x) => (
-            <Card
-              key={x.key}
-              variant={x.seen ? 'default' : 'highlight'}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              <Link to={x.link} className="hover:underline">
-                <strong>
-                  {labels[x.kind]} · {x.title}
-                </strong>
-                <p>
-                  {x.kind === 'trip'
-                    ? TRIP_STATUS_LABEL[x.progress as TripStatus]
-                    : SHIPMENT_STATUS_LABEL[x.progress as ShipmentStatus]}
-                </p>
-              </Link>
-              {x.seen ? (
-                <span className="text-muted">مقروء</span>
-              ) : (
-                <WorkspaceForm
-                  label="تحديد كمقروء"
-                  submit={() => save('/support/read', { key: x.key })}
-                  done={reload}
-                />
+    <Resource<Alert[]> path="/support" poll key={user?.id}>
+      {(items, reload) => {
+        const relevant = items.filter(
+          (x) => !group || (group === 'support') === ['complaint', 'reply'].includes(x.kind),
+        );
+        const count = relevant.filter((x) => !x.seen).length;
+        const visible = relevant.filter((x) => view === 'all' || x.seen === (view === 'seen'));
+        return (
+          <div className="grid min-w-0 gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-2xl font-extrabold text-navy-900">الإشعارات</h1>
+              <Button variant="secondary" onClick={reload}>
+                تحديث
+              </Button>
+            </div>
+            <div className="grid items-end gap-3 md:grid-cols-[1fr_auto] [&_button[aria-pressed]]:basis-20">
+              <ViewSwitch
+                label="حالة القراءة"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'all', label: 'الكل (' + relevant.length + ')' },
+                  { value: 'new', label: 'جديدة (' + count + ')' },
+                  { value: 'seen', label: 'مقروءة (' + (relevant.length - count) + ')' },
+                ]}
+              />
+              {(user?.role === 'customer' || user?.role === 'system_admin') && (
+                <Select
+                  label="نوع الإشعار"
+                  value={group}
+                  onChange={(e) => setGroup(e.target.value)}
+                >
+                  <option value="">كل الأنواع</option>
+                  <option value="request">طلبات الشحن</option>
+                  <option value="support">الشكاوى والردود</option>
+                </Select>
               )}
-            </Card>
-          ))}
-        </div>
-      )}
+            </div>
+            {!visible.length ? (
+              <Card>
+                <EmptyState
+                  title={
+                    !items.length
+                      ? 'لا توجد إشعارات حالياً'
+                      : view === 'new'
+                        ? 'لا توجد إشعارات جديدة'
+                        : 'لا توجد إشعارات مطابقة'
+                  }
+                />
+              </Card>
+            ) : (
+              <Card flush>
+                <ul>
+                  {visible.map((x) => (
+                    <li
+                      key={x.key}
+                      className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4 last:border-b-0"
+                    >
+                      <Link
+                        to={x.link}
+                        className="min-w-0 flex-1 basis-60 rounded-md text-navy-900 hover:underline"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!x.seen && (
+                            <span className="rounded-full bg-gold-100 px-3 py-1 text-sm font-bold">
+                              جديد
+                            </span>
+                          )}
+                          <strong>{labels[x.kind]}</strong>
+                        </div>
+                        <p className="mt-1 text-sm text-muted">
+                          <bdi>{x.title}</bdi>
+                          {x.progress && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              {x.kind === 'trip'
+                                ? TRIP_STATUS_LABEL[x.progress as TripStatus]
+                                : SHIPMENT_STATUS_LABEL[x.progress as ShipmentStatus]}
+                            </>
+                          )}
+                        </p>
+                        <p className="mt-1 text-sm font-bold text-navy-700">
+                          {x.kind === 'trip'
+                            ? 'فتح الرحلة'
+                            : x.kind === 'complaint'
+                              ? 'مراجعة الشكوى'
+                              : x.kind === 'reply'
+                                ? 'قراءة الرد'
+                                : 'فتح الطلب'}
+                        </p>
+                      </Link>
+                      {x.seen ? (
+                        <span className="text-sm text-muted">مقروء</span>
+                      ) : (
+                        <WorkspaceForm
+                          label="تحديد كمقروء"
+                          submit={() => save('/support/read', { key: x.key })}
+                          done={reload}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </div>
+        );
+      }}
     </Resource>
   );
 }

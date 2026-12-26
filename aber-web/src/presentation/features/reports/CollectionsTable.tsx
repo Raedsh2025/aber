@@ -15,14 +15,15 @@ const time = new Intl.DateTimeFormat('ar-SY', {
 });
 
 interface Props {
+  pendingOnly?: boolean;
   rows: CollectionEntry[];
   canSettle: boolean;
   onSaved: () => void;
 }
 
-export function CollectionsTable({ rows, canSettle, onSaved }: Props) {
+export function CollectionsTable({ rows, canSettle, onSaved, pendingOnly }: Props) {
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(pendingOnly ? 'pending' : '');
   const matches = (row: CollectionEntry) =>
     (!status || row.settled === (status === 'settled')) &&
     row.trackingNumber.toUpperCase().includes(search.trim().toUpperCase());
@@ -68,6 +69,8 @@ export function CollectionsTable({ rows, canSettle, onSaved }: Props) {
             <>
               إجمالي النتائج ({visible.length}) · {money.format(total)} ل.س
             </>
+          ) : status === 'pending' && !search && !rows.some((row) => !row.settled) ? (
+            'تمت تسوية جميع تحصيلات الفترة.'
           ) : (
             'لا توجد تحصيلات مطابقة'
           )}

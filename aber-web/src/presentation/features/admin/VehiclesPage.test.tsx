@@ -36,6 +36,7 @@ describe('VehiclesPage', () => {
     listVehicles.mockResolvedValue([]);
     render(<VehiclesPage />);
     await screen.findByText('لا توجد مركبات بعد');
+    fireEvent.click(screen.getByText('تسجيل مركبة'));
     fireEvent.click(screen.getByText('إضافة مركبة'));
     expect(await screen.findByText('أدخل رقم اللوحة')).toBeTruthy();
     expect(create).not.toHaveBeenCalled();
@@ -46,10 +47,28 @@ describe('VehiclesPage', () => {
     create.mockResolvedValue({});
     render(<VehiclesPage />);
     await screen.findByText('لا توجد مركبات بعد');
+    fireEvent.click(screen.getByText('تسجيل مركبة'));
     fireEvent.change(screen.getByLabelText('رقم اللوحة'), { target: { value: '777777' } });
     fireEvent.change(screen.getByLabelText('السعة (كغ)'), { target: { value: '2000' } });
     fireEvent.click(screen.getByText('إضافة مركبة'));
     await waitFor(() => expect(create).toHaveBeenCalled());
     await waitFor(() => expect(listVehicles).toHaveBeenCalledTimes(2));
   });
+});
+
+it('combines capacity and activation filters and resets both', async () => {
+  listVehicles.mockResolvedValueOnce([
+    { id: 'one', plateNumber: 'AB01', capacityKg: 1000, isActive: true },
+    { id: 'two', plateNumber: 'AB02', capacityKg: 2000, isActive: false },
+  ]);
+  render(<VehiclesPage />);
+  await screen.findByText('AB01');
+  fireEvent.change(screen.getByLabelText('أقل سعة (كغ)'), { target: { value: '1500' } });
+  expect(screen.queryByText('AB01')).toBeNull();
+  expect(screen.getByText('AB02')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('حالة المركبة'), { target: { value: 'active' } });
+  expect(screen.getByText('لا توجد مركبات مطابقة')).toBeTruthy();
+  fireEvent.click(screen.getByText('مسح الفلاتر'));
+  expect(screen.getByText('AB01')).toBeTruthy();
+  expect(screen.getByText('AB02')).toBeTruthy();
 });

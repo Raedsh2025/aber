@@ -184,7 +184,13 @@ async function shipmentJourney() {
     (await call(token, 'shipments?direction=' + direction)).some((x) => x.id === receipt.id);
   assert(await inQueue(b, 'pending'));
   assert(!(await inQueue(b, 'ready')));
+  assert(await hasTask(b, 'handover', item.tracking));
+  assert(!(await hasTask(a, 'close', t.id)));
   await call(b, shipment + 'accept', {});
+  assert(!(await hasTask(b, 'handover', item.tracking)));
+  assert(await hasTask(b, 'deliver', item.tracking));
+  assert(await hasTask(a, 'close', t.id));
+  assert(!(await hasTask(b, 'close', t.id)));
   assert(!(await inQueue(b, 'pending')));
   assert(await inQueue(b, 'ready'));
   assert(!(await inQueue(s, 'ready')));
@@ -192,7 +198,9 @@ async function shipmentJourney() {
   assert.equal((await call(c, 'requests')).items[0].readyForPickup, true);
   await call(b, shipment + 'deliver', { otp: receipt.deliveryOtp });
   assert(!(await inQueue(b, 'ready')));
+  assert(!(await hasTask(b, 'deliver', item.tracking)));
   await status('closed', a);
+  assert(!(await hasTask(a, 'close', t.id)));
   await call(c, path + 'rating', { rating: 5 });
   await call(c, path + 'rating', { rating: 4 }, 'POST', 409);
   const final = (await call(c, 'requests')).items[0];
@@ -202,9 +210,20 @@ async function shipmentJourney() {
   const report = await call(a, reportPath),
     entry = report.collections.find((x) => x.trackingNumber === item.tracking);
   assert.equal(entry.amount, data.codAmount);
+  const review = async () =>
+    (await call(a, 'reports/tasks')).find(
+      (x) => x.kind === 'settlement' && x.ref === toBranchId && x.date === report.date,
+    );
+  assert(await review());
+  assert(!(await hasTask(b, 'settlement', toBranchId)));
+  assert(!(await hasTask(manager, 'settlement', toBranchId)));
   await call(a, 'reports/collections/' + entry.id + '/settle', {});
   const after = await call(a, reportPath);
   assert.equal(after.ledger.closing, report.ledger.closing - data.codAmount);
+  assert.equal(
+    Boolean(await review()),
+    after.collections.some((x) => !x.settled),
+  );
   const parcel = await call(manager, 'shipments', data);
   const endpoint = 'quick-dispatch/' + parcel.id;
   await call(b, endpoint, undefined, 'GET', 404);
@@ -307,7 +326,12 @@ async function driverQueue() {
   const dispatch = (t, action, expected) =>
     call(d, 'trips/' + t.id + '/dispatch', action, 'POST', expected);
   const ready = { action: 'ready', branchId: next.fromBranchId };
+  const driverTask = async (trip) =>
+    (await call(d, 'reports/tasks')).find((x) => x.ref === trip.id)?.kind;
+  assert.equal(await driverTask(current), 'take_custody');
+  assert.equal(await driverTask(next), 'accept');
   await dispatch(next, { action: 'accept' });
+  assert.equal(await driverTask(next), undefined);
   await dispatch(next, ready, 409);
   assert.equal((await manifest(next)).trip.blockingTripId, current.id);
   await dispatch(current, { action: 'accept' }, 409);
@@ -337,6 +361,7 @@ async function driverQueue() {
     "UPDATE trips SET driver_id=(SELECT id FROM users WHERE email='driver2@aber.local') WHERE id=$1",
     [loading.id],
   );
+  assert.equal(await driverTask(next), 'ready');
   await dispatch(next, ready);
   assert((await manifest(next)).trip.driverReadyAt);
 }
