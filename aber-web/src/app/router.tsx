@@ -14,7 +14,7 @@ import { VehiclesPage } from '@/presentation/features/admin/VehiclesPage';
 import { EstimatePage } from '@/presentation/features/estimate/EstimatePage';
 import { SystemStatsPage } from '@/presentation/features/system/SystemStatsPage';
 import { UsersPage } from '@/presentation/features/system/UsersPage';
-import { BranchDailyReportPage } from '@/presentation/features/reports/BranchDailyReportPage';
+import { BranchReportRoute } from '@/presentation/features/reports/BranchDailyReportPage';
 import { ShipmentLabelPage } from '@/presentation/features/shipments/ShipmentLabelPage';
 import { DriverTripsPage } from '@/presentation/features/trips/DriverTripsPage';
 import { TripManifestPage } from '@/presentation/features/trips/TripManifestPage';
@@ -99,7 +99,7 @@ export const routes: RouteObject[] = [
                 element: <ShipmentLabelPage receipt />,
               },
               { path: '/branch/shipments/:trackingNumber/label', element: <ShipmentLabelPage /> },
-              { path: '/branch/report', element: <BranchDailyReportPage /> },
+              { path: '/branch/report', element: <BranchReportRoute /> },
             ],
           },
         ],

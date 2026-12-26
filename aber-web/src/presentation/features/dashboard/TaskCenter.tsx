@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Banknote,
   CircleAlert,
   CircleCheck,
   ClipboardList,
@@ -19,7 +20,10 @@ const titles: Record<string, string> = {
   complaint: 'الرد على شكوى',
   load: 'تأكيد تحميل الشحنة',
   accept: 'قبول التكليف',
-  ready: 'تأكيد الجاهزية أو العهدة',
+  ready: 'تأكيد الجاهزية',
+  take_custody: 'تأكيد تسلم العهدة',
+  close: 'مراجعة الرحلة وإغلاقها',
+  settlement: 'مراجعة التحصيلات المعلّقة',
   scheduled: 'بدء التحميل',
   loading: 'متابعة التحميل',
   in_transit: 'متابعة الرحلة',
@@ -38,6 +42,8 @@ const priority = [
   'complaint',
   'handover',
   'load',
+  'close',
+  'settlement',
   'deliver',
   'request',
   'assign',
@@ -47,12 +53,37 @@ function rank(kind: string) {
   const index = priority.indexOf(kind);
   return index < 0 ? priority.length : index;
 }
+const categories = {
+  urgent: 'البلاغات والمشكلات والشكاوى',
+  requests: 'طلبات الشحن',
+  shipments: 'الشحنات',
+  trips: 'الرحلات',
+  finance: 'التسويات',
+};
+type Category = keyof typeof categories;
+function category(kind: string): Category {
+  if (['complaint', 'alert', 'issue'].includes(kind)) return 'urgent';
+  if (kind === 'request') return 'requests';
+  if (kind === 'settlement') return 'finance';
+  if (['assign', 'load', 'handover', 'deliver'].includes(kind)) return 'shipments';
+  return 'trips';
+}
+
 function TaskRow({ item, role }: { item: Task; role: Role }) {
   const { kind, ref, label } = item;
   const request = kind === 'request' || kind === 'complaint';
   const shipment = ['issue', 'assign', 'load', 'handover', 'deliver'].includes(kind);
-  const urgent = ['alert', 'issue', 'complaint'].includes(kind);
-  const Icon = urgent ? CircleAlert : request ? ClipboardList : shipment ? Package : Truck;
+  const urgent = category(kind) === 'urgent';
+  const settlement = kind === 'settlement' && role === 'system_admin' ? item.date : undefined;
+  const Icon = settlement
+    ? Banknote
+    : urgent
+      ? CircleAlert
+      : request
+        ? ClipboardList
+        : shipment
+          ? Package
+          : Truck;
   const path = request
     ? '/requests?request='
     : shipment
@@ -64,7 +95,12 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
           : '/branch/trips/';
   return (
     <Link
-      to={path + encodeURIComponent(ref)}
+      to={
+        settlement
+          ? '/branch/report?' +
+            new URLSearchParams({ branchId: ref, date: settlement, view: 'pending' }).toString()
+          : path + encodeURIComponent(ref)
+      }
       state={{ dashboard: true }}
       className="flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
     >
@@ -87,7 +123,14 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
             </bdi>
           )}
         </span>
-        <span className="block text-sm text-muted wrap-anywhere">{label}</span>
+        <span className="block text-sm text-muted wrap-anywhere">
+          {label}
+          {settlement && (
+            <bdi dir="ltr" className="ms-2 inline-block whitespace-nowrap">
+              {item.date}
+            </bdi>
+          )}
+        </span>
       </span>
       <ChevronLeft size={17} aria-hidden="true" className="shrink-0 text-muted" />
     </Link>
@@ -96,6 +139,7 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
 
 export function TaskCenter({ role }: { role: Role }) {
   const [items, setItems] = useState<Task[]>([]);
+  const [filter, setFilter] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [state, setState] = useState<'loading' | 'error' | 'ok'>('loading');
   const [version, setVersion] = useState(0);
@@ -122,6 +166,12 @@ export function TaskCenter({ role }: { role: Role }) {
     };
   }, [version]);
   const limit = 4;
+  const counts = new Map<Category, number>();
+  for (const task of items) {
+    const key = category(task.kind);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const visible = filter ? items.filter((task) => category(task.kind) === filter) : items;
   return (
     <Card flush className="no-print min-w-0">
       <div className="flex min-h-16 flex-wrap items-center gap-2 border-b border-line px-4 sm:px-5">
@@ -163,16 +213,52 @@ export function TaskCenter({ role }: { role: Role }) {
         </div>
       ) : (
         <>
-          {items.slice(0, expanded ? items.length : limit).map((item) => (
-            <TaskRow key={item.kind + item.ref} item={item} role={role} />
+          {(counts.size > 1 || filter) && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-tint px-4 py-2">
+              <label htmlFor="task-filter" className="text-sm font-bold text-navy-700">
+                نوع المهمة
+              </label>
+              <select
+                id="task-filter"
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  setExpanded(false);
+                }}
+                className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-sm text-navy-900"
+              >
+                <option value="">كل المهام ({items.length})</option>
+                {(Object.keys(categories) as Category[])
+                  .filter((k) => counts.has(k) || k === filter)
+                  .map((k) => (
+                    <option key={k} value={k}>
+                      {categories[k]} ({counts.get(k) ?? 0})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
+          {!visible.length && (
+            <div className="p-5 text-center" role="status">
+              اكتملت مهام هذا النوع.{' '}
+              <button
+                className="min-h-11 font-bold text-navy-700 underline"
+                onClick={() => setFilter('')}
+              >
+                عرض بقية المهام
+              </button>
+            </div>
+          )}
+          {visible.slice(0, expanded ? visible.length : limit).map((item) => (
+            <TaskRow key={[item.kind, item.ref, item.date].join(':')} item={item} role={role} />
           ))}
-          {items.length > limit && (
+          {visible.length > limit && (
             <button
               className="min-h-12 w-full text-sm font-bold text-navy-700 hover:bg-tint"
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? 'عرض أقل' : 'عرض كل المهام (' + items.length + ')'}
+              {expanded ? 'عرض أقل' : 'عرض كل المهام (' + visible.length + ')'}
             </button>
           )}
         </>

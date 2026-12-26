@@ -50,3 +50,24 @@ it('keeps urgent work visible before expanding the list', async () => {
   fireEvent.click(screen.getByText('عرض كل المهام (5)'));
   expect(screen.getByText('AB3')).toBeTruthy();
 });
+
+it('groups daily settlements and links the administrator to the matching review and trip', async () => {
+  tasks.mockResolvedValueOnce([
+    { kind: 'close', ref: 'T', label: 'حلب ← دمشق' },
+    { kind: 'settlement', ref: 'b1', date: '2026-11-25', label: 'دمشق' },
+    { kind: 'settlement', ref: 'b1', date: '2026-11-26', label: 'دمشق' },
+  ]);
+  render(
+    <MemoryRouter>
+      <TaskCenter role="system_admin" />
+    </MemoryRouter>,
+  );
+  const close = await screen.findByText('مراجعة الرحلة وإغلاقها');
+  expect(close.closest('a')?.getAttribute('href')).toBe('/admin/trips/T');
+  fireEvent.change(screen.getByLabelText('نوع المهمة'), { target: { value: 'finance' } });
+  expect(screen.queryByText('مراجعة الرحلة وإغلاقها')).toBeNull();
+  expect(screen.getAllByText('مراجعة التحصيلات المعلّقة')).toHaveLength(2);
+  expect(screen.getByText('2026-11-25').closest('a')?.getAttribute('href')).toBe(
+    '/branch/report?branchId=b1&date=2026-11-25&view=pending',
+  );
+});

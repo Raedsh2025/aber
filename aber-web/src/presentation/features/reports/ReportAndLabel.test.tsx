@@ -27,7 +27,7 @@ vi.mock('@/app/container', () => ({
   },
 }));
 
-const { BranchDailyReportPage } = await import('./BranchDailyReportPage');
+const { BranchDailyReportPage, BranchReportRoute } = await import('./BranchDailyReportPage');
 const { ShipmentLabelPage } = await import('../shipments/ShipmentLabelPage');
 const { useAuthStore } = await import('@/presentation/stores/authStore');
 
@@ -282,5 +282,43 @@ it('allows branch managers to record expenses even without shipments', async () 
   render(<BranchDailyReportPage />);
   fireEvent.click(await screen.findByText('العهدة والمصروفات'));
   expect(screen.getByText('تسجيل مصروف بسند')).toBeTruthy();
+  expect(screen.queryByText('تسجيل التسوية')).toBeNull();
+});
+
+const reviewBranch = '11111111-1111-4111-8111-111111111111';
+const reviewPath = '/branch/report?branchId=' + reviewBranch + '&date=2026-11-25&view=pending';
+it('opens pending collections from a task without automatically settling', async () => {
+  useAuthStore.setState({ user: user('system_admin') });
+  branchDaily.mockResolvedValue({ ...report, branchId: reviewBranch });
+  render(
+    <MemoryRouter initialEntries={[reviewPath]}>
+      <BranchReportRoute />
+    </MemoryRouter>,
+  );
+  const select = (await screen.findByLabelText('حالة التسوية')) as HTMLSelectElement;
+  expect(select.value).toBe('pending');
+  expect(screen.getByText('التحصيل والتسويات').getAttribute('aria-pressed')).toBe('true');
+  expect(branchDaily).toHaveBeenCalledWith({
+    branchId: reviewBranch,
+    date: '2026-11-25',
+    fromDate: undefined,
+  });
+  expect(settle).not.toHaveBeenCalled();
+});
+it('ignores settlement task parameters for a local branch account', async () => {
+  useAuthStore.setState({ user: user('branch_staff') });
+  branchDaily.mockResolvedValue(report);
+  render(
+    <MemoryRouter initialEntries={[reviewPath]}>
+      <BranchReportRoute />
+    </MemoryRouter>,
+  );
+  await screen.findByText('الملخص');
+  expect(branchDaily).toHaveBeenCalledWith({
+    branchId: undefined,
+    date: undefined,
+    fromDate: undefined,
+  });
+  expect(screen.getByText('الملخص').getAttribute('aria-pressed')).toBe('true');
   expect(screen.queryByText('تسجيل التسوية')).toBeNull();
 });
