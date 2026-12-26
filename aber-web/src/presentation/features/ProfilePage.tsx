@@ -173,40 +173,53 @@ export function ProfilePage() {
 }
 export function DriverLicenses() {
   return (
-    <details className="rounded-lg border border-line bg-white p-4">
-      <summary className="cursor-pointer font-bold text-navy-900">رخص السائقين</summary>
+    <Card>
+      <h2 className="font-bold text-navy-900">متابعة صلاحية الرخص</h2>
+      <p className="text-sm text-muted">اختر اسم السائق لتحديث رقم الرخصة وتاريخ انتهائها.</p>
       <Resource<(License & { name: string; id: string })[]> path="/profile/drivers">
         {(rows, reload) => (
           <>
             {!rows.length && <p>أضف حساب سائق أولاً</p>}
             {rows.map((d) => (
-              <WorkspaceForm
-                key={d.id}
-                className="mt-4 grid items-end gap-3 border-t border-line pt-4 sm:grid-cols-4"
-                label="حفظ الرخصة"
-                submit={(f) => save('/profile/drivers/' + d.id, Object.fromEntries(f), 'patch')}
-                done={reload}
-              >
-                <strong>{d.name}</strong>
-                <Input
-                  required
-                  name="license"
-                  label="رقم الرخصة"
-                  minLength={3}
-                  defaultValue={d.license ?? ''}
-                />
-                <Input
-                  required
-                  name="expiry"
-                  label="تاريخ الانتهاء"
-                  type="date"
-                  defaultValue={d.expiry ?? ''}
-                />
-              </WorkspaceForm>
+              <details key={d.id} className="mt-3 border-t border-line pt-3">
+                <summary className="min-h-11 cursor-pointer py-2 font-bold">
+                  {d.name}
+                  <span className="ms-3 inline-block text-sm font-normal text-muted">
+                    {d.expiry ? (
+                      <>
+                        تنتهي في <bdi>{d.expiry}</bdi>
+                      </>
+                    ) : (
+                      'بيانات الرخصة غير مكتملة'
+                    )}
+                  </span>
+                </summary>
+                <WorkspaceForm
+                  className="grid items-end gap-3 pt-3 md:grid-cols-3"
+                  label="حفظ الرخصة"
+                  submit={(f) => save('/profile/drivers/' + d.id, Object.fromEntries(f), 'patch')}
+                  done={reload}
+                >
+                  <Input
+                    required
+                    name="license"
+                    label="رقم الرخصة"
+                    minLength={3}
+                    defaultValue={d.license ?? ''}
+                  />
+                  <Input
+                    required
+                    name="expiry"
+                    label="تاريخ الانتهاء"
+                    type="date"
+                    defaultValue={d.expiry ?? ''}
+                  />
+                </WorkspaceForm>
+              </details>
             ))}
           </>
         )}
       </Resource>
-    </details>
+    </Card>
   );
 }

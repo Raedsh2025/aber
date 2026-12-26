@@ -1,3 +1,6 @@
+import { FormDialog } from '@/presentation/components/ui/Directory';
+import { Input } from '@/presentation/components/ui/Input';
+import { Select } from '@/presentation/components/ui/Select';
 import { useState } from 'react';
 import { reportRepository } from '@/app/container';
 import type { CollectionEntry } from '@/domain/entities/BranchDailyReport';
@@ -18,6 +21,13 @@ interface Props {
 }
 
 export function CollectionsTable({ rows, canSettle, onSaved }: Props) {
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const matches = (row: CollectionEntry) =>
+    (!status || row.settled === (status === 'settled')) &&
+    row.trackingNumber.toUpperCase().includes(search.trim().toUpperCase());
+  const visible = rows.filter(matches);
+  const total = visible.reduce((sum, row) => sum + Math.round(row.amount * 100), 0) / 100;
   const [selected, setSelected] = useState<CollectionEntry | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -41,36 +51,56 @@ export function CollectionsTable({ rows, canSettle, onSaved }: Props) {
       <p className="mb-3 text-sm text-muted">
         حسب يوم التحصيل · المبالغ المعلّقة أولاً · {rows.length} عملية
       </p>
-      {selected && canSettle && (
-        <div
-          className="no-print mb-3 rounded-lg bg-tint p-4"
-          role="group"
-          aria-label="تأكيد التسوية"
-        >
-          <p className="font-bold">
-            هل تمت تسوية مبلغ {money.format(selected.amount)} ل.س للشحنة{' '}
-            <bdi>{selected.trackingNumber}</bdi>؟
-          </p>
-          <p className="mb-3 text-sm">
-            أكّد فقط بعد تسوية المبلغ خارج المنصة. سيُحفظ اسمك ووقت التأكيد ولا يمكن التراجع من هنا.
-          </p>
-          {error && (
-            <p role="alert" className="text-danger">
-              {error}
-            </p>
+      <div className="no-print mb-4 grid items-end gap-3 sm:grid-cols-2">
+        <Input
+          type="search"
+          label="بحث برقم التتبع"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <Select label="حالة التسوية" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">كل التحصيلات</option>
+          <option value="pending">قيد التسوية</option>
+          <option value="settled">تمت التسوية</option>
+        </Select>
+        <p role="status" className="col-span-full rounded-lg bg-tint p-3 font-bold text-navy-900">
+          {visible.length ? (
+            <>
+              إجمالي النتائج ({visible.length}) · {money.format(total)} ل.س
+            </>
+          ) : (
+            'لا توجد تحصيلات مطابقة'
           )}
-          <div className="flex gap-2">
-            <Button loading={busy} onClick={confirm}>
-              تأكيد التسوية
-            </Button>
-            <Button disabled={busy} variant="secondary" onClick={() => setSelected(null)}>
-              إلغاء
-            </Button>
-          </div>
+        </p>
+      </div>
+      {selected && canSettle && (
+        <div className="no-print">
+          <FormDialog title="مراجعة التسوية" busy={busy} onDismiss={() => setSelected(null)}>
+            <p className="font-bold">
+              هل تمت تسوية مبلغ {money.format(selected.amount)} ل.س للشحنة{' '}
+              <bdi>{selected.trackingNumber}</bdi>؟
+            </p>
+            <p className="mb-3 text-sm">
+              أكّد فقط بعد تسوية المبلغ خارج المنصة. سيُحفظ اسمك ووقت التأكيد ولا يمكن التراجع من هنا.
+            </p>
+            {error && (
+              <p role="alert" className="text-danger">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button loading={busy} onClick={confirm}>
+                تأكيد التسوية
+              </Button>
+              <Button disabled={busy} variant="secondary" onClick={() => setSelected(null)}>
+                إلغاء
+              </Button>
+            </div>
+          </FormDialog>
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-start text-sm">
+        <table className="report-table w-full text-start text-sm">
           <thead className="bg-tint text-navy-900">
             <tr>
               {['رقم التتبع', 'المبلغ (ل.س)', 'الحالة', 'سجّل التسوية', 'وقت التسوية'].map((h) => (
@@ -83,19 +113,37 @@ export function CollectionsTable({ rows, canSettle, onSaved }: Props) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className="border-t border-line">
+              <tr
+                key={row.id}
+                className={matches(row) ? 'border-t border-line' : 'hidden print:table-row'}
+              >
                 <td className="p-3 font-semibold">
                   <bdi>{row.trackingNumber}</bdi>
                 </td>
-                <td className="p-3 font-bold tabular-nums">{money.format(row.amount)}</td>
+                <td className="p-3 font-bold tabular-nums">
+                  {money.format(row.amount)} <span className="md:hidden print:hidden">ل.س</span>
+                </td>
                 <td className="p-3">
                   <span className={row.settled ? 'text-success' : 'font-bold text-navy-900'}>
                     {row.settled ? 'تمت التسوية' : 'قيد التسوية'}
                   </span>
                 </td>
-                <td className="p-3">{row.settledBy ?? '—'}</td>
                 <td className="p-3">
-                  {row.settledAt ? time.format(new Date(row.settledAt)) : '—'}
+                  {row.settledBy ? (
+                    <>
+                      <span className="md:hidden print:hidden">سجّلها </span>
+                      {row.settledBy}
+                    </>
+                  ) : (
+                    <span className="hidden md:inline print:inline">—</span>
+                  )}
+                </td>
+                <td className="p-3">
+                  {row.settledAt ? (
+                    time.format(new Date(row.settledAt))
+                  ) : (
+                    <span className="hidden md:inline print:inline">—</span>
+                  )}
                 </td>
                 {canSettle && (
                   <td className="no-print p-2">

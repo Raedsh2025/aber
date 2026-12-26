@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/presentation/stores/authStore';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { BranchesPage } from './BranchesPage';
@@ -10,12 +11,34 @@ vi.mock('@/app/container', () => ({
       { id: '2', name: 'المدينة', governorateCode: 'ALP', governorateName: 'حلب' },
     ],
   },
-  staffRepository: { list: async () => [] },
+  staffRepository: {
+    list: async () => [
+      {
+        id: 's',
+        fullName: 'عامل الفرع',
+        role: 'branch_staff',
+        branchId: '1',
+        email: 'worker@test.com',
+        isActive: true,
+      },
+      {
+        id: 's2',
+        fullName: 'حساب قديم',
+        role: 'branch_staff',
+        branchId: '1',
+        email: 'old@test.com',
+        isActive: false,
+      },
+    ],
+  },
   createStaff: vi.fn(),
   createBranch: vi.fn(),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useAuthStore.setState({ user: null });
+});
 
 it('combines branch search with governorate and clears both filters', async () => {
   render(<BranchesPage />);
@@ -41,4 +64,28 @@ it('hides branch for drivers and resets the role on dismissal', async () => {
   expect(form.queryByLabelText('الفرع')).toBeNull();
   fireEvent.click(form.getByLabelText('إغلاق'));
   expect(open().getByLabelText('الفرع')).toBeTruthy();
+});
+
+it('restricts the manager directory to branch tools and combines status with search', async () => {
+  useAuthStore.setState({
+    user: {
+      id: 'm',
+      email: 'manager@test.com',
+      fullName: 'مدير',
+      role: 'branch_manager',
+      companyId: 'c',
+      branchId: '1',
+    },
+  });
+  render(<StaffPage />);
+  await screen.findByText('عامل الفرع');
+  expect(screen.queryByText('رخص السائقين')).toBeNull();
+  expect(screen.queryByLabelText('تصفية حسب الفرع')).toBeNull();
+  fireEvent.change(screen.getByLabelText('حالة الحساب'), { target: { value: 'disabled' } });
+  expect(screen.queryByText('عامل الفرع')).toBeNull();
+  expect(screen.getByText('حساب قديم')).toBeTruthy();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'worker' } });
+  expect(screen.getByText('لا توجد حسابات مطابقة')).toBeTruthy();
+  fireEvent.click(screen.getByText('مسح الفلاتر'));
+  expect(screen.getByText('عامل الفرع')).toBeTruthy();
 });

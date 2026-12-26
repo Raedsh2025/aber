@@ -1,3 +1,4 @@
+import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
 import { Ledger } from './Ledger';
 import { ActivityLog } from './ActivityLog';
 import { CollectionsTable } from './CollectionsTable';
@@ -19,6 +20,7 @@ import { StatCard } from '@/presentation/components/ui/StatCard';
 import { useBranchList } from '@/presentation/features/admin/hooks';
 import { useAuthStore } from '@/presentation/stores/authStore';
 
+type Section = 'summary' | 'collections' | 'ledger' | 'activity';
 type Loaded = { report: BranchDailyReport } | { error: string } | null;
 
 const damascusDate = (offset: number) =>
@@ -31,6 +33,7 @@ export function BranchDailyReportPage(): JSX.Element {
   const role = useAuthStore((s) => s.user?.role);
   const isAdmin = role === 'system_admin';
   const branches = useBranchList();
+  const [section, setSection] = useState<Section>('summary');
   const [date, setDate] = useState('');
   const [period, setPeriod] = useState(1);
   const end = date || damascusDate(0);
@@ -83,6 +86,17 @@ export function BranchDailyReportPage(): JSX.Element {
 
   const report = result && 'report' in result ? result.report : null;
 
+  const showLedger = !!report?.ledger && (isAdmin || role === 'branch_manager');
+  const sections: { value: Section; label: string }[] = [
+    { value: 'summary', label: 'الملخص' },
+    { value: 'collections', label: 'التحصيل والتسويات' },
+  ];
+  if (showLedger) sections.push({ value: 'ledger', label: 'العهدة والمصروفات' });
+  sections.push({ value: 'activity', label: 'سجل العمليات' });
+  const current = sections.some((s) => s.value === section) ? section : 'summary';
+  const panel = (name: Section) =>
+    current === name ? 'grid min-w-0 gap-3' : 'hidden print:grid print:gap-3';
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -130,12 +144,20 @@ export function BranchDailyReportPage(): JSX.Element {
               ))}
             </Select>
           )}
-          <Button variant="secondary" onClick={() => changeDate(damascusDate(-1))}>
-            أمس
-          </Button>
-          <Button variant={date ? 'secondary' : 'primary'} onClick={() => changeDate('')}>
-            اليوم
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant={end === damascusDate(-1) ? 'primary' : 'secondary'}
+              onClick={() => changeDate(damascusDate(-1))}
+            >
+              أمس
+            </Button>
+            <Button
+              variant={end === damascusDate(0) ? 'primary' : 'secondary'}
+              onClick={() => changeDate('')}
+            >
+              اليوم
+            </Button>
+          </div>
         </div>
       </Card>
 
@@ -166,88 +188,117 @@ export function BranchDailyReportPage(): JSX.Element {
             )}
             <span dir="ltr">{report.date}</span> · توقيت دمشق · المبالغ بالليرة السورية
           </p>
-          {report.shipmentsCount === 0 && report.collectedCod === 0 ? (
-            <Card>
-              <EmptyState
-                title={
-                  period === 1
-                    ? 'لا توجد شحنات في هذا اليوم'
-                    : 'لا توجد شحنات منشأة أو تحصيلات خلال الفترة'
-                }
-              />
-            </Card>
-          ) : (
-            <>
-              <h3 className="font-bold text-navy-900">الشحنات المنشأة في الفرع</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2">
-                <StatCard
-                  label="عدد الشحنات"
-                  value={number.format(report.shipmentsCount)}
-                  icon={<Boxes />}
+          <ViewSwitch
+            label="أقسام التقرير"
+            value={current}
+            options={sections}
+            onChange={setSection}
+          />
+          <div className={panel('summary')}>
+            {report.shipmentsCount === 0 && report.collectedCod === 0 ? (
+              <Card>
+                <EmptyState
+                  title={
+                    period === 1
+                      ? 'لا توجد شحنات في هذا اليوم'
+                      : 'لا توجد شحنات منشأة أو تحصيلات خلال الفترة'
+                  }
                 />
-                <StatCard
-                  label="الوزن (كغ)"
-                  value={number.format(report.totalWeightKg)}
-                  icon={<Scale />}
-                  accent="gold"
-                />
-                <StatCard
-                  label="الأجور"
-                  value={number.format(report.totalPrice)}
-                  icon={<Banknote />}
-                  accent="success"
-                />
-                <StatCard
-                  label="COD المطلوب تحصيله"
-                  value={number.format(report.totalCod)}
-                  icon={<HandCoins />}
-                  accent="warning"
-                />
-              </div>
-              <div className="grid min-w-0 gap-4 lg:grid-cols-2 print:grid-cols-1">
-                <Card>
-                  <h3 className="mb-3 text-lg font-bold text-navy-900">تحصيلات الفرع</h3>
-                  <p className="mb-3 text-sm text-muted">
-                    مبالغ استلمها الفرع خلال الفترة المحددة، وقد تشمل شحنات أُنشئت في أيام سابقة.
-                  </p>
-                  <dl>
-                    {(
-                      [
-                        ['COD المحصّل', report.collectedCod],
-                        ['COD المُسوّى', report.settledCod],
-                        ['COD قيد التسوية', report.pendingCod],
-                      ] as const
-                    ).map(([label, value]) => (
-                      <div
-                        key={label}
-                        className="flex items-center justify-between border-t border-line py-3"
-                      >
-                        <dt>{label}</dt>
-                        <dd className="text-lg font-extrabold text-navy-900">
-                          {number.format(value)}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </Card>
-                <Card>
-                  <h3 className="mb-3 text-lg font-bold text-navy-900">حالات الشحنات المنشأة</h3>
-                  {report.shipmentsCount ? (
-                    <StatusChart counts={report.byStatus} />
-                  ) : (
-                    <p className="text-muted">لم تُنشأ شحنات في الفترة المحددة.</p>
-                  )}
-                </Card>
-              </div>
-              {!!report.collections?.length && (
-                <CollectionsTable rows={report.collections} canSettle={isAdmin} onSaved={retry} />
-              )}
-            </>
+              </Card>
+            ) : (
+              <>
+                <h3 className="font-bold text-navy-900">الشحنات المنشأة في الفرع</h3>
+                <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 print:grid-cols-2">
+                  <StatCard
+                    label="عدد الشحنات"
+                    value={number.format(report.shipmentsCount)}
+                    icon={<Boxes />}
+                  />
+                  <StatCard
+                    label="الوزن (كغ)"
+                    value={number.format(report.totalWeightKg)}
+                    icon={<Scale />}
+                    accent="gold"
+                  />
+                  <StatCard
+                    label="الأجور"
+                    value={number.format(report.totalPrice)}
+                    icon={<Banknote />}
+                    accent="success"
+                  />
+                  <StatCard
+                    label="المطلوب عند التسليم"
+                    value={number.format(report.totalCod)}
+                    icon={<HandCoins />}
+                    accent="warning"
+                  />
+                </div>
+                <div className="grid min-w-0 gap-4 lg:grid-cols-2 print:grid-cols-1">
+                  <Card>
+                    <h3 className="mb-3 text-lg font-bold text-navy-900">
+                      التحصيل عند التسليم (COD)
+                    </h3>
+                    <p className="mb-3 text-sm text-muted">
+                      مبالغ استلمها الفرع خلال الفترة المحددة، وقد تشمل شحنات أُنشئت في أيام سابقة.
+                    </p>
+                    <dl>
+                      {(
+                        [
+                          ['المبلغ المحصّل', report.collectedCod],
+                          ['المبلغ المُسوّى', report.settledCod],
+                          ['المتبقي للتسوية', report.pendingCod],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="flex items-center justify-between border-t border-line py-3"
+                        >
+                          <dt>{label}</dt>
+                          <dd className="text-lg font-extrabold text-navy-900">
+                            {number.format(value)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Card>
+                  <Card>
+                    <h3 className="mb-3 text-lg font-bold text-navy-900">حالات الشحنات المنشأة</h3>
+                    {report.shipmentsCount ? (
+                      <StatusChart counts={report.byStatus} />
+                    ) : (
+                      <p className="text-muted">لم تُنشأ شحنات في الفترة المحددة.</p>
+                    )}
+                  </Card>
+                </div>
+              </>
+            )}
+          </div>
+          <div className={panel('collections')}>
+            {report.collections?.length ? (
+              <CollectionsTable rows={report.collections} canSettle={isAdmin} onSaved={retry} />
+            ) : (
+              <Card className="no-print">
+                <EmptyState title="لا توجد تحصيلات خلال هذه الفترة" />
+              </Card>
+            )}
+          </div>
+          {showLedger && (
+            <div className={panel('ledger')}>
+              <Ledger report={report} today={damascusDate(0)} reload={retry} />
+            </div>
           )}
-          {(isAdmin || role === 'branch_manager') && report.ledger && (
-            <Ledger report={report} today={damascusDate(0)} reload={retry} />
-          )}
-          {!!report.activity?.length && <ActivityLog rows={report.activity} />}
+          {current === 'activity' &&
+            (report.activity?.length ? (
+              <ActivityLog rows={report.activity} />
+            ) : (
+              <Card className="no-print">
+                <EmptyState title="لا توجد عمليات خلال هذه الفترة" />
+              </Card>
+            ))}
+          <p className="no-print text-sm text-muted">
+            تشمل الطباعة الملخص وكل التحصيلات{showLedger ? ' والعهدة والمصروفات' : ''} للفترة
+            المحددة. سجل العمليات للعرض فقط.
+          </p>
         </>
       )}
     </div>

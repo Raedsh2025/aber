@@ -34,7 +34,7 @@ export function ActivityLog({ rows }: { rows: Activity[] }) {
   );
   return (
     <Card className="no-print">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:max-w-full max-sm:[&>div]:w-full">
         <div className="me-auto">
           <h3 className="text-lg font-bold text-navy-900">سجل العمليات ({filtered.length})</h3>
           <p className="text-sm text-muted">
@@ -55,7 +55,7 @@ export function ActivityLog({ rows }: { rows: Activity[] }) {
         />
       </div>
       <div className="mt-4 max-h-96 overflow-auto">
-        <table className="w-full text-sm">
+        <table className="report-table w-full text-sm">
           <thead className="sticky top-0 bg-tint text-navy-900">
             <tr>
               {['توقيت دمشق', 'المرجع', 'الإجراء أو الحالة', 'المنفّذ'].map((h) => (

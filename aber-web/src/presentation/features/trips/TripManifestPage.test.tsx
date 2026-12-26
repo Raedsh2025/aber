@@ -4,6 +4,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import { TripManifestPage } from './TripManifestPage';
 
+const startCamera = vi.fn();
+vi.mock('html5-qrcode', () => ({
+  Html5Qrcode: class {
+    start = startCamera;
+  },
+}));
+
 const scan = vi.fn(),
   getManifest = vi.fn(),
   advance = vi.fn();
@@ -27,6 +34,7 @@ function show(
   status = 'arrived',
   ready = true,
   overrides: Record<string, unknown> = {},
+  shipments: Record<string, unknown>[] = [],
 ) {
   useAuthStore.setState({
     user: {
@@ -55,7 +63,7 @@ function show(
       freeKg: 90,
       ...overrides,
     },
-    shipments: [],
+    shipments,
     summary: { assigned: 1, loaded: 1, arrived: 1 - missing.length, missing, notLoaded: [] },
   });
   render(
@@ -149,4 +157,44 @@ it('keeps acceptance available while a vehicle is busy without linking another d
   await screen.findByText('قبول الرحلة');
   expect(screen.queryByText('فتح الرحلة الجارية')).toBeNull();
   expect(screen.queryByText('تأكيد الجاهزية')).toBeNull();
+});
+
+it('separates awaiting custody from unscanned shipments at the destination, retaining the full print list', async () => {
+  show('branch_staff', ['AB02'], 'd', 'arrived', true, {}, [
+    { id: 's1', trackingNumber: 'AB01', status: 'arrived', arrived: true, weightKg: 2 },
+    { id: 's2', trackingNumber: 'AB02', status: 'in_transit', arrived: false, weightKg: 3 },
+  ]);
+  fireEvent.click(await screen.findByText('بانتظار الاستلام (1)'));
+  expect(screen.getByText('تأكيد استلام العهدة')).toBeTruthy();
+  const other = screen
+    .getAllByText('AB02')
+    .find((el) => el.closest('li'))!
+    .closest('li')!;
+  expect(other.classList.contains('hidden')).toBe(true);
+  expect(other.classList.contains('print:flex')).toBe(true);
+  fireEvent.change(screen.getByLabelText('بحث برقم البوليصة'), { target: { value: 'ab02' } });
+  expect(screen.getByText('لا توجد شحنات مطابقة')).toBeTruthy();
+  fireEvent.click(screen.getByText('غير الممسوحة (1)'));
+  expect(other.classList.contains('hidden')).toBe(false);
+  expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
+  fireEvent.click(screen.getByText('مسح الفلاتر'));
+  expect(screen.queryByText('مسح الفلاتر')).toBeNull();
+});
+
+it('keeps manual scanning usable if camera permission is denied', async () => {
+  startCamera.mockRejectedValueOnce(new Error('denied'));
+  show('line_driver', ['AB01']);
+  const button = await screen.findByText('تشغيل الكاميرا');
+  expect(startCamera).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await screen.findByText(/تعذّر فتح الكاميرا/);
+  expect(startCamera).toHaveBeenCalledTimes(1);
+  scan.mockResolvedValueOnce({ duplicate: false, shipment: { trackingNumber: 'AB01' } });
+  fireEvent.change(screen.getByLabelText('أو أدخل رقم البوليصة يدويًا'), {
+    target: { value: 'ab01' },
+  });
+  fireEvent.click(screen.getByText('تسجيل'));
+  await waitFor(() =>
+    expect(scan).toHaveBeenCalledWith(expect.objectContaining({ id: 'trip' }), 'AB01'),
+  );
 });

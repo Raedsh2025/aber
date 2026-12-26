@@ -232,3 +232,26 @@ body {
     cursor: pointer;
   }
 }
+
+@media screen and (max-width: 47.99rem) {
+  .report-table,
+  .report-table tbody {
+    display: block;
+  }
+  .report-table thead {
+    display: none;
+  }
+  .report-table tbody tr:not(.hidden) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    padding-block: 0.75rem;
+  }
+  .report-table tbody td {
+    overflow-wrap: anywhere;
+    padding: 0.25rem;
+  }
+  .report-table tbody td:nth-child(even) {
+    text-align: end;
+  }
+}

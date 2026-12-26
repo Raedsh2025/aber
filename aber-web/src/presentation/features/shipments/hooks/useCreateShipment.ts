@@ -11,7 +11,8 @@ export function useCreateShipment() {
   const action = useCallback(
     async (form: CreateShipmentForm): Promise<Shipment> => {
       const shipment = await createShipment(form);
-      upsert(shipment);
+      // The one-time code belongs only to the confirmation screen.
+      upsert({ ...shipment, deliveryOtp: undefined });
       return shipment;
     },
     [upsert],
