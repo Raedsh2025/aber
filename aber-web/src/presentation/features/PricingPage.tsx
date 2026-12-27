@@ -23,7 +23,7 @@ export function PricingPage() {
           .filter(
             (x) => x.code !== from && (!filter || routes.has(x.code) === (filter === 'priced')),
           )
-          .sort((a, b) => Number(routes.has(b.code)) - Number(routes.has(a.code)));
+          .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
         const options = (except?: string) =>
           places.map((x) => (
             <option key={x.code} value={x.code} disabled={x.code === except}>
@@ -131,6 +131,9 @@ export function PricingPage() {
               <h2 className="text-lg font-bold">
                 الوجهات من {names.get(from)} ({destinations.length})
               </h2>
+              <p className="text-sm text-muted">
+                دون تعرفة · {places.filter((x) => x.code !== from && !routes.has(x.code)).length}
+              </p>
               <Select
                 label="حالة التعرفة"
                 value={filter}

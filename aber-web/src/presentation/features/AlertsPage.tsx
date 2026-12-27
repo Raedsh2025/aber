@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useListState } from '../hooks/useListState';
+import { dateTimeFormatter } from './trips/tripFormat';
 import { ViewSwitch } from '../components/ui/ViewSwitch';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
@@ -16,7 +17,8 @@ const labels = {
   pending: 'طلب بانتظار الفرع',
   cancelled: 'طلب ملغى',
   rejected: 'طلب مرفوض',
-  accepted: 'صدرت البوليصة',
+  accepted: 'تحديث الشحنة',
+  ready: 'جاهزة للاستلام من فرع الوجهة',
   trip: 'تكليف رحلة',
 };
 type Alert = {
@@ -26,11 +28,14 @@ type Alert = {
   progress: string | null;
   link: string;
   seen: boolean;
+  stamp?: string | null;
 };
 export function AlertsPage() {
   const user = useAuthStore((s) => s.user);
-  const [view, setView] = useState<'all' | 'new' | 'seen'>('all');
-  const [group, setGroup] = useState('');
+  const [{ view, group }, change] = useListState({
+    view: 'all' as 'all' | 'new' | 'seen',
+    group: '',
+  });
   return (
     <Resource<Alert[]> path="/support" poll key={user?.id}>
       {(items, reload) => {
@@ -51,7 +56,7 @@ export function AlertsPage() {
               <ViewSwitch
                 label="حالة القراءة"
                 value={view}
-                onChange={setView}
+                onChange={(view) => change({ view })}
                 options={[
                   { value: 'all', label: 'الكل (' + relevant.length + ')' },
                   { value: 'new', label: 'جديدة (' + count + ')' },
@@ -62,7 +67,7 @@ export function AlertsPage() {
                 <Select
                   label="نوع الإشعار"
                   value={group}
-                  onChange={(e) => setGroup(e.target.value)}
+                  onChange={(e) => change({ group: e.target.value })}
                 >
                   <option value="">كل الأنواع</option>
                   <option value="request">طلبات الشحن</option>
@@ -101,10 +106,18 @@ export function AlertsPage() {
                             </span>
                           )}
                           <strong>{labels[x.kind]}</strong>
+                          {x.stamp && (
+                            <time className="text-xs text-muted" dateTime={x.stamp}>
+                              {x.kind === 'trip' && x.progress === 'scheduled'
+                                ? 'إنشاء أو تحديث التكليف · '
+                                : ''}
+                              {dateTimeFormatter.format(new Date(x.stamp))}
+                            </time>
+                          )}
                         </div>
                         <p className="mt-1 text-sm text-muted">
                           <bdi>{x.title}</bdi>
-                          {x.progress && (
+                          {x.progress && x.kind !== 'ready' && (
                             <>
                               {' '}
                               ·{' '}

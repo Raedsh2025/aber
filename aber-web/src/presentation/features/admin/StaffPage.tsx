@@ -69,7 +69,7 @@ export function StaffPage(): JSX.Element {
 
   const visible = staff.items.filter(
     (m) =>
-      (!status || m.isActive === (status === 'active')) &&
+      (status === 'missing' ? !m.phone?.trim() : !status || m.isActive === (status === 'active')) &&
       (!filter || m.role === filter) &&
       (!scope || m.branchId === scope) &&
       [m.fullName, m.email, m.phone, branchName(m.branchId)]
@@ -235,6 +235,7 @@ export function StaffPage(): JSX.Element {
               <option value="">كل الحالات</option>
               <option value="active">نشط</option>
               <option value="disabled">معطّل</option>
+              <option value="missing">دون رقم هاتف</option>
             </Select>
           </DirectoryFilters>
           <ListState

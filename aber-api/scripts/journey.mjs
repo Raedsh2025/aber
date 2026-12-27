@@ -128,6 +128,12 @@ async function shipmentJourney() {
   const empty = await create(1, {}),
     t = await create(2, { driverId, vehicleId }),
     prefix = 'trips/' + t.id + '/';
+  const vehicleState = async () => (await call(a, 'vehicles')).find((v) => v.id === vehicleId);
+  assert.equal((await vehicleState()).committed, true);
+  const tripAlert = async () =>
+    (await call(d, 'support')).find((x) => x.link === '/driver/trips/' + t.id);
+  assert.equal((await tripAlert()).stamp, t.createdAt);
+  assert(Date.parse((await tripAlert()).stamp) < Date.parse(t.departureAt));
   const suggestions = (kg) =>
     call(
       s,
@@ -181,6 +187,7 @@ async function shipmentJourney() {
   assert.equal((await scan('load')).duplicate, true);
   await status('in_transit');
   await status('arrived');
+  assert.equal((await tripAlert()).stamp, (await call(d, prefix + 'manifest')).trip.arrivedAt);
   const beforeScan = await call(null, 'public/track/' + receipt.trackingNumber);
   assert.equal(beforeScan.journey.at(-1).event, 'vehicle');
   assert.equal(beforeScan.readyForPickup, false);
@@ -195,10 +202,28 @@ async function shipmentJourney() {
   assert(!(await inQueue(b, 'ready')));
   assert(await hasTask(b, 'handover', item.tracking));
   assert(!(await hasTask(a, 'close', t.id)));
+  const arrivalNotice = (await call(c, 'support')).find(
+    (x) => x.kind === 'accepted' && x.title === item.tracking,
+  );
+  assert.equal(arrivalNotice.progress, 'arrived');
+  await call(c, 'support/read', { key: arrivalNotice.key });
   await call(b, shipment + 'accept', {});
+  const readyNotice = (await call(c, 'support')).find(
+    (x) => x.kind === 'ready' && x.title === item.tracking,
+  );
+  assert.equal(readyNotice.seen, false);
+  assert.notEqual(readyNotice.key, arrivalNotice.key);
   assert(!(await hasTask(b, 'handover', item.tracking)));
   assert(await hasTask(b, 'deliver', item.tracking));
   assert(await hasTask(a, 'close', t.id));
+  assert.equal((await vehicleState()).committed, false);
+  const deliveryTask = (await call(b, 'reports/tasks')).find(
+    (x) => x.kind === 'deliver' && x.ref === item.tracking,
+  );
+  assert.equal(
+    Date.parse(deliveryTask.since),
+    Date.parse((await track()).journey.at(-1).changedAt),
+  );
   assert(!(await hasTask(b, 'close', t.id)));
   assert(!(await inQueue(b, 'pending')));
   assert(await inQueue(b, 'ready'));

@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { Select } from '../components/ui/Select';
+import { licenseLabels, licenseStatus } from './admin/licenseStatus';
+import { dateTimeFormatter } from './trips/tripFormat';
 import { Link } from 'react-router-dom';
 import { ROLE_LABEL } from '@/domain/entities/User';
 import { TRIP_STATUS_LABEL, type TripStatus } from '@/domain/entities/Trip';
@@ -22,6 +26,7 @@ type Account = License & {
     status: TripStatus;
     plate: string | null;
     departure: string;
+    createdAt?: string;
     parcels: number;
     ready: boolean;
     accepted: boolean;
@@ -56,7 +61,7 @@ export function ProfilePage() {
                   <p>
                     {data.license ? (
                       <>
-                        <bdi>{data.license}</bdi> · صالحة حتى <bdi>{data.expiry}</bdi>
+                        <bdi>{data.license}</bdi> · تاريخ الانتهاء <bdi>{data.expiry}</bdi>
                       </>
                     ) : (
                       'لم تسجّل الإدارة الرخصة بعد'
@@ -146,9 +151,14 @@ export function ProfilePage() {
                   <strong>
                     {t.origin} ← {t.destination}
                   </strong>
-                  <bdi>
-                    {new Date(t.departure).toLocaleString('ar-SY', { timeZone: 'Asia/Damascus' })}
-                  </bdi>
+                  <span>
+                    الانطلاق · {dateTimeFormatter.format(new Date(t.departure))}
+                    {t.createdAt && (
+                      <small className="block text-muted">
+                        الإنشاء · {dateTimeFormatter.format(new Date(t.createdAt))}
+                      </small>
+                    )}
+                  </span>
                   <span>
                     {t.plate ?? 'دون مركبة'} · {t.parcels} شحنة
                   </span>
@@ -172,53 +182,93 @@ export function ProfilePage() {
   );
 }
 export function DriverLicenses() {
+  const [filter, setFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Damascus' }).format(new Date());
   return (
     <Card>
       <h2 className="font-bold text-navy-900">متابعة صلاحية الرخص</h2>
       <p className="text-sm text-muted">اختر اسم السائق لتحديث رقم الرخصة وتاريخ انتهائها.</p>
       <Resource<(License & { name: string; id: string })[]> path="/profile/drivers">
-        {(rows, reload) => (
-          <>
-            {!rows.length && <p>أضف حساب سائق أولاً</p>}
-            {rows.map((d) => (
-              <details key={d.id} className="mt-3 border-t border-line pt-3">
-                <summary className="min-h-11 cursor-pointer py-2 font-bold">
-                  {d.name}
-                  <span className="ms-3 inline-block text-sm font-normal text-muted">
-                    {d.expiry ? (
-                      <>
-                        تنتهي في <bdi>{d.expiry}</bdi>
-                      </>
-                    ) : (
-                      'بيانات الرخصة غير مكتملة'
-                    )}
-                  </span>
-                </summary>
-                <WorkspaceForm
-                  className="grid items-end gap-3 pt-3 md:grid-cols-3"
-                  label="حفظ الرخصة"
-                  submit={(f) => save('/profile/drivers/' + d.id, Object.fromEntries(f), 'patch')}
-                  done={reload}
+        {(rows, reload) => {
+          const visible = rows.filter(
+            (d) =>
+              (!filter || licenseStatus(d, today) === filter) &&
+              [d.name, d.license].join(' ').toLowerCase().includes(search.trim().toLowerCase()),
+          );
+          return (
+            <>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <Input
+                  type="search"
+                  label="السائق أو رقم الرخصة"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <Select
+                  label="صلاحية الرخصة"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
                 >
-                  <Input
-                    required
-                    name="license"
-                    label="رقم الرخصة"
-                    minLength={3}
-                    defaultValue={d.license ?? ''}
-                  />
-                  <Input
-                    required
-                    name="expiry"
-                    label="تاريخ الانتهاء"
-                    type="date"
-                    defaultValue={d.expiry ?? ''}
-                  />
-                </WorkspaceForm>
-              </details>
-            ))}
-          </>
-        )}
+                  <option value="">كل الرخص ({rows.length})</option>
+                  {Object.entries(licenseLabels).map(([key, title]) => (
+                    <option key={key} value={key}>
+                      {title} ({rows.filter((d) => licenseStatus(d, today) === key).length})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {!visible.length && (
+                <p className="mt-4 text-muted">
+                  {rows.length ? 'لا توجد رخص مطابقة' : 'أضف حساب سائق أولاً'}
+                </p>
+              )}
+              {visible.map((d) => (
+                <details key={d.id} className="mt-3 border-t border-line pt-3">
+                  <summary className="min-h-11 cursor-pointer py-2 font-bold">
+                    {d.name}
+                    <span className="ms-3 inline-block text-sm font-normal text-muted">
+                      <span
+                        className={
+                          licenseStatus(d, today) === 'expired' ? 'font-bold text-danger' : ''
+                        }
+                      >
+                        {licenseLabels[licenseStatus(d, today)]}
+                      </span>
+                      {d.expiry && (
+                        <>
+                          {' '}
+                          · <bdi>{d.expiry}</bdi>
+                        </>
+                      )}
+                    </span>
+                  </summary>
+                  <WorkspaceForm
+                    className="grid items-end gap-3 pt-3 md:grid-cols-3"
+                    label="حفظ الرخصة"
+                    submit={(f) => save('/profile/drivers/' + d.id, Object.fromEntries(f), 'patch')}
+                    done={reload}
+                  >
+                    <Input
+                      required
+                      name="license"
+                      label="رقم الرخصة"
+                      minLength={3}
+                      defaultValue={d.license ?? ''}
+                    />
+                    <Input
+                      required
+                      name="expiry"
+                      label="تاريخ الانتهاء"
+                      type="date"
+                      defaultValue={d.expiry ?? ''}
+                    />
+                  </WorkspaceForm>
+                </details>
+              ))}
+            </>
+          );
+        }}
       </Resource>
     </Card>
   );

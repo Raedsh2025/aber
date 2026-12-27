@@ -2,6 +2,7 @@ import type { UpdateVehicleBody } from './vehicle.schema';
 import type { Queryable } from '../../db/pool';
 
 export interface VehicleDto {
+  committed?: boolean;
   id: string;
   plateNumber: string;
   capacityKg: number;
@@ -50,7 +51,7 @@ export function createVehicleRepository(
     },
     async listByCompany(companyId) {
       const { rows } = await db.query<VehicleDto>(
-        `SELECT ${COLUMNS} FROM vehicles WHERE company_id = $1 ORDER BY plate_number`,
+        `SELECT ${COLUMNS}, EXISTS(SELECT 1 FROM v_dispatch_commitments c WHERE c.vehicle_id=vehicles.id) AS committed FROM vehicles WHERE company_id = $1 ORDER BY plate_number`,
         [companyId],
       );
       return rows;

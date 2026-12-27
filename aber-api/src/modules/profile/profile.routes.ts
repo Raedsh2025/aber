@@ -33,11 +33,11 @@ export function createProfileRouter(db: Queryable, auth: RequestHandler) {
       const journeys =
         user.role === 'line_driver'
           ? await db.query(
-              `SELECT t.id,t.status,t.departure_at AS departure,v.plate_number AS plate,a.name AS origin,b.name AS destination,
+              `SELECT t.id,t.status,t.created_at AS "createdAt",t.departure_at AS departure,v.plate_number AS plate,a.name AS origin,b.name AS destination,
  t.driver_ready_at IS NOT NULL AS ready, t.driver_accepted_at IS NOT NULL AS accepted,
  (SELECT count(*)::int FROM shipments WHERE trip_id=t.id) AS parcels
  FROM trips t JOIN branches a ON a.id=t.from_branch_id JOIN branches b ON b.id=t.to_branch_id
- LEFT JOIN vehicles v ON v.id=t.vehicle_id WHERE t.driver_id=$1 AND t.company_id=$2 ORDER BY t.status='closed',t.departure_at DESC`,
+ LEFT JOIN vehicles v ON v.id=t.vehicle_id WHERE t.driver_id=$1 AND t.company_id=$2 ORDER BY t.created_at DESC,t.id DESC`,
               [user.id, user.companyId],
             )
           : { rows: [] };
