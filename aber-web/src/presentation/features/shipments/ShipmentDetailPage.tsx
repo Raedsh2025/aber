@@ -397,7 +397,19 @@ export function ShipmentDetailPage(): JSX.Element {
         </div>
         <Card>
           <h3 className="mb-3 font-bold text-navy-900">سجل الحالات</h3>
-          <Timeline items={tracking.history} showNotes />
+          {tracking.journey?.length ? (
+            <>
+              <Timeline items={tracking.journey} />
+              <details>
+                <summary className="min-h-11 cursor-pointer py-2 font-bold text-navy-700">
+                  سجل الموظفين والملاحظات
+                </summary>
+                <Timeline items={tracking.history} showNotes />
+              </details>
+            </>
+          ) : (
+            <Timeline items={tracking.history} showNotes />
+          )}
         </Card>
       </div>
     </div>

@@ -25,6 +25,9 @@ export const statusBody = z.object({
 export const deliverBody = z.object({ otp: z.string().regex(/^[0-9]{6}$/) });
 
 export const listQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  offset: z.coerce.number().int().min(0).max(2147483647).optional(),
+  order: z.enum(['newest', 'oldest', 'queue']).optional(),
   status: statusBody.shape.status.optional(),
   branchId: z.uuid().optional(),
   tripId: z.uuid().optional(),

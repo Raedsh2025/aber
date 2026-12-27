@@ -1,5 +1,9 @@
+import { useListState } from '../../hooks/useListState';
+import { sortTrips } from '../trips/tripOrder';
+import { TripOrder } from '../trips/TripOrder';
 import { ArrowLeft, CalendarClock, Package, Weight, Truck, CalendarDays } from 'lucide-react';
-import { useState, type JSX } from 'react';
+import { Input } from '../../components/ui/Input';
+import { type JSX } from 'react';
 import { Link } from 'react-router-dom';
 import type { Branch } from '@/domain/entities/Branch';
 import type { Trip } from '@/domain/entities/Trip';
@@ -79,8 +83,13 @@ function TripCard({
           <TripStatusBadge status={trip.status} />
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-small text-muted">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex flex-wrap items-center gap-1.5">
             <CalendarClock size={16} aria-hidden="true" />
+            {trip.createdAt && (
+              <span className="text-xs text-muted">
+                الإنشاء · {dateTimeFormatter.format(new Date(trip.createdAt))}
+              </span>
+            )}
             <span>الانطلاق · {dateTimeFormatter.format(new Date(trip.departureAt))}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -144,10 +153,15 @@ export function DriverTripsPage({
   branch?: boolean;
   overview?: boolean;
 }): JSX.Element {
-  const { trips, loading, error, refresh } = useTrips();
+  const { trips, loading, error, refresh } = useTrips(overview);
   const { branches, error: branchError } = useBranches();
-  const [openOnly, setOpenOnly] = useState(false);
-  const [alerts, setAlerts] = useState(false);
+  const [{ openOnly, alerts, query, order, limit }, change] = useListState({
+    openOnly: false,
+    alerts: false,
+    query: '',
+    limit: 50,
+    order: 'newest',
+  });
   const rank = (t: Trip) =>
     t.status === 'closed' || t.custodyComplete
       ? 4
@@ -187,7 +201,22 @@ export function DriverTripsPage({
                   : 'بانتظار انتهاء الرحلة السابقة'
                 : 'لديك رحلة مجدولة'
               : 'لا توجد رحلة نشطة';
-  const visible = overview ? [current, upcoming].filter((t): t is Trip => !!t) : ordered;
+  const visible = overview
+    ? [current, upcoming].filter((t): t is Trip => !!t)
+    : sortTrips(
+        ordered.filter((t) =>
+          [
+            t.id,
+            t.plateNumber,
+            branchName(branches, t.fromBranchId),
+            branchName(branches, t.toBranchId),
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+        ),
+        order,
+      );
 
   return (
     <div className="flex flex-col gap-4">
@@ -217,7 +246,7 @@ export function DriverTripsPage({
             <button
               aria-pressed={alerts}
               className="rounded-md border border-line px-3 py-2 aria-pressed:bg-navy-900 aria-pressed:text-white"
-              onClick={() => setAlerts(!alerts)}
+              onClick={() => change({ alerts: !alerts })}
             >
               البلاغات المفتوحة ({trips.filter((t) => t.dispatchAlert).length})
             </button>
@@ -226,13 +255,25 @@ export function DriverTripsPage({
                 className="size-4 accent-navy-900"
                 type="checkbox"
                 checked={openOnly}
-                onChange={(e) => setOpenOnly(e.target.checked)}
+                onChange={(e) => change({ openOnly: e.target.checked })}
               />
               إخفاء الرحلات المغلقة
             </label>
           </>
         )}
       </div>
+      {!overview && (
+        <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+          <Input
+            type="search"
+            label="البحث في الرحلات"
+            placeholder="الفرع، رقم المركبة أو الرحلة"
+            value={query}
+            onChange={(e) => change({ query: e.target.value })}
+          />
+          <TripOrder value={order} change={(order) => change({ order })} />
+        </Card>
+      )}
       {branchError && (
         <p role="alert" className="text-danger">
           تعذّر تحميل أسماء الفروع. أعد تحميل الصفحة.
@@ -246,15 +287,17 @@ export function DriverTripsPage({
         <Card>
           <EmptyState
             title={
-              alerts
-                ? 'لا توجد بلاغات مفتوحة'
-                : overview
-                  ? 'لا توجد رحلة جارية أو قادمة'
-                  : trips.length
-                    ? 'جميع الرحلات مغلقة'
-                    : branch
-                      ? 'لا توجد رحلات مرتبطة بفرعك'
-                      : 'لا توجد رحلات مسندة إليك'
+              query.trim()
+                ? 'لا توجد رحلات مطابقة'
+                : alerts
+                  ? 'لا توجد بلاغات مفتوحة'
+                  : overview
+                    ? 'لا توجد رحلة جارية أو قادمة'
+                    : trips.length
+                      ? 'جميع الرحلات مغلقة'
+                      : branch
+                        ? 'لا توجد رحلات مرتبطة بفرعك'
+                        : 'لا توجد رحلات مسندة إليك'
             }
           >
             {alerts
@@ -268,7 +311,7 @@ export function DriverTripsPage({
         <div
           className={overview && visible.length === 1 ? 'grid gap-4' : 'grid gap-4 md:grid-cols-2'}
         >
-          {visible.map((trip) => (
+          {visible.slice(0, limit).map((trip) => (
             <TripCard
               slot={overview ? (trip === current ? 'current' : 'upcoming') : undefined}
               branch={branch}
@@ -279,6 +322,14 @@ export function DriverTripsPage({
           ))}
         </div>
       )}
+      {visible.length > limit && (
+        <button
+          className="min-h-11 w-full rounded-md bg-tint font-bold text-navy-700"
+          onClick={() => change({ limit: limit + 50 })}
+        >
+          عرض المزيد من الرحلات ({visible.length - limit})
+        </button>
+      )}{' '}
     </div>
   );
 }

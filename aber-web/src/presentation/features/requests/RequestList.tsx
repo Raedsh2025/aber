@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Select } from '../../components/ui/Select';
+import { useListState } from '../../hooks/useListState';
+import { useLocation } from 'react-router-dom';
 import { Input } from '../../components/ui/Input';
 import type { JSX, ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,6 +9,8 @@ import type { ShipmentStatus } from '@/domain/entities/Shipment';
 import { Card } from '../../components/ui/Card';
 
 type RequestRow = {
+  createdAt?: string;
+  updatedAt?: string;
   id: string;
   status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
   tracking?: string | null;
@@ -31,10 +35,16 @@ export function RequestList<T extends RequestRow>({
   admin: boolean;
   customer: boolean;
   reload: () => void;
-  children: (item: T) => ReactNode;
+  children: (item: T, reference: string) => ReactNode;
 }): JSX.Element {
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState('');
+  const [{ search, order, archive, limit }, change] = useListState({
+    limit: 30,
+    search: '',
+    order: 'newest',
+    archive: '',
+  });
+  const location = useLocation();
   const selected = params.get('request');
   const groups = [
     { key: 'all', title: 'الكل', rows: items },
@@ -43,6 +53,7 @@ export function RequestList<T extends RequestRow>({
       title: customer ? 'بانتظار الفرع' : 'بانتظار الاعتماد',
       rows: items.filter((i) => i.status === 'pending'),
     },
+    { key: 'issue', title: 'مشكلات مفتوحة', rows: items.filter((i) => i.progress === 'issue') },
     { key: 'active', title: 'قيد الشحن', rows: items.filter(active) },
     {
       key: 'archive',
@@ -62,23 +73,44 @@ export function RequestList<T extends RequestRow>({
       title: 'شكاوى تم الرد عليها',
       rows: items.filter((i) => i.reply),
     });
+  const prefixes = new Map<string, number>();
+  for (const { id } of items) {
+    const prefix = id.slice(0, 8);
+    prefixes.set(prefix, (prefixes.get(prefix) ?? 0) + 1);
+  }
+  const waiting = groups.find((g) => g.key === 'pending')!.rows;
+  const oldest = waiting.reduce<T | undefined>(
+    (prev, row) => (!prev || (row.createdAt ?? '') < (prev.createdAt ?? '') ? row : prev),
+    undefined,
+  );
   const current = groups.find((g) => g.key === params.get('view')) ?? groups[0];
   const visible = selected
     ? items.filter((i) => i.id === selected)
-    : current.rows.filter((i) =>
-        [
-          i.tracking,
-          i.origin,
-          i.destination,
-          i.payload?.senderName,
-          i.payload?.receiverName,
-          i.complaint,
-          i.reply,
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(search.trim().toLowerCase()),
-      );
+    : current.rows
+        .filter(
+          (i) =>
+            current.key !== 'archive' || !archive || i.status === archive || i.progress === archive,
+        )
+        .filter((i) =>
+          [
+            i.id,
+            i.tracking,
+            i.origin,
+            i.destination,
+            i.payload?.senderName,
+            i.payload?.receiverName,
+            i.complaint,
+            i.reply,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(search.trim().toLowerCase()),
+        )
+        .sort((a, b) => {
+          const stamp = (row: T) =>
+            Date.parse((order === 'updated' && row.updatedAt) || row.createdAt || '') || 0;
+          return (stamp(a) - stamp(b)) * (order === 'oldest' ? 1 : -1);
+        });
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,7 +134,12 @@ export function RequestList<T extends RequestRow>({
                 type="button"
                 aria-pressed={current.key === g.key}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-white px-2 text-sm sm:px-3 font-bold text-navy-900 aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white"
-                onClick={() => setParams(g.key === 'all' ? {} : { view: g.key }, { replace: true })}
+                onClick={() =>
+                  setParams(g.key === 'all' ? {} : { view: g.key }, {
+                    replace: true,
+                    state: location.state,
+                  })
+                }
               >
                 {g.title} <bdi dir="ltr">{g.rows.length}</bdi>
               </button>
@@ -121,20 +158,75 @@ export function RequestList<T extends RequestRow>({
         <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:flex-1 [&>div]:basis-72">
           <Input
             label="بحث في الطلبات"
-            placeholder="البوليصة أو الاسم أو الفرع أو نص الشكوى"
+            placeholder="رقم الطلب أو البوليصة أو الاسم أو الفرع أو نص الشكوى"
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => change({ search: e.target.value })}
           />
+          <Select
+            label="ترتيب الطلبات"
+            value={order}
+            onChange={(e) => change({ order: e.target.value })}
+          >
+            <option value="newest">الأحدث إنشاءً</option>
+            <option value="oldest">الأقدم إنشاءً</option>
+            <option value="updated">آخر تحديث موثّق</option>
+          </Select>
+          {current.key === 'archive' && (
+            <Select
+              label="نتيجة الطلب"
+              value={archive}
+              onChange={(e) => change({ archive: e.target.value })}
+            >
+              <option value="">كل المنتهية</option>
+              <option value="delivered">مسلّم</option>
+              <option value="returned">مرتجع</option>
+              <option value="rejected">مرفوض</option>
+              <option value="cancelled">ملغى</option>
+            </Select>
+          )}
           {search && (
-            <button className="min-h-11 font-bold text-navy-700" onClick={() => setSearch('')}>
+            <button
+              className="min-h-11 font-bold text-navy-700"
+              onClick={() => change({ search: '' })}
+            >
               مسح البحث
             </button>
           )}
         </div>
       )}
+      {!customer &&
+        !selected &&
+        oldest?.createdAt &&
+        waiting.length > 1 &&
+        ['all', 'pending'].includes(current.key) &&
+        !search && (
+          <button
+            className="min-h-11 rounded-md bg-gold-100 px-3 text-start font-bold text-navy-900"
+            onClick={() => change({ search: oldest.id })}
+          >
+            أقدم طلب بانتظار الاعتماد ·{' '}
+            {new Date(oldest.createdAt).toLocaleDateString('ar-SY-u-nu-latn', {
+              timeZone: 'Asia/Damascus',
+            })}{' '}
+            · عرض الطلب
+          </button>
+        )}
       {visible.length ? (
-        visible.map(children)
+        <>
+          {visible.slice(0, limit).map((item) => {
+            const prefix = item.id.slice(0, 8);
+            return children(item, prefixes.get(prefix) === 1 ? prefix : item.id);
+          })}
+          {visible.length > limit && (
+            <button
+              className="min-h-11 rounded-md bg-tint font-bold text-navy-700"
+              onClick={() => change({ limit: limit + 30 })}
+            >
+              عرض المزيد من الطلبات ({visible.length - limit})
+            </button>
+          )}
+        </>
       ) : (
         <Card className="text-center text-muted">
           {selected

@@ -9,7 +9,7 @@ interface TripsState {
   error: string | null;
 }
 
-export function useTrips(): TripsState & { refresh: () => void } {
+export function useTrips(overview = false): TripsState & { refresh: () => void } {
   const [state, setState] = useState<TripsState>({ trips: [], loading: true, error: null });
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
@@ -18,7 +18,7 @@ export function useTrips(): TripsState & { refresh: () => void } {
   useEffect(() => {
     let cancelled = false;
     tripRepository
-      .list()
+      .list(undefined, overview)
       .then((trips) => {
         if (!cancelled) setState({ trips, loading: false, error: null });
       })
@@ -34,7 +34,7 @@ export function useTrips(): TripsState & { refresh: () => void } {
     return () => {
       cancelled = true;
     };
-  }, [version]);
+  }, [version, overview]);
 
   return { ...state, refresh };
 }

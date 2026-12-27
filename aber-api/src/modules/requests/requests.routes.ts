@@ -1,3 +1,4 @@
+import { journeySql } from '../shipments/journey';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
@@ -58,7 +59,9 @@ export function createRequestsRouter(db: Queryable, auth: RequestHandler) {
       ).rows;
       const items = (
         await db.query(
-          `SELECT q.id,CASE WHEN $1 OR q.customer_id=$2 THEN q.complaint END AS complaint,CASE WHEN $1 OR q.customer_id=$2 THEN q.reply END AS reply,CASE WHEN $1 OR q.customer_id=$2 THEN q.rating END AS rating,q.payload,q.status,q.reason,q.created_at AS "createdAt",b.name AS origin,d.name AS destination,s.tracking_number AS tracking,CASE WHEN $2::uuid IS NULL THEN s.trip_id END AS "tripId",s.status AS progress, s.trip_id IS NOT NULL AS assigned,(s.status='arrived' AND s.accepted_at IS NOT NULL) AS "readyForPickup",s.price::float AS price,s.weight_kg::float AS weight FROM shipping_requests q JOIN branches b ON b.id=q.branch_id JOIN branches d ON d.id=q.destination_id LEFT JOIN shipments s ON s.id=q.shipment_id WHERE ${allowed} ORDER BY ($1 AND q.complaint IS NOT NULL AND q.reply IS NULL) DESC,(q.status='pending') DESC,q.created_at DESC`,
+          `SELECT q.id,CASE WHEN $1 OR q.customer_id=$2 THEN q.complaint END AS complaint,CASE WHEN $1 OR q.customer_id=$2 THEN q.reply END AS reply,CASE WHEN $1 OR q.customer_id=$2 THEN q.rating END AS rating,q.payload,q.status,q.reason,q.created_at AS "createdAt",
+ greatest(q.created_at,s.updated_at,(SELECT arrived_at FROM trips WHERE id=s.trip_id),CASE WHEN $1 OR q.customer_id=$2 THEN q.service_at END) AS "updatedAt",
+ ${journeySql} AS journey,b.name AS origin,d.name AS destination,s.tracking_number AS tracking,CASE WHEN $2::uuid IS NULL THEN s.trip_id END AS "tripId",s.status AS progress, s.trip_id IS NOT NULL AS assigned,(s.status='arrived' AND s.accepted_at IS NOT NULL) AS "readyForPickup",s.price::float AS price,s.weight_kg::float AS weight FROM shipping_requests q JOIN branches b ON b.id=q.branch_id JOIN branches d ON d.id=q.destination_id LEFT JOIN shipments s ON s.id=q.shipment_id WHERE ${allowed} ORDER BY q.created_at DESC,q.id DESC`,
           scope(req.user!),
         )
       ).rows;

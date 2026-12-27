@@ -34,7 +34,12 @@ export interface StatusHistoryItem {
 }
 
 /** What a customer sees on the public tracking page (no sensitive data). */
+export type JourneyEvent = {
+  event: ShipmentStatus | 'requested' | 'assigned' | 'released' | 'vehicle' | 'custody';
+  changedAt: string;
+};
 export interface PublicTracking {
+  journey?: JourneyEvent[];
   assigned?: boolean;
   readyForPickup?: boolean;
   trackingNumber: string;

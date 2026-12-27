@@ -51,3 +51,37 @@ it('separates answered complaints and allows searching reply text', () => {
   fireEvent.click(screen.getByText('مسح البحث'));
   expect(screen.getByText('moving')).toBeTruthy();
 });
+
+it('sorts by creation or update and distinguishes colliding references and archive outcomes', () => {
+  const rows = [
+    {
+      ...items[0],
+      id: '12345678-1',
+      createdAt: '2026-01-01',
+      updatedAt: '2026-01-04',
+      status: 'rejected' as const,
+    },
+    { ...items[0], id: '12345678-2', createdAt: '2026-01-03', status: 'cancelled' as const },
+    { ...items[1], id: 'in-flight', createdAt: '2026-01-02', progress: 'issue' as const },
+  ];
+  render(
+    <MemoryRouter>
+      <RequestList items={rows} customer admin={false} reload={() => {}}>
+        {(item, ref) => (
+          <p data-testid="row" key={item.id}>
+            {ref}
+          </p>
+        )}
+      </RequestList>
+    </MemoryRouter>,
+  );
+  const refs = () => screen.getAllByTestId('row').map((row) => row.textContent);
+  expect(refs()).toEqual(['12345678-2', 'in-fligh', '12345678-1']);
+  fireEvent.change(screen.getByLabelText('ترتيب الطلبات'), { target: { value: 'updated' } });
+  expect(refs()[0]).toBe('12345678-1');
+  fireEvent.click(screen.getByText('مشكلات مفتوحة'));
+  expect(refs()).toEqual(['in-fligh']);
+  fireEvent.click(screen.getByText('المنتهية'));
+  fireEvent.change(screen.getByLabelText('نتيجة الطلب'), { target: { value: 'cancelled' } });
+  expect(refs()).toEqual(['12345678-2']);
+});

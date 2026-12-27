@@ -1,3 +1,7 @@
+import { Reference } from './requests/Reference';
+import { Timeline } from '../components/ui/Timeline';
+import type { JourneyEvent } from '@/domain/entities/Shipment';
+import { dateTimeFormatter } from './trips/tripFormat';
 import { CustomerRequest } from './requests/CustomerRequest';
 import { RequestList } from './requests/RequestList';
 import { ShipmentProgress } from './shipments/ShipmentProgress';
@@ -21,6 +25,8 @@ import {
 } from '@/domain/entities/Shipment';
 type Branch = { id: string; name: string; code: string };
 type Item = {
+  journey?: JourneyEvent[];
+  updatedAt?: string;
   id: string;
   origin: string;
   destination: string;
@@ -256,8 +262,19 @@ export function RequestsPage() {
                   customer={customer}
                   reload={reload}
                 >
-                  {(item) => {
+                  {(item, reference) => {
                     const p = item.payload;
+                    const journey = item.journey ?? [];
+                    const history = journey.flatMap((x) =>
+                      Object.hasOwn(SHIPMENT_STATUS_LABEL, x.event)
+                        ? [{ status: x.event as ShipmentStatus }]
+                        : [],
+                    );
+                    const updated = Math.max(
+                      Date.parse(item.updatedAt || item.createdAt),
+                      ...journey.map((x) => Date.parse(x.changedAt)),
+                    );
+                    const vehicle = journey.some((x) => x.event === 'vehicle');
                     return (
                       <Card key={item.id} className="grid grid-cols-1 gap-3 wrap-anywhere">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 text-navy-900">
@@ -275,44 +292,94 @@ export function RequestsPage() {
                                     ? 'جاهزة للاستلام'
                                     : SHIPMENT_STATUS_LABEL[item.progress]}
                           </span>
-                          <span className="text-sm text-muted">
-                            {new Date(item.createdAt).toLocaleString('ar-SY-u-nu-latn', {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                              timeZone: 'Asia/Damascus',
-                            })}
-                          </span>
                         </div>
-                        <div className="grid gap-2 text-sm sm:grid-cols-2">
-                          <p>
-                            <span className="text-muted">المرسل · </span>
-                            {p.senderName} · <bdi dir="ltr">{p.senderPhone}</bdi>
-                          </p>
-                          <p>
-                            <span className="text-muted">المستلم · </span>
-                            {p.receiverName} · <bdi dir="ltr">{p.receiverPhone}</bdi>
-                          </p>
+                        <div className="flex flex-wrap items-center justify-between gap-x-3">
+                          {item.tracking ? (
+                            <Reference label="رقم البوليصة" value={item.tracking} />
+                          ) : (
+                            <Reference label="رقم الطلب" value={item.id} display={reference} />
+                          )}
+                          <p>المستلم · {p.receiverName}</p>
                         </div>
-                        <p className="text-sm text-muted">
-                          {GOODS_TYPE_LABEL[p.goodsType]} · {item.weight ?? p.weightKg} كغ · تحصيل{' '}
-                          {p.codAmount.toLocaleString()} ل.س
+                        <p className="text-xs text-muted">
+                          إنشاء الطلب · {dateTimeFormatter.format(new Date(item.createdAt))}
+                          {updated > Date.parse(item.createdAt) && (
+                            <> · آخر تحديث · {dateTimeFormatter.format(new Date(updated))}</>
+                          )}
                         </p>
+                        {item.tracking && (
+                          <div className="rounded-md bg-tint p-3 text-navy-900">
+                            <strong>
+                              {customer
+                                ? customerStep(
+                                    item.progress,
+                                    item.assigned,
+                                    item.readyForPickup,
+                                    vehicle,
+                                  )
+                                : item.progress === 'arrived'
+                                  ? item.readyForPickup
+                                    ? 'فرع الوجهة · التحقق من الرمز والتسليم'
+                                    : 'فرع الوجهة · تأكيد استلام العهدة'
+                                  : item.progress === 'received'
+                                    ? item.assigned
+                                      ? 'فرع الإرسال · تأكيد التحميل'
+                                      : 'فرع الإرسال · اختيار رحلة'
+                                    : item.progress === 'in_transit' && vehicle
+                                      ? 'وصلت المركبة · بانتظار مطابقة الطرد'
+                                      : item.progress === 'issue'
+                                        ? 'متابعة المشكلة من تفاصيل الشحنة'
+                                        : SHIPMENT_STATUS_LABEL[item.progress]}
+                            </strong>
+                            <details>
+                              <summary className="min-h-11 cursor-pointer py-2 font-bold">
+                                عرض مسار الشحنة
+                              </summary>
+                              <ShipmentProgress
+                                shipment={{ status: item.progress, tracking: { history } }}
+                              />
+                              {journey.length > 0 && (
+                                <div className="mt-5">
+                                  <Timeline items={journey} />
+                                </div>
+                              )}
+                            </details>
+                          </div>
+                        )}
+                        <details open={!customer && item.status === 'pending'}>
+                          <summary className="min-h-11 cursor-pointer py-2 font-bold text-navy-700">
+                            بيانات الطلب والتكاليف
+                          </summary>
+                          <p className="mb-2 text-sm">
+                            رقم الطلب ·{' '}
+                            <bdi dir="ltr" className="select-all font-mono">
+                              {item.id}
+                            </bdi>
+                          </p>
+                          <div className="grid gap-2 text-sm sm:grid-cols-2">
+                            <p>
+                              <span className="text-muted">المرسل · </span>
+                              {p.senderName} · <bdi dir="ltr">{p.senderPhone}</bdi>
+                            </p>
+                            <p>
+                              <span className="text-muted">المستلم · </span>
+                              {p.receiverName} · <bdi dir="ltr">{p.receiverPhone}</bdi>
+                            </p>
+                          </div>
+                          <p className="text-sm text-muted">
+                            {GOODS_TYPE_LABEL[p.goodsType]} · الوزن التقديري {p.weightKg} كغ{' '}
+                            {item.weight != null && <> · الوزن الفعلي {item.weight} كغ</>}
+                          </p>
+                          {item.price != null && (
+                            <p>أجرة الشحن · {item.price.toLocaleString()} ل.س</p>
+                          )}
+                          <p>التحصيل · {p.codAmount.toLocaleString()} ل.س</p>
+                        </details>
                         {customer && item.status === 'pending' && (
                           <p className="rounded-md bg-gold-100 p-3 text-sm font-semibold">
                             أحضر الطرد إلى {item.origin} لوزنه وإصدار البوليصة. يمكنك إلغاء الطلب
                             قبل اعتماده.
                           </p>
-                        )}
-                        {item.tracking && customer && (
-                          <div className="rounded-md bg-tint p-3 text-navy-900" role="status">
-                            <strong>
-                              {customerStep(item.progress, item.assigned, item.readyForPickup)}
-                            </strong>
-                            {!['issue', 'returned'].includes(item.progress) && (
-                              <ShipmentProgress shipment={{ status: item.progress }} />
-                            )}
-                            <p className="mt-1 text-sm">تتحدّث حالة الشحنة تلقائيًا.</p>
-                          </div>
                         )}
                         {item.tracking &&
                           (customer ||
@@ -442,11 +509,6 @@ export function RequestsPage() {
                           </>
                         ) : item.tracking ? (
                           <>
-                            {' '}
-                            <strong>
-                              البوليصة <bdi dir="ltr">{item.tracking}</bdi> · أجرة{' '}
-                              {item.price.toLocaleString()} ل.س
-                            </strong>
                             {!customer && (
                               <div className="flex flex-wrap gap-4 text-sm font-bold text-navy-700">
                                 <Link

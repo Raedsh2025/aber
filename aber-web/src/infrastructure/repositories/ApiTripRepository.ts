@@ -52,9 +52,17 @@ export class ApiTripRepository implements TripRepository {
     return res.data.data;
   }
 
-  async list(status?: TripStatus): Promise<Trip[]> {
-    const res = await http.get<Envelope<Trip[]>>('/trips', { params: { status } });
-    return res.data.data;
+  async list(status?: TripStatus, openOnly = false): Promise<Trip[]> {
+    const rows = new Map<string, Trip>();
+    for (let offset = 0; ; offset += 200) {
+      const res = await http.get<Envelope<Trip[]>>('/trips', {
+        params: { status, open: openOnly ? '1' : undefined, offset: offset || undefined },
+      });
+      const page = res.data.data;
+      const before = rows.size;
+      for (const trip of page) rows.set(trip.id, trip);
+      if (page.length < 200 || rows.size === before) return [...rows.values()];
+    }
   }
 
   async getManifest(tripId: string): Promise<Manifest> {

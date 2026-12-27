@@ -45,6 +45,22 @@ describe('ShipmentsPage', () => {
     useShipmentStore.setState({ items: [], loading: false, error: null });
   });
 
+  it('uses the extra row only to enable next page and resets offset after sorting', async () => {
+    const rows = Array.from({ length: 51 }, (_, index) => ({
+      ...item,
+      id: String(index),
+      trackingNumber: 'AB' + index,
+    }));
+    list.mockResolvedValueOnce(rows).mockResolvedValueOnce([rows[50]]).mockResolvedValue([]);
+    renderPage();
+    fireEvent.click(await screen.findByText('التالي'));
+    expect(await screen.findByText('AB50')).toBeTruthy();
+    expect(list).toHaveBeenLastCalledWith({ limit: 51, offset: 50, order: 'newest' });
+    fireEvent.change(screen.getByLabelText('ترتيب الشحنات'), { target: { value: 'oldest' } });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({ limit: 51, offset: 0, order: 'oldest' }),
+    );
+  });
   it('shows rows with a status badge', async () => {
     list.mockResolvedValue([item]);
     renderPage();
@@ -60,9 +76,11 @@ describe('ShipmentsPage', () => {
       </MemoryRouter>,
     );
     await screen.findByText('لا توجد شحنات');
-    expect(list).toHaveBeenCalledWith({ status: 'arrived' });
+    expect(list).toHaveBeenCalledWith({ limit: 51, offset: 0, order: 'newest', status: 'arrived' });
     fireEvent.click(screen.getByText('مسح الفلاتر'));
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({}));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({ limit: 51, offset: 0, order: 'newest' }),
+    );
   });
 
   it('keeps the most recent response when an older search finishes late', async () => {
@@ -146,11 +164,30 @@ it('separates incoming custody checks from shipments ready for delivery', async 
       </MemoryRouter>,
     );
     await screen.findByText('لا توجد شحنات');
-    expect(list).toHaveBeenLastCalledWith({ direction: 'ready' });
+    expect(list).toHaveBeenLastCalledWith({
+      limit: 51,
+      offset: 0,
+      order: 'queue',
+      direction: 'ready',
+    });
     fireEvent.click(screen.getByRole('button', { name: 'بانتظار العهدة' }));
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ direction: 'pending' }));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({
+        limit: 51,
+        offset: 0,
+        order: 'queue',
+        direction: 'pending',
+      }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'الصادر' }));
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ direction: 'outgoing' }));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({
+        limit: 51,
+        offset: 0,
+        order: 'newest',
+        direction: 'outgoing',
+      }),
+    );
   } finally {
     cleanup();
     useAuthStore.setState({ user: null });

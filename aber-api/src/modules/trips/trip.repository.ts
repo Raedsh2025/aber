@@ -7,6 +7,7 @@ import type { TripListQuery } from './trip.schema';
 export type ScanType = 'load' | 'arrive';
 
 export interface TripDto {
+  createdAt?: string;
   blockedBy?: 'driver' | 'vehicle' | null;
   blockingTripId?: string | null;
   custodyComplete?: boolean;
@@ -112,7 +113,7 @@ const selectTrips = (viewer: '$2' | 'NULL') => `
  (SELECT plate_number FROM vehicles WHERE id=t.vehicle_id) AS "plateNumber",
  t.id, t.company_id AS "companyId", t.from_branch_id AS "fromBranchId",
          t.to_branch_id AS "toBranchId", t.driver_id AS "driverId", t.vehicle_id AS "vehicleId",
-         t.departure_at AS "departureAt", t.estimated_arrival_at AS "estimatedArrivalAt",
+         t.created_at AS "createdAt", t.departure_at AS "departureAt", t.estimated_arrival_at AS "estimatedArrivalAt",
          t.capacity_kg::float AS "capacityKg", t.status,
          v.loaded_kg::float AS "loadedKg", v.free_kg::float AS "freeKg",
          v.shipments_count::int AS "shipmentsCount"
@@ -189,6 +190,7 @@ export function createTripRepository(db: Queryable): TripRepository {
     async list(filters, companyId, driverId, branchId) {
       const where = ['t.company_id = $1'];
       const values: unknown[] = [companyId];
+      if (filters.open) where.push("t.status<>'closed'");
       if (filters.status) {
         values.push(filters.status);
         where.push(`t.status = $${values.length}`);
@@ -202,8 +204,8 @@ export function createTripRepository(db: Queryable): TripRepository {
         where.push(`(t.from_branch_id = $${values.length} OR t.to_branch_id = $${values.length})`);
       }
       const { rows } = await db.query<TripDto>(
-        `${selectTrips('NULL')} WHERE ${where.join(' AND ')} ORDER BY t.departure_at DESC LIMIT ${LIST_LIMIT}`,
-        values,
+        `${selectTrips('NULL')} WHERE ${where.join(' AND ')} ORDER BY t.created_at DESC,t.id DESC LIMIT ${LIST_LIMIT} OFFSET $${values.length + 1}`,
+        [...values, filters.offset ?? 0],
       );
       return rows;
     },
