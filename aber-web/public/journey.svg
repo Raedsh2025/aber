@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 530">
+ <style>
+  @media (prefers-reduced-motion: no-preference) {
+    .route {animation: route 3.2s ease-out}
+    .destination {animation: arrive .65s ease-out 1.1s backwards}
+  }
+  @keyframes route {from {stroke-dashoffset:96} to {stroke-dashoffset:0}}
+  @keyframes arrive {from {opacity:0} to {opacity:1}}
+ </style>
  <defs>
   <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dfecf2"/><stop offset=".56" stop-color="#fff5da"/><stop offset="1" stop-color="#edc487"/></linearGradient>
   <linearGradient id="haze"><stop offset=".69" stop-color="#f8f6ef" stop-opacity="0"/><stop offset="1" stop-color="#f8f6ef"/></linearGradient>
@@ -39,8 +47,8 @@
  <path d="M0 415Q215 345 400 344L760 489v41H0" fill="#445b69"/>
  <path d="M0 487L430 365 0 507M140 530l117 -50 31 1 -100 49M333 464l58 -23h22l-58 24M446 425l36 -14h14l-33 14" fill="#ffefca"/>
  <path d="M0 394l236 -56M0 404l236 -63" stroke="#e7ddd0" stroke-width="3"/>
- <path d="M170 138C232 22 397 40 521 146" stroke="#b48136" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 10" fill="none"/>
- <use xlink:href="#pin" transform="translate(168 147) scale(1.08)"/><use xlink:href="#pin" transform="translate(526 151) scale(.85)"/>
+ <path class="route" d="M170 138C232 22 397 40 521 146" stroke="#b48136" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 10" fill="none"/>
+ <use xlink:href="#pin" transform="translate(168 147) scale(1.08)"/><use class="destination" xlink:href="#pin" transform="translate(526 151) scale(.85)"/>
  <path d="M272 125q8 -3 15 5q3 -9 14 -11M303 103q6 -2 10 3q4 -7 11 -7M240 112q7 -3 11 2q2 -6 9 -7" fill="none" stroke="#345067" stroke-width="2.6" stroke-linecap="round"/>
  <path d="M13 393l263 -35 315 50 -188 41z" fill="#112d41" opacity=".61"/>
  <g stroke-linejoin="round">
