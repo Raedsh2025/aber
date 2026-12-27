@@ -9,6 +9,7 @@ import { Card } from '@/presentation/components/ui/Card';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
 import { Timeline } from '@/presentation/components/ui/Timeline';
 import { useTrackShipment } from './hooks/useTrackShipment';
+import { LandingFooter } from './LandingFooter';
 import { CustomerGuide } from './CustomerGuide';
 
 export function TrackPage() {
@@ -16,8 +17,11 @@ export function TrackPage() {
   const { track, result, loading, error, reset } = useTrackShipment();
   const location = useLocation();
   useEffect(() => {
-    if (location.hash === '#guide') document.getElementById('guide')?.scrollIntoView?.();
-    else document.documentElement.scrollTop = 0;
+    if (location.hash === '#tracking') {
+      document.getElementById('tracking')?.focus();
+    } else if (location.hash === '#guide' || location.hash === '#faq') {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView?.();
+    } else document.documentElement.scrollTop = 0;
   }, [location]);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -68,6 +72,7 @@ export function TrackPage() {
                   className="ms-2 shrink-0 text-muted max-sm:hidden"
                 />
                 <input
+                  id="tracking"
                   aria-label="رقم البوليصة"
                   placeholder="أدخل رقم البوليصة"
                   dir={number ? 'ltr' : 'rtl'}
@@ -132,6 +137,7 @@ export function TrackPage() {
         )}
         <CustomerGuide />
       </main>
+      <LandingFooter />
     </div>
   );
 }

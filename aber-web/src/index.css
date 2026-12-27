@@ -125,6 +125,43 @@
       inset 0 -3px var(--color-gold-500),
       var(--shadow-card);
   }
+  @media screen and (min-width: 64rem) {
+    .glass-nav {
+      transition: max-width 240ms ease-out, box-shadow 240ms ease-out;
+    }
+    .glass-nav[data-compact="true"] {
+      max-width: min(90%, 66rem);
+      box-shadow: 0 6px 24px rgb(20 48 79 / 15%);
+      background-color: rgb(255 255 255 / 54%);
+    }
+  }
+  footer.bg-brand a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    width: fit-content;
+    transition: color 150ms;
+  }
+  footer.bg-brand a svg, footer.bg-brand a:hover {
+    color: #ffda8b;
+  }
+  .hero-copy h1 {
+    position: relative;
+    isolation: isolate;
+  }
+  .hero-copy h1::before {
+    content: '';
+    position: absolute;
+    inset: -20% -10%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 68% 60%, rgb(255 198 88 / 32%), transparent 62%);
+  }
+  @keyframes sunlight {
+    0%, 100% {transform:translateX(0);opacity:1}
+    50% {transform:translateX(-10%);opacity:.5}
+  }
   .tracking-hero {
     background: radial-gradient(ellipse 58% 64% at 68% 60%, #fffef9 5%, transparent 100%);
   }
@@ -139,7 +176,10 @@
     .hero-copy a {
       animation-delay: 110ms;
     }
-    .guide-step {
+    .hero-copy h1::before {
+      animation: sunlight 4.6s ease-in-out;
+    }
+    .guide-visible {
       animation: reveal 420ms ease-out backwards;
     }
     .guide-step:nth-child(2) {
