@@ -1,6 +1,6 @@
 import { useListState } from '../../hooks/useListState';
 import { sortTrips } from '../trips/tripOrder';
-import { TripOrder } from '../trips/TripOrder';
+import { TripOrder } from '../trips/TripOrderSelect';
 import { ArrowLeft, CalendarClock, Package, Weight, Truck, CalendarDays } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { type JSX } from 'react';

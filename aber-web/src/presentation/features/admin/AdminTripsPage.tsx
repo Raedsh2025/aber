@@ -1,6 +1,6 @@
 import { useListState } from '../../hooks/useListState';
 import { sortTrips } from '../trips/tripOrder';
-import { TripOrder } from '../trips/TripOrder';
+import { TripOrder } from '../trips/TripOrderSelect';
 import { DirectoryHeader, FormDialog } from '../../components/ui/Directory';
 import { ViewSwitch } from '../../components/ui/ViewSwitch';
 import { RouteMap } from './RouteMap';
