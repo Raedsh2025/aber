@@ -51,6 +51,17 @@ describe('TrackPage', () => {
     expect(screen.getByText(/هل أحتاج إلى حساب/)).toBeTruthy();
   });
 
+  it('returns from footer links to tracking without submitting a shipment number', () => {
+    renderPage();
+    const link = (name: string) => screen.getByRole('link', { name });
+    expect(link('حاسبة التكلفة').getAttribute('href')).toBe('/estimate');
+    expect(link('الأسئلة الشائعة').getAttribute('href')).toBe('/#faq');
+    expect(link('تسجيل الدخول لمتابعة طلباتي').getAttribute('href')).toBe('/login');
+    fireEvent.click(link('تتبّع بوليصة'));
+    expect(document.activeElement).toBe(screen.getByLabelText('رقم البوليصة'));
+    expect(trackPublic).not.toHaveBeenCalled();
+  });
+
   it('shows the error for an unknown number', async () => {
     trackPublic.mockRejectedValue(new Error('رقم البوليصة غير صحيح'));
     renderPage();

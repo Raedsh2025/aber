@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { LogIn, LayoutDashboard, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '@/presentation/components/shared/Logo';
@@ -5,10 +6,18 @@ import { useAuthStore } from '@/presentation/stores/authStore';
 
 export function PublicHeader({ login = false }: { login?: boolean }) {
   const { pathname, hash } = useLocation();
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const update = () => setCompact(window.scrollY > 64);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [pathname]);
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   return (
-    <header className="glass-nav relative z-20 mx-auto w-[94%] max-w-[1200px] rounded-xl lg:sticky lg:top-4">
+    <header data-compact={pathname === '/' && compact} className="glass-nav relative z-20 mx-auto w-[94%] max-w-[1200px] rounded-xl lg:sticky lg:top-4">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 lg:py-3 lg:px-7">
         <Link to="/" className="flex items-center" aria-label="عابر الرئيسية">
           <Logo />

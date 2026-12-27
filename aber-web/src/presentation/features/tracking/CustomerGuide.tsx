@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { PackageCheck, Store, Truck, KeyRound, ChevronDown } from 'lucide-react';
 const steps = [
   [Store, 'سلّم شحنتك', 'زُر فرع الإرسال مع بيانات المستلم.'],
@@ -24,8 +25,21 @@ const questions = [
   ],
 ];
 export function CustomerGuide() {
+  const guide = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!guide.current || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('guide-visible');
+        observer.unobserve(entry.target);
+      }
+    });
+    guide.current.querySelectorAll('.guide-step, #faq').forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section id="guide" className="mx-auto max-w-[1240px] scroll-mt-10 px-5 py-10 lg:px-10">
+    <section ref={guide} id="guide" className="mx-auto max-w-[1240px] scroll-mt-10 px-5 py-10 lg:px-10">
       <h2 className="text-2xl font-extrabold text-navy-900">كيف تشحن مع عابر؟</h2>
       <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([Icon, title, body], index) => (
@@ -45,7 +59,7 @@ export function CustomerGuide() {
           </li>
         ))}
       </ol>
-      <div className="mt-10 grid gap-5 border-t border-line pt-9 lg:grid-cols-[1fr_2fr]">
+      <div id="faq" className="scroll-mt-10 mt-10 grid gap-5 border-t border-line pt-9 lg:grid-cols-[1fr_2fr]">
         <h2 className="text-2xl font-extrabold text-navy-900">أسئلة شائعة</h2>
         <div>
           {questions.map(([question, answer]) => (
