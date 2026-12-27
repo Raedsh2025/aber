@@ -19,6 +19,9 @@ export interface CreateShipmentInput {
 }
 
 export interface ShipmentFilters {
+  order?: 'newest' | 'oldest' | 'queue';
+  offset?: number;
+  limit?: number;
   direction?: 'incoming' | 'outgoing' | 'pending' | 'ready';
   status?: ShipmentStatus;
   branchId?: string;

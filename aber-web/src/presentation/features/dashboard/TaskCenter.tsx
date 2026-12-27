@@ -1,3 +1,5 @@
+import { dateTimeFormatter } from '../trips/tripFormat';
+import { useListState } from '../../hooks/useListState';
 import { useEffect, useState } from 'react';
 import {
   Banknote,
@@ -125,6 +127,11 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
         </span>
         <span className="block text-sm text-muted wrap-anywhere">
           {label}
+          {item.since && (
+            <time dateTime={item.since} className="block text-xs">
+              منذ {dateTimeFormatter.format(new Date(item.since))}
+            </time>
+          )}
           {settlement && (
             <bdi dir="ltr" className="ms-2 inline-block whitespace-nowrap">
               {item.date}
@@ -139,8 +146,7 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
 
 export function TaskCenter({ role }: { role: Role }) {
   const [items, setItems] = useState<Task[]>([]);
-  const [filter, setFilter] = useState('');
-  const [expanded, setExpanded] = useState(false);
+  const [{ filter, expanded }, change] = useListState({ filter: '', expanded: false });
   const [state, setState] = useState<'loading' | 'error' | 'ok'>('loading');
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -222,8 +228,7 @@ export function TaskCenter({ role }: { role: Role }) {
                 id="task-filter"
                 value={filter}
                 onChange={(e) => {
-                  setFilter(e.target.value);
-                  setExpanded(false);
+                  change({ filter: e.target.value, expanded: false });
                 }}
                 className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-sm text-navy-900"
               >
@@ -243,7 +248,7 @@ export function TaskCenter({ role }: { role: Role }) {
               اكتملت مهام هذا النوع.{' '}
               <button
                 className="min-h-11 font-bold text-navy-700 underline"
-                onClick={() => setFilter('')}
+                onClick={() => change({ filter: '', expanded: false })}
               >
                 عرض بقية المهام
               </button>
@@ -256,7 +261,7 @@ export function TaskCenter({ role }: { role: Role }) {
             <button
               className="min-h-12 w-full text-sm font-bold text-navy-700 hover:bg-tint"
               aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => change({ expanded: !expanded })}
             >
               {expanded ? 'عرض أقل' : 'عرض كل المهام (' + visible.length + ')'}
             </button>

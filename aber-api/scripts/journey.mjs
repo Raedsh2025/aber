@@ -128,6 +128,12 @@ async function shipmentJourney() {
   const empty = await create(1, {}),
     t = await create(2, { driverId, vehicleId }),
     prefix = 'trips/' + t.id + '/';
+  const vehicleState = async () => (await call(a, 'vehicles')).find((v) => v.id === vehicleId);
+  assert.equal((await vehicleState()).committed, true);
+  const tripAlert = async () =>
+    (await call(d, 'support')).find((x) => x.link === '/driver/trips/' + t.id);
+  assert.equal((await tripAlert()).stamp, t.createdAt);
+  assert(Date.parse((await tripAlert()).stamp) < Date.parse(t.departureAt));
   const suggestions = (kg) =>
     call(
       s,
@@ -144,7 +150,13 @@ async function shipmentJourney() {
   assert(!(await assigned()));
   await call(manager, prefix + 'assign', { shipmentId: receipt.id });
   assert.equal((await assigned()).status, 'received');
+  await call(manager, prefix + 'unassign', { shipmentId: receipt.id });
+  await call(manager, prefix + 'assign', { shipmentId: receipt.id });
   const progress = (await call(c, 'requests')).items[0];
+  assert.deepEqual(
+    progress.journey.map((x) => x.event),
+    ['requested', 'received', 'assigned', 'released', 'assigned'],
+  );
   assert(progress.assigned && !progress.tripId);
   assert.equal((await call(manager, 'requests')).items.find((x) => x.id === id).tripId, t.id);
   const load = { type: 'load', trackingNumber: item.tracking };
@@ -175,6 +187,10 @@ async function shipmentJourney() {
   assert.equal((await scan('load')).duplicate, true);
   await status('in_transit');
   await status('arrived');
+  assert.equal((await tripAlert()).stamp, (await call(d, prefix + 'manifest')).trip.arrivedAt);
+  const beforeScan = await call(null, 'public/track/' + receipt.trackingNumber);
+  assert.equal(beforeScan.journey.at(-1).event, 'vehicle');
+  assert.equal(beforeScan.readyForPickup, false);
   await call(manager, prefix + 'scan', { ...load, type: 'arrive' }, 'POST', 403);
   await scan('arrive');
   const shipment = 'shipments/' + receipt.id + '/';
@@ -186,10 +202,28 @@ async function shipmentJourney() {
   assert(!(await inQueue(b, 'ready')));
   assert(await hasTask(b, 'handover', item.tracking));
   assert(!(await hasTask(a, 'close', t.id)));
+  const arrivalNotice = (await call(c, 'support')).find(
+    (x) => x.kind === 'accepted' && x.title === item.tracking,
+  );
+  assert.equal(arrivalNotice.progress, 'arrived');
+  await call(c, 'support/read', { key: arrivalNotice.key });
   await call(b, shipment + 'accept', {});
+  const readyNotice = (await call(c, 'support')).find(
+    (x) => x.kind === 'ready' && x.title === item.tracking,
+  );
+  assert.equal(readyNotice.seen, false);
+  assert.notEqual(readyNotice.key, arrivalNotice.key);
   assert(!(await hasTask(b, 'handover', item.tracking)));
   assert(await hasTask(b, 'deliver', item.tracking));
   assert(await hasTask(a, 'close', t.id));
+  assert.equal((await vehicleState()).committed, false);
+  const deliveryTask = (await call(b, 'reports/tasks')).find(
+    (x) => x.kind === 'deliver' && x.ref === item.tracking,
+  );
+  assert.equal(
+    Date.parse(deliveryTask.since),
+    Date.parse((await track()).journey.at(-1).changedAt),
+  );
   assert(!(await hasTask(b, 'close', t.id)));
   assert(!(await inQueue(b, 'pending')));
   assert(await inQueue(b, 'ready'));
@@ -206,6 +240,25 @@ async function shipmentJourney() {
   const final = (await call(c, 'requests')).items[0];
   assert.equal(final.progress, 'delivered');
   assert.equal(final.rating, 5);
+  const journey = (await track()).journey;
+  assert.deepEqual(
+    journey.map((x) => x.event),
+    [
+      'requested',
+      'received',
+      'assigned',
+      'released',
+      'assigned',
+      'loaded',
+      'in_transit',
+      'vehicle',
+      'arrived',
+      'custody',
+      'delivered',
+    ],
+  );
+  assert(journey.every((x) => Object.keys(x).sort().join(',') === 'changedAt,event'));
+  assert.deepEqual(final.journey, journey);
   const reportPath = 'reports/branch-daily?branchId=' + toBranchId;
   const report = await call(a, reportPath),
     entry = report.collections.find((x) => x.trackingNumber === item.tracking);
@@ -259,6 +312,52 @@ async function shipmentJourney() {
   assert((await suggestions(4)).some((x) => x.id === created.id));
   const heavy = await call(manager, 'shipments', { ...data, weightKg: 20000 });
   assert.equal((await call(manager, 'quick-dispatch/' + heavy.id)).reason, 'vehicle');
+  for (const status of ['issue', 'received', 'returned']) {
+    await call(
+      manager,
+      'shipments/' + heavy.id + '/status',
+      { status, note: 'تفاصيل خاصة' },
+      'PATCH',
+    );
+  }
+  const direct = await call(null, 'public/track/' + heavy.trackingNumber);
+  assert.deepEqual(
+    direct.journey.map((x) => x.event),
+    ['received', 'issue', 'received', 'returned'],
+  );
+  assert(!JSON.stringify(direct).includes('تفاصيل خاصة'));
+  const r1 = await call(c, 'requests', data),
+    r2 = await call(c, 'requests', data);
+  await call(c, 'requests/' + r1.id + '/close', {});
+  await call(manager, 'requests/' + r2.id + '/close', { reason: 'غير مناسب' });
+  assert.deepEqual(
+    (await call(c, 'requests')).items.slice(0, 2).map((x) => [x.id, x.status]),
+    [
+      [r2.id, 'rejected'],
+      [r1.id, 'cancelled'],
+    ],
+  );
+  // One old active trip and 204 records sharing the exact same creation timestamp.
+  await pool.query(
+    `INSERT INTO trips(company_id,from_branch_id,to_branch_id,driver_id,departure_at,capacity_kg)
+  SELECT company_id,from_branch_id,to_branch_id,driver_id,now()+n*interval '1 day',100
+  FROM trips CROSS JOIN generate_series(1,204) n WHERE id=$1`,
+    [created.id],
+  );
+  const first = await call(d, 'trips?status=scheduled'),
+    last = await call(d, 'trips?status=scheduled&offset=200');
+  assert.equal(first.length, 200);
+  assert.equal(last.length, 4);
+  const ids = [...first, ...last].map((x) => x.id);
+  assert.equal(new Set(ids).size, 204);
+  assert.deepEqual(ids, [...ids].sort().reverse());
+  assert((await call(d, 'trips?offset=200')).some((x) => x.id === created.id));
+  const open = await call(d, 'trips?open=1&offset=200');
+  assert.equal(open.length, 5);
+  assert(open.some((x) => x.id === created.id) && open.every((x) => x.status !== 'closed'));
+  const recent = await call(manager, 'shipments?limit=1&order=newest');
+  assert.equal(recent[0].id, heavy.id);
+  assert.equal((await call(manager, 'shipments?limit=1&offset=1&order=newest'))[0].id, next.id);
 }
 async function pricingJourney() {
   const a = await login('admin'),

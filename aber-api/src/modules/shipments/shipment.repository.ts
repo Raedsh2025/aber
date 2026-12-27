@@ -1,3 +1,4 @@
+import { journeySql } from './journey';
 import type { Queryable } from '../../db/pool';
 import type { ShipmentStatus } from '../../shared/domain/shipmentStatus';
 import type { CreateShipmentBody, ListQuery } from './shipment.schema';
@@ -53,6 +54,7 @@ export interface NewCollection {
 }
 
 export interface TrackingDetails {
+  journey?: { event: string; changedAt: string }[];
   assigned?: boolean;
   readyForPickup?: boolean;
   trackingNumber: string;
@@ -169,10 +171,19 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
         add('(s.tracking_number ILIKE ? OR s.receiver_name ILIKE ?)', `%${filters.search}%`);
       }
 
+      const queue = branchId && (!filters.order || filters.order === 'queue');
+      const order =
+        queue && filters.direction === 'pending'
+          ? "(SELECT min(changed_at) FROM shipment_status_log WHERE shipment_id=s.id AND status='arrived') ASC NULLS LAST"
+          : queue && filters.direction === 'ready'
+            ? 's.accepted_at ASC'
+            : filters.order === 'oldest'
+              ? 's.created_at ASC'
+              : 's.created_at DESC';
       const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
       const { rows } = await db.query<ShipmentDto>(
-        `${SELECT} ${clause} ORDER BY s.created_at DESC LIMIT ${LIST_LIMIT}`,
-        values,
+        `${SELECT} ${clause} ORDER BY ${order},s.id DESC LIMIT ${filters.limit ?? LIST_LIMIT} OFFSET $${values.length + 1}`,
+        [...values, filters.offset ?? 0],
       );
       return rows;
     },
@@ -277,9 +288,10 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
         readyForPickup: boolean;
         status: ShipmentStatus;
         originGovernorate: string;
+        journey: TrackingDetails['journey'];
         destGovernorate: string;
       }>(
-        `SELECT s.id, s.tracking_number AS "trackingNumber", s.status, s.trip_id IS NOT NULL AS assigned, (s.status='arrived' AND s.accepted_at IS NOT NULL) AS "readyForPickup",
+        `SELECT ${journeySql} AS journey,s.id, s.tracking_number AS "trackingNumber", s.status, s.trip_id IS NOT NULL AS assigned, (s.status='arrived' AND s.accepted_at IS NOT NULL) AS "readyForPickup",
                 og.name_ar AS "originGovernorate", dg.name_ar AS "destGovernorate"
            FROM shipments s
            JOIN branches ob ON ob.id = s.origin_branch_id
@@ -306,6 +318,7 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
         readyForPickup: row.readyForPickup,
         originGovernorate: row.originGovernorate,
         destGovernorate: row.destGovernorate,
+        journey: row.journey,
         history: history.rows,
       };
     },

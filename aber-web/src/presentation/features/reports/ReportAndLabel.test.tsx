@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, Link, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '@/domain/entities/User';
 
@@ -266,6 +266,7 @@ it('filters collection totals without changing the report or offering branch sta
   expect(screen.getByText('لا توجد تحصيلات مطابقة')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('حالة التسوية'), { target: { value: 'settled' } });
   expect(screen.getByRole('status').textContent).toContain('2,000');
+  expect(screen.getByText(/إجمالي تحصيلات الفترة/).textContent).toContain('3,000');
   expect(branchDaily).toHaveBeenCalledTimes(1);
 });
 
@@ -321,4 +322,41 @@ it('ignores settlement task parameters for a local branch account', async () => 
   });
   expect(screen.getByText('الملخص').getAttribute('aria-pressed')).toBe('true');
   expect(screen.queryByText('تسجيل التسوية')).toBeNull();
+});
+it('restores branch, dates and selected section when returning to the report', async () => {
+  useAuthStore.setState({ user: user('system_admin') });
+  branchDaily.mockResolvedValue(report);
+  function Away() {
+    const navigate = useNavigate();
+    return <button onClick={() => navigate(-1)}>عودة للتقرير</button>;
+  }
+  render(
+    <MemoryRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <>
+              <Link to="/away">مغادرة التقرير</Link>
+              <BranchReportRoute />
+            </>
+          }
+        />
+        <Route path="/away" element={<Away />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByText('فرع حلب');
+  fireEvent.change(screen.getByLabelText('الفرع'), { target: { value: 'b1' } });
+  fireEvent.change(screen.getByLabelText(/التاريخ/), { target: { value: '2026-11-25' } });
+  fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '7' } });
+  fireEvent.click(await screen.findByText('التحصيل والتسويات'));
+  fireEvent.click(screen.getByText('مغادرة التقرير'));
+  fireEvent.click(screen.getByText('عودة للتقرير'));
+  expect((await screen.findByText('التحصيل والتسويات')).getAttribute('aria-pressed')).toBe('true');
+  expect(branchDaily).toHaveBeenLastCalledWith({
+    branchId: 'b1',
+    date: '2026-11-25',
+    fromDate: '2026-11-19',
+  });
 });

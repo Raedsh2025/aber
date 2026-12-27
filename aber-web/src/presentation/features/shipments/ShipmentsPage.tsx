@@ -38,11 +38,26 @@ export function ShipmentsPage(): JSX.Element {
       ? current
       : '';
   const arrivalQueue = direction === 'pending' || direction === 'ready';
-  const update = (text: string, next: string, scope: string = direction) =>
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('order');
+  const order = raw === 'newest' || raw === 'oldest' ? raw : arrivalQueue ? 'queue' : 'newest';
+  const pageSize = 50;
+  const page = Math.max(1, Math.min(42949673, Math.floor(Number(params.get('page')) || 1)));
+  const update = (
+    text: string,
+    next: string,
+    scope: string = direction,
+    sort: string = scope === direction ? order : '',
+    target = 1,
+  ) =>
     navigate(
       {
         pathname: location.pathname,
         search: new URLSearchParams({
+          ...(target > 1 ? { page: String(target) } : {}),
+          ...(sort && sort !== (scope === 'pending' || scope === 'ready' ? 'queue' : 'newest')
+            ? { order: sort }
+            : {}),
           ...(next ? { status: next } : {}),
           ...(scope ? { direction: scope } : {}),
         }).toString(),
@@ -51,12 +66,21 @@ export function ShipmentsPage(): JSX.Element {
     );
   const debouncedSearch = useDebounce(search);
 
-  const { shipments, loading, error, refresh } = useShipments({
+  const {
+    shipments: results,
+    loading,
+    error,
+    refresh,
+  } = useShipments({
+    order,
+    offset: (page - 1) * pageSize,
+    limit: pageSize + 1,
     direction: direction || undefined,
     search: debouncedSearch || undefined,
     status: arrivalQueue ? undefined : status || undefined,
   });
 
+  const shipments = results.slice(0, pageSize);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -69,7 +93,7 @@ export function ShipmentsPage(): JSX.Element {
         </Link>
       </div>
 
-      <Card className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]">
+      <Card className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr_1fr]">
         {branch && (
           <div
             role="group"
@@ -121,6 +145,19 @@ export function ShipmentsPage(): JSX.Element {
             </option>
           ))}
         </Select>
+        <Select
+          label="ترتيب الشحنات"
+          value={order}
+          onChange={(e) => update(search, status, direction, e.target.value)}
+        >
+          {arrivalQueue && (
+            <option value="queue">
+              {direction === 'pending' ? 'الأقدم وصولاً' : 'الأقدم في العهدة'}
+            </option>
+          )}
+          <option value="newest">الأحدث إصداراً</option>
+          <option value="oldest">الأقدم إصداراً</option>
+        </Select>
         {arrivalQueue ? (
           <p className="col-span-full text-sm font-semibold text-navy-700">
             {direction === 'pending'
@@ -148,18 +185,30 @@ export function ShipmentsPage(): JSX.Element {
 
       <div className="flex flex-wrap items-center gap-3">
         <p role="status" className="flex-1 text-sm text-muted">
-          {loading
-            ? 'جارٍ البحث…'
-            : error
-              ? ''
-              : shipments.length === 200
-                ? 'أحدث 200 نتيجة'
-                : 'عدد النتائج · ' + shipments.length}
+          {loading ? 'جارٍ البحث…' : error ? '' : 'عدد النتائج في الصفحة · ' + shipments.length}
         </p>
-        {(search || status || direction) && (
+        {(page > 1 || results.length > pageSize) && (
+          <nav aria-label="صفحات الشحنات" className="flex items-center gap-3">
+            {[-1, 0, 1].map((delta) =>
+              delta === 0 ? (
+                <span key={delta}>صفحة {page}</span>
+              ) : (
+                <button
+                  key={delta}
+                  className="min-h-11 font-bold text-navy-700 disabled:opacity-40"
+                  disabled={loading || (delta === 1 ? results.length <= pageSize : page === 1)}
+                  onClick={() => update(search, status, direction, order, page + delta)}
+                >
+                  {delta === 1 ? 'التالي' : 'السابق'}
+                </button>
+              ),
+            )}
+          </nav>
+        )}
+        {(search || status || direction || page > 1 || order !== 'newest') && (
           <button
             className="min-h-11 font-semibold text-navy-700 underline"
-            onClick={() => update('', '', '')}
+            onClick={() => update('', '', '', '')}
           >
             مسح الفلاتر
           </button>
@@ -206,6 +255,12 @@ export function ShipmentsPage(): JSX.Element {
                         className="inline-block min-h-11 py-2 font-mono font-bold text-navy-700 after:absolute after:inset-0"
                       >
                         {s.trackingNumber}
+                        <small className="block font-sans text-muted" dir="rtl">
+                          الإصدار ·{' '}
+                          {new Date(s.createdAt).toLocaleDateString('ar-SY-u-nu-latn', {
+                            timeZone: 'Asia/Damascus',
+                          })}
+                        </small>
                       </Link>
                     </td>
 

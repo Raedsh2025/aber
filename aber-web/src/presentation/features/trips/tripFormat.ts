@@ -1,6 +1,7 @@
 import type { Branch } from '@/domain/entities/Branch';
 
 export const dateTimeFormatter = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
+  timeZone: 'Asia/Damascus',
   dateStyle: 'medium',
   timeStyle: 'short',
 });

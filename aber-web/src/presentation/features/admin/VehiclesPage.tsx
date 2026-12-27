@@ -27,7 +27,11 @@ export function VehiclesPage(): JSX.Element {
   const [query, setQuery] = useState('');
   const filtered = items.filter(
     (v) =>
-      (!state || v.isActive === (state === 'active')) &&
+      (state === 'available'
+        ? v.isActive && v.committed === false
+        : state === 'committed'
+          ? v.committed === true
+          : !state || v.isActive === (state === 'active')) &&
       v.capacityKg >= Number(capacity) &&
       v.plateNumber.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -107,6 +111,8 @@ export function VehiclesPage(): JSX.Element {
         <Select label="حالة المركبة" value={state} onChange={(e) => setState(e.target.value)}>
           <option value="">كل الحالات</option>
           <option value="active">نشطة</option>
+          <option value="available">متاحة دون ارتباط</option>
+          <option value="committed">مرتبطة برحلة</option>
           <option value="inactive">متوقفة</option>
         </Select>
         <Input
@@ -149,7 +155,18 @@ export function VehiclesPage(): JSX.Element {
               >
                 {v.isActive ? 'نشطة' : 'متوقفة'}
               </span>
-              <EditRecord kind="vehicle" item={v} refresh={refresh} />
+              {v.committed ? (
+                <span className="rounded-md bg-gold-100 px-2 py-1 text-sm font-bold">
+                  مرتبطة برحلة · التعديل بعد انتهاء الارتباط
+                </span>
+              ) : (
+                <>
+                  {v.isActive && v.committed === false && (
+                    <span className="text-sm font-bold text-success">متاحة دون ارتباط</span>
+                  )}
+                  <EditRecord kind="vehicle" item={v} refresh={refresh} />
+                </>
+              )}
             </Card>
           ))}
         </div>

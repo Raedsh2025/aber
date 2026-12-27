@@ -28,7 +28,7 @@ export interface TripRepository {
   setAssignment(tripId: string, shipmentId: string, assign: boolean): Promise<Trip>;
   updateResources(tripId: string, body: TripResources): Promise<Trip>;
   create(input: CreateTripInput): Promise<Trip>;
-  list(status?: TripStatus): Promise<Trip[]>;
+  list(status?: TripStatus, openOnly?: boolean): Promise<Trip[]>;
   getManifest(tripId: string): Promise<Manifest>;
   scan(tripId: string, trackingNumber: string, type: ScanType): Promise<ScanResult>;
   changeStatus(tripId: string, status: TripStatus): Promise<Trip>;

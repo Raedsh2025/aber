@@ -1,3 +1,6 @@
+import { useListState } from '../../hooks/useListState';
+import { sortTrips } from '../trips/tripOrder';
+import { TripOrder } from '../trips/TripOrder';
 import { DirectoryHeader, FormDialog } from '../../components/ui/Directory';
 import { ViewSwitch } from '../../components/ui/ViewSwitch';
 import { RouteMap } from './RouteMap';
@@ -20,10 +23,16 @@ import { useBranchList, useStaffList, useTripList, useVehicleList } from './hook
 import { ListState } from './ListState';
 
 export function AdminTripsPage(): JSX.Element {
-  const [view, setView] = useState<'all' | 'open' | 'attention' | 'closed'>('open');
+  const [{ view, query, filter, order, limit }, change] = useListState({
+    view: 'open' as 'all' | 'open' | 'attention' | 'closed',
+    query: '',
+    filter: '',
+    limit: 50,
+    order: 'newest',
+  });
+  const [created, setCreated] = useState<string>();
   const [creating, setCreating] = useState(false);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('');
+
   const trips = useTripList();
   const branches = useBranchList();
   const vehicles = useVehicleList();
@@ -57,32 +66,34 @@ export function AdminTripsPage(): JSX.Element {
         : view === 'closed'
           ? trips.items.filter((t) => t.status === 'closed')
           : trips.items;
-  const visible = rows.filter(
-    (t) =>
-      (!filter ||
-        t.status === filter ||
-        (filter === 'alert' && !!t.dispatchAlert) ||
-        (filter === 'declined' && !!t.declineReason)) &&
-      [
-        branchName(branches.items, t.fromBranchId),
-        branchName(branches.items, t.toBranchId),
-        names.get(t.driverId ?? ''),
-        plates.get(t.vehicleId ?? ''),
-        t.id,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+  const visible = sortTrips(
+    rows.filter(
+      (t) =>
+        (!filter ||
+          t.status === filter ||
+          (filter === 'alert' && !!t.dispatchAlert) ||
+          (filter === 'declined' && !!t.declineReason)) &&
+        [
+          branchName(branches.items, t.fromBranchId),
+          branchName(branches.items, t.toBranchId),
+          names.get(t.driverId ?? ''),
+          plates.get(t.vehicleId ?? ''),
+          t.id,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    ),
+    order,
   );
   const onSubmit = (form: CreateTripForm): Promise<void> =>
     save
       .run(form)
-      .then(() => {
+      .then((trip) => {
+        setCreated(trip?.id);
         reset();
         setCreating(false);
-        setView('open');
-        setFilter('');
-        setQuery('');
+        change({ view: 'open', filter: '', query: '', order: 'newest' });
       })
       .catch(() => undefined);
 
@@ -202,8 +213,7 @@ export function AdminTripsPage(): JSX.Element {
         label="عرض الرحلات"
         value={view}
         onChange={(v) => {
-          setView(v);
-          setFilter('');
+          change({ view: v, filter: '' });
         }}
         options={[
           { value: 'open', label: 'غير المغلقة (' + open.length + ')' },
@@ -212,16 +222,21 @@ export function AdminTripsPage(): JSX.Element {
           { value: 'all', label: 'الكل (' + trips.items.length + ')' },
         ]}
       />
-      <Card className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
+      <Card className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
         <Input
           type="search"
           label="البحث في الرحلات"
           placeholder="الفرع، السائق، رقم المركبة أو الرحلة"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => change({ query: e.target.value })}
         />
+        <TripOrder value={order} change={(order) => change({ order })} />
         {view !== 'closed' && (
-          <Select label="حالة الرحلة" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <Select
+            label="حالة الرحلة"
+            value={filter}
+            onChange={(e) => change({ filter: e.target.value })}
+          >
             <option value="">كل الحالات</option>
             <option value="alert">بلاغات مفتوحة</option>
             <option value="declined">اعتذارات السائقين</option>
@@ -237,8 +252,7 @@ export function AdminTripsPage(): JSX.Element {
         <Button
           variant="secondary"
           onClick={() => {
-            setFilter('');
-            setQuery('');
+            change({ filter: '', query: '' });
           }}
         >
           مسح الفلاتر
@@ -261,6 +275,22 @@ export function AdminTripsPage(): JSX.Element {
           تحديث الرحلات
         </button>
       </div>
+      {created && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-4 font-bold text-navy-900"
+        >
+          <span>
+            أُضيفت الرحلة <bdi>{created.slice(0, 8)}</bdi>
+          </span>
+          <Link className="py-3 underline" to={'/admin/trips/' + created}>
+            فتح الكشف
+          </Link>
+          <button className="min-h-11" onClick={() => setCreated(undefined)}>
+            إغلاق
+          </button>
+        </div>
+      )}
       <RouteMap trips={visible} branches={branches.items} />
       <ListState
         loading={trips.loading}
@@ -271,7 +301,7 @@ export function AdminTripsPage(): JSX.Element {
       >
         <Card flush>
           <ul>
-            {visible.map((t) => (
+            {visible.slice(0, limit).map((t) => (
               <li
                 key={t.id}
                 className="grid items-center gap-3 wrap-anywhere lg:grid-cols-[1.4fr_0.85fr_1.25fr] border-b border-line/70 px-4 py-3 last:border-b-0"
@@ -283,6 +313,11 @@ export function AdminTripsPage(): JSX.Element {
                     {branchName(branches.items, t.toBranchId)}
                   </p>
                   <p className="flex flex-wrap gap-x-3 text-small text-muted">
+                    {t.createdAt && (
+                      <span className="text-xs text-muted">
+                        الإنشاء · {dateTimeFormatter.format(new Date(t.createdAt))}
+                      </span>
+                    )}
                     <span>الانطلاق · {dateTimeFormatter.format(new Date(t.departureAt))}</span>
                     <span>
                       المتبقي {t.freeKg} من {t.capacityKg} كغ
@@ -357,6 +392,14 @@ export function AdminTripsPage(): JSX.Element {
           </ul>
         </Card>
       </ListState>
+      {visible.length > limit && (
+        <button
+          className="min-h-11 w-full rounded-md bg-tint font-bold text-navy-700"
+          onClick={() => change({ limit: limit + 50 })}
+        >
+          عرض المزيد من الرحلات ({visible.length - limit})
+        </button>
+      )}{' '}
     </div>
   );
 }

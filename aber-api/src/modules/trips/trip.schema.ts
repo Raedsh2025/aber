@@ -37,7 +37,11 @@ export const scanBody = z.object({
   type: z.enum(['load', 'arrive']),
 });
 
-export const tripListQuery = z.object({ status: tripStatusEnum.optional() });
+export const tripListQuery = z.object({
+  open: z.literal('1').optional(),
+  offset: z.coerce.number().int().min(0).max(2147483647).optional(),
+  status: tripStatusEnum.optional(),
+});
 export const suggestQuery = z.object({
   originBranchId: z.uuid(),
   destBranchId: z.uuid(),

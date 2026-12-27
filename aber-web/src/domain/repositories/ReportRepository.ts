@@ -7,6 +7,7 @@ export interface BranchDailyQuery {
 }
 
 export interface Task {
+  since?: string | null;
   kind: string;
   ref: string;
   label: string;

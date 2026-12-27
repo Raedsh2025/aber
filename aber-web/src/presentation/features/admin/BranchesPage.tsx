@@ -23,9 +23,11 @@ export function BranchesPage(): JSX.Element {
   const { items, loading, error, refresh } = useBranchList();
   const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
+  const [missing, setMissing] = useState(false);
   const [filter, setFilter] = useState('');
 
   const clear = () => {
+    setMissing(false);
     setQuery('');
     setFilter('');
   };
@@ -49,6 +51,7 @@ export function BranchesPage(): JSX.Element {
 
   const visible = items.filter(
     (b) =>
+      (!missing || !b.address?.trim()) &&
       (!filter || b.governorateCode === filter) &&
       [b.name, b.address, b.governorateName]
         .join(' ')
@@ -133,6 +136,10 @@ export function BranchesPage(): JSX.Element {
             </option>
           ))}
         </Select>
+        <label className="inline-flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={missing} onChange={(e) => setMissing(e.target.checked)} />
+          دون عنوان ({items.filter((b) => !b.address?.trim()).length})
+        </label>
       </DirectoryFilters>
       <ListState
         loading={loading}

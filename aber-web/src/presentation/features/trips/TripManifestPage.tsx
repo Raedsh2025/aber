@@ -413,7 +413,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
             {shipments.length === 0 ? (
               <EmptyState title="لا توجد شحنات مسندة لهذه الرحلة" />
             ) : (
-              <ul>
+              <ul className="flex flex-col print:block">
                 {!count && (
                   <li className="no-print p-5 text-muted">
                     {!query && active === 'scan'
@@ -427,6 +427,11 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                   <li
                     key={row.id}
                     className={
+                      (row.status === 'issue' ||
+                      pending.has(row.trackingNumber) ||
+                      needsCustody(row)
+                        ? 'order-first '
+                        : '') +
                       (matches(row) ? 'flex ' : 'hidden print:flex ') +
                       'min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3 last:border-b-0'
                     }

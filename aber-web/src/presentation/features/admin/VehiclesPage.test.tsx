@@ -72,3 +72,28 @@ it('combines capacity and activation filters and resets both', async () => {
   expect(screen.getByText('AB01')).toBeTruthy();
   expect(screen.getByText('AB02')).toBeTruthy();
 });
+it('distinguishes uncommitted active vehicles from reserved or inactive ones', async () => {
+  listVehicles.mockResolvedValueOnce(
+    [
+      ['free', true, false],
+      ['busy', true, true],
+      ['off', false, false],
+    ].map(([id, isActive, committed]) => ({
+      id,
+      plateNumber: id,
+      isActive,
+      committed,
+      capacityKg: 100,
+    })),
+  );
+  render(<VehiclesPage />);
+  await screen.findByText('busy');
+  const select = screen.getByLabelText('حالة المركبة');
+  fireEvent.change(select, { target: { value: 'available' } });
+  expect(screen.getByText('free')).toBeTruthy();
+  expect(screen.queryByText('off')).toBeNull();
+  expect(screen.queryByText('busy')).toBeNull();
+  fireEvent.change(select, { target: { value: 'committed' } });
+  expect(screen.getByText('busy')).toBeTruthy();
+  expect(screen.queryByText('free')).toBeNull();
+});

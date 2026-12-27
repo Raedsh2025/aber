@@ -126,12 +126,17 @@ export function TrackPage() {
                 {result.originGovernorate} ← {result.destGovernorate} · توقيت دمشق
               </p>
               <p className="mb-5 rounded-md bg-tint p-3 font-semibold text-navy-900">
-                {customerStep(result.status, result.assigned, result.readyForPickup)}
+                {customerStep(
+                  result.status,
+                  result.assigned,
+                  result.readyForPickup,
+                  result.journey?.some((x) => x.event === 'vehicle'),
+                )}
               </p>
               <div className="mb-6">
                 <ShipmentProgress shipment={{ status: result.status, tracking: result }} />
               </div>
-              <Timeline items={result.history} />
+              <Timeline items={result.journey?.length ? result.journey : result.history} />
             </Card>
           </div>
         )}

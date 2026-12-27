@@ -1,5 +1,10 @@
 import type { ShipmentStatus } from '@/domain/entities/Shipment';
-export function customerStep(status: ShipmentStatus, assigned = false, ready = false) {
+export function customerStep(
+  status: ShipmentStatus,
+  assigned = false,
+  ready = false,
+  vehicleArrived = false,
+) {
   switch (status) {
     case 'received':
       return assigned
@@ -8,6 +13,7 @@ export function customerStep(status: ShipmentStatus, assigned = false, ready = f
     case 'loaded':
       return 'تم تحميل الشحنة بانتظار انطلاق الرحلة.';
     case 'in_transit':
+      if (vehicleArrived) return 'وصلت المركبة إلى فرع الوجهة، بانتظار مطابقة الطرد عند التفريغ.';
       return 'غادرت الشحنة فرع الإرسال وهي في الطريق إلى فرع الوجهة.';
     case 'arrived':
       return ready

@@ -1,3 +1,4 @@
+import { useListState } from '../../hooks/useListState';
 import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
@@ -38,31 +39,47 @@ const reviewSchema = z.object({
 });
 type Review = z.infer<typeof reviewSchema>;
 
+type ReportFilters = { date: string; period: number; branchId: string; section: Section };
 export function BranchReportRoute() {
+  const [saved, remember] = useListState<Partial<ReportFilters>>({});
   const [params] = useSearchParams();
   const review = reviewSchema.safeParse(Object.fromEntries(params));
   return (
     <BranchDailyReportPage
       key={params.toString()}
+      saved={saved}
+      remember={remember}
       review={review.success ? review.data : undefined}
     />
   );
 }
 
-export function BranchDailyReportPage({ review }: { review?: Review }): JSX.Element {
+export function BranchDailyReportPage({
+  review,
+  saved,
+  remember,
+}: {
+  review?: Review;
+  saved?: Partial<ReportFilters>;
+  remember?: (patch: Partial<ReportFilters>) => void;
+}): JSX.Element {
   const role = useAuthStore((s) => s.user?.role);
   const isAdmin = role === 'system_admin';
   const task = isAdmin ? review : undefined;
   const branches = useBranchList();
-  const [section, setSection] = useState<Section>(task ? 'collections' : 'summary');
-  const [date, setDate] = useState(task?.date ?? '');
-  const [period, setPeriod] = useState(1);
+  const [section, setSection] = useState<Section>(
+    saved?.section ?? (task ? 'collections' : 'summary'),
+  );
+  const [date, setDate] = useState(saved?.date ?? task?.date ?? '');
+  const [period, setPeriod] = useState(saved?.period ?? 1);
   const end = date || damascusDate(0);
   const fromDate =
     period === 1
       ? undefined
       : new Date(Date.parse(end) - (period - 1) * 86400000).toISOString().slice(0, 10);
-  const [branchId, setBranchId] = useState(task?.branchId ?? '');
+  const [branchId, setBranchId] = useState(
+    isAdmin ? (saved?.branchId ?? task?.branchId ?? '') : '',
+  );
   const [result, setResult] = useState<Loaded>(null);
   const [version, setVersion] = useState(0);
   const retry = useCallback(() => {
@@ -98,11 +115,13 @@ export function BranchDailyReportPage({ review }: { review?: Review }): JSX.Elem
     if (value === date) return;
     setResult(null);
     setDate(value);
+    remember?.({ date: value });
   };
   const changeBranch = (value: string): void => {
     if (value === branchId) return;
     setResult(null);
     setBranchId(value);
+    remember?.({ branchId: value });
   };
 
   const report = result && 'report' in result ? result.report : null;
@@ -149,6 +168,7 @@ export function BranchDailyReportPage({ review }: { review?: Review }): JSX.Elem
             onChange={(e) => {
               setResult(null);
               setPeriod(Number(e.target.value));
+              remember?.({ period: Number(e.target.value) });
             }}
           >
             <option value={1}>يوم واحد</option>
@@ -213,7 +233,10 @@ export function BranchDailyReportPage({ review }: { review?: Review }): JSX.Elem
             label="أقسام التقرير"
             value={current}
             options={sections}
-            onChange={setSection}
+            onChange={(section) => {
+              setSection(section);
+              remember?.({ section });
+            }}
           />
           <div className={panel('summary')}>
             {report.shipmentsCount === 0 && report.collectedCod === 0 ? (

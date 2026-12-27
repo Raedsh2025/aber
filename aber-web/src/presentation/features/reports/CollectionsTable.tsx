@@ -29,7 +29,10 @@ export function CollectionsTable({ rows, canSettle, onSaved, pendingOnly }: Prop
     (!status || row.settled === (status === 'settled')) &&
     row.trackingNumber.toUpperCase().includes(search.trim().toUpperCase());
   const visible = rows.filter(matches);
-  const total = visible.reduce((sum, row) => sum + Math.round(row.amount * 100), 0) / 100;
+  const sumAmounts = (entries: CollectionEntry[]) =>
+    entries.reduce((sum, row) => sum + Math.round(row.amount * 100), 0) / 100;
+  const total = sumAmounts(visible);
+  const fullTotal = sumAmounts(rows);
   const [selected, setSelected] = useState<CollectionEntry | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -55,6 +58,9 @@ export function CollectionsTable({ rows, canSettle, onSaved, pendingOnly }: Prop
       </h3>
       <p className="mb-3 text-sm text-muted">
         حسب يوم التحصيل · المبالغ المعلّقة أولاً · {rows.length} عملية
+        <strong className="mt-2 block text-navy-900">
+          إجمالي تحصيلات الفترة · {money.format(fullTotal)} ل.س
+        </strong>
       </p>
       <div className="no-print mb-4 grid items-end gap-3 sm:grid-cols-2">
         <Input
