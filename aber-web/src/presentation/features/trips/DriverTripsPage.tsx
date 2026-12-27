@@ -109,7 +109,7 @@ function TripCard({
         )}
         <div className="mt-auto h-2 overflow-hidden rounded-full bg-tint" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-all duration-700"
+            className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-[width] duration-[240ms]"
             style={{ width: `${usedPercent}%` }}
           />
         </div>

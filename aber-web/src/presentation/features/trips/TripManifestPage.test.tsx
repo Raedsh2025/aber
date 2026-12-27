@@ -80,10 +80,13 @@ it('blocks closure while a scan is missing', async () => {
 });
 it('allows a manager to confirm closure after reconciliation', async () => {
   show('system_admin', []);
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   advance.mockResolvedValue({});
   fireEvent.click(await screen.findByRole('button', { name: 'إغلاق الرحلة' }));
-  expect(advance).toHaveBeenCalledWith(expect.objectContaining({ id: 'trip' }));
+  expect(advance).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'تأكيد الإغلاق' }));
+  await waitFor(() =>
+    expect(advance).toHaveBeenCalledWith(expect.objectContaining({ id: 'trip' })),
+  );
 });
 it('never offers closure to the driver', async () => {
   show('line_driver', []);

@@ -108,18 +108,15 @@ describe('ShipmentDetailPage status actions', () => {
       shipments: [shipment('received')],
     });
     scan.mockResolvedValue({ duplicate: false });
-    const confirm = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
     renderPage('o');
     const load = await screen.findByText('تأكيد تحميل الشحنة');
     fireEvent.click(load);
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
     expect(scan).not.toHaveBeenCalled();
     fireEvent.click(load);
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد التحميل' }));
     await screen.findByText(/تم التحميل. يؤكد السائق/);
     expect(scan).toHaveBeenCalledWith('t1', 'AB260000001', 'load');
-    confirm.mockRestore();
   });
   it('offers only the last stage for incident resolution', async () => {
     const s = shipment('issue');

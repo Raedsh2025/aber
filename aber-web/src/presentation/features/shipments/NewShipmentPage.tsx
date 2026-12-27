@@ -2,7 +2,7 @@ import { TripAssignment } from './TripAssignment';
 import { isBranchRole } from '@/domain/entities/User';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState, type JSX } from 'react';
-import { Printer } from 'lucide-react';
+import { Package, Printer, ReceiptText, Route, Users } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import {
@@ -179,7 +179,9 @@ export function NewShipmentPage(): JSX.Element {
         className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(285px,0.5fr)]"
       >
         <Card className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <h2 className="font-bold text-navy-700 sm:col-span-2">١ · مسار الشحنة</h2>
+          <h2 className="flex items-center gap-2 font-bold text-navy-700 sm:col-span-2">
+            <Route size={19} aria-hidden="true" />١ · مسار الشحنة
+          </h2>
           <Select
             label="فرع الانطلاق"
             disabled={Boolean(lockedOrigin)}
@@ -202,8 +204,8 @@ export function NewShipmentPage(): JSX.Element {
             <option value="">اختر الفرع</option>
             {options(originId)}
           </Select>
-          <h2 className="border-t border-line pt-4 font-bold text-navy-700 sm:col-span-2">
-            ٢ · بيانات التواصل
+          <h2 className="border-t border-line pt-4 flex items-center gap-2 font-bold text-navy-700 sm:col-span-2">
+            <Users size={19} aria-hidden="true" />٢ · بيانات التواصل
           </h2>
           <Input
             label="اسم المرسل"
@@ -231,8 +233,8 @@ export function NewShipmentPage(): JSX.Element {
             error={errors.receiverPhone?.message}
             {...register('receiverPhone')}
           />
-          <h2 className="border-t border-line pt-4 font-bold text-navy-700 sm:col-span-2">
-            ٣ · البضاعة والتحصيل
+          <h2 className="border-t border-line pt-4 flex items-center gap-2 font-bold text-navy-700 sm:col-span-2">
+            <Package size={19} aria-hidden="true" />٣ · البضاعة والتحصيل
           </h2>
           <Select label="نوع البضاعة" error={errors.goodsType?.message} {...register('goodsType')}>
             {GOODS.map((g) => (
@@ -263,7 +265,10 @@ export function NewShipmentPage(): JSX.Element {
           </div>
         </Card>
         <Card variant="highlight" className="grid min-w-0 gap-4 lg:sticky lg:top-5">
-          <h2 className="text-lg font-bold text-navy-900">مراجعة الشحنة</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-navy-900">
+            <ReceiptText size={20} aria-hidden="true" />
+            مراجعة الشحنة
+          </h2>
           <dl className="grid gap-3 text-sm">
             {[
               ['من', origin?.name ?? 'اختر فرع الانطلاق أولًا'],
@@ -288,7 +293,10 @@ export function NewShipmentPage(): JSX.Element {
               </div>
             ))}
           </dl>
-          <div aria-live="polite" className="rounded-lg bg-tint p-4 text-sm text-navy-700">
+          <div
+            aria-live="polite"
+            className="rounded-lg border-s-4 border-navy-700 bg-tint p-4 text-sm text-navy-700 tabular-nums"
+          >
             {!previewQuery &&
               (from && from === to
                 ? 'التسعير المسبق متاح بين محافظتين مختلفتين.'

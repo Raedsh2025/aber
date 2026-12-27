@@ -26,9 +26,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? messageId : undefined}
         className={clsx(
-          'h-11 rounded-md border bg-surface px-3 text-ink transition',
-          'focus:border-gold-500 focus:outline-2 focus:outline-gold-500/40',
-          error ? 'border-danger' : 'border-line',
+          'h-11 rounded-md border bg-surface px-3 text-ink',
+          'transition-colors duration-150 focus:outline-2 focus:outline-offset-2 focus:outline-focus disabled:bg-tint',
+          error
+            ? 'border-danger'
+            : 'border-control enabled:hover:border-navy-700 focus:border-focus',
           className,
         )}
         {...rest}

@@ -93,7 +93,7 @@ export function StatusChart({ counts, linkToShipments }: StatusChartProps): JSX.
             )}
             <span className="h-2 flex-1 overflow-hidden rounded-full bg-tint">
               <span
-                className={`block h-full rounded-full ${BAR_COLOR[s]} transition-all duration-700`}
+                className={`block h-full rounded-full ${BAR_COLOR[s]} transition-[width] duration-[240ms]`}
                 style={{ width: `${total ? ((counts[s] ?? 0) / total) * 100 : 0}%` }}
               />
             </span>

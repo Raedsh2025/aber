@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { useState, type FormEvent } from 'react';
 import { Pencil } from 'lucide-react';
 import { branchRepository, staffRepository, vehicleRepository } from '@/app/container';
@@ -42,6 +43,7 @@ async function update(props: RecordProps, data: FormData) {
 }
 
 export function EditRecord(props: RecordProps) {
+  const { ask, confirmation } = useConfirmation();
   const [open, setOpen] = useState(false);
   const title = titles[props.kind];
   const name =
@@ -51,16 +53,18 @@ export function EditRecord(props: RecordProps) {
         ? props.item.name
         : props.item.plateNumber;
   const save = useSubmit(update, 'تم حفظ التعديلات', props.refresh);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (
       data.has('deactivate') &&
-      !window.confirm(
+      !(await ask(
+        'تعطيل الحساب',
         'تعطيل حساب ' +
           name +
           '؟ سيتوقف وصوله إلى المنصة، وتتطلب إعادة التفعيل مراجعة مدير المنصة.',
-      )
+        true,
+      ))
     )
       return;
     void save
@@ -70,6 +74,7 @@ export function EditRecord(props: RecordProps) {
   }
   return (
     <>
+      {confirmation}
       <Button
         size="sm"
         variant="secondary"

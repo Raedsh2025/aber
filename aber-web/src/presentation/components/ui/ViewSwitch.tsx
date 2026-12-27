@@ -20,7 +20,7 @@ export function ViewSwitch<T extends string>({ label, value, options, onChange }
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="min-h-11 flex-1 basis-28 rounded-lg px-2 py-1 text-sm font-bold text-navy-700 hover:bg-tint aria-pressed:bg-navy-900 aria-pressed:text-white"
+          className="min-h-11 flex-1 basis-28 rounded-lg px-2 py-1 text-sm font-bold text-navy-700 transition-colors duration-150 aria-[pressed=false]:hover:bg-tint aria-pressed:shadow-card aria-pressed:bg-navy-900 aria-pressed:text-white"
         >
           {option.label}
         </button>

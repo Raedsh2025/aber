@@ -60,12 +60,14 @@ export function DirectoryFilters({
 }
 
 export function FormDialog({
+  compact = false,
   title,
   busy,
   onDismiss,
   children,
 }: {
   title: string;
+  compact?: boolean;
   busy: boolean;
   onDismiss: () => void;
   children: ReactNode;
@@ -84,6 +86,7 @@ export function FormDialog({
   return (
     <dialog
       ref={ref}
+      style={compact ? { maxWidth: '28rem' } : undefined}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();
@@ -99,7 +102,7 @@ export function FormDialog({
           aria-label="إغلاق"
           type="button"
           disabled={busy}
-          className="rounded-md p-2 text-muted hover:bg-tint"
+          className="grid size-11 shrink-0 place-items-center rounded-md text-muted hover:bg-tint"
           onClick={onDismiss}
         >
           <X size={20} />

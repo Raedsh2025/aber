@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { useState } from 'react';
 import { shipmentRepository } from '@/app/container';
 import { Button } from '@/presentation/components/ui/Button';
@@ -17,15 +18,18 @@ export function AcceptShipment({
   shipment: Pick<Shipment, 'id' | 'trackingNumber'>;
   reload: () => void;
 }) {
+  const { ask, confirmation } = useConfirmation();
   const save = useSubmit(accept, 'تم تأكيد استلام الشحنة', reload);
   return (
     <div className="no-print">
+      {confirmation}
       <Button
         size="sm"
         loading={save.loading}
-        onClick={() => {
+        onClick={async () => {
           if (
-            window.confirm(
+            await ask(
+              'تأكيد الاستلام',
               'هل استلمت الشحنة ' + shipment.trackingNumber + ' فعلياً من السائق وطابقت البوليصة؟',
             )
           )
