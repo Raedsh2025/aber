@@ -10,7 +10,7 @@ import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
 import { computeShipmentStats } from '@/domain/services/shipmentStats';
 import { Card } from '@/presentation/components/ui/Card';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
-import { Spinner } from '@/presentation/components/ui/Spinner';
+import { StatsLoading } from '@/presentation/components/ui/StatsLoading';
 import { StatCard } from '@/presentation/components/ui/StatCard';
 import { StatusChart } from '@/presentation/components/ui/StatusChart';
 import { useAuthStore } from '@/presentation/stores/authStore';
@@ -20,28 +20,33 @@ const numberFormatter = new Intl.NumberFormat('en-US');
 
 function ShipmentOverview(): JSX.Element {
   const { shipments, loading, error, refresh } = useShipments();
-  if (loading) return <Spinner />;
+  if (loading) return <StatsLoading cards={4} />;
   if (error) return <ErrorState message={error} onRetry={() => void refresh()} />;
   const stats = computeShipmentStats(shipments);
 
   return (
     <>
-      <h2 className="text-lg font-extrabold text-navy-900">ملخّص الشحنات</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-extrabold text-navy-900">ملخّص الشحنات</h2>
+        {shipments.length >= 200 && (
+          <p className="text-sm text-muted">تستند المؤشرات إلى أحدث 200 شحنة متاحة لك.</p>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           label="إجمالي المعروض"
-          value={numberFormatter.format(stats.total)}
+          value={stats.total}
           icon={<Package />}
         />
         <StatCard
           label="في الطريق"
-          value={numberFormatter.format(stats.inTransit)}
+          value={stats.inTransit}
           icon={<Truck />}
           accent="warning"
         />
         <StatCard
           label="سُلّمت"
-          value={numberFormatter.format(stats.delivered)}
+          value={stats.delivered}
           icon={<CheckCircle2 />}
           accent="success"
         />
@@ -68,7 +73,7 @@ function ShipmentOverview(): JSX.Element {
               key={s.id}
               state={{ dashboard: true }}
               to={'/branch/shipments/' + encodeURIComponent(s.trackingNumber)}
-              className="flex items-center gap-3 border-b border-line/70 px-5 py-3 last:border-0 hover:bg-tint"
+              className="dashboard-row flex items-center gap-3 border-b border-line/70 px-5 py-3 last:border-0 hover:bg-tint"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-navy-900">{s.receiverName}</p>
@@ -77,7 +82,7 @@ function ShipmentOverview(): JSX.Element {
                 </bdi>
               </div>
               <StatusBadge status={s.status} />
-              <ChevronLeft size={17} className="text-muted" />
+              <ChevronLeft size={17} aria-hidden="true" className="text-muted" />
             </Link>
           ))}
         </Card>
@@ -88,9 +93,6 @@ function ShipmentOverview(): JSX.Element {
           </Card>
         </div>
       </div>
-      {shipments.length >= 200 && (
-        <p className="text-sm text-muted">تستند المؤشرات إلى أحدث 200 شحنة متاحة لك.</p>
-      )}
     </>
   );
 }

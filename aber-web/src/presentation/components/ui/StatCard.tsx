@@ -1,23 +1,77 @@
 import clsx from 'clsx';
-import type { JSX, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type JSX, type ReactNode } from 'react';
 
 interface StatCardProps {
   label: string;
-  value: string;
+  // Numeric counts animate. Formatted amounts and measurements stay static.
+  value: string | number;
   icon: ReactNode;
   accent?: 'navy' | 'gold' | 'success' | 'warning';
 }
 
 const accents = {
-  navy: 'bg-navy-900/10 text-navy-900',
-  gold: 'bg-gold-500/15 text-gold-500',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
+  navy: 'bg-gradient-to-br from-sky-100 to-slate-100 text-navy-700',
+  gold: 'bg-gradient-to-br from-amber-100 to-gold-100 text-[#755511]',
+  success: 'bg-gradient-to-br from-emerald-100 to-emerald-50 text-[#176640]',
+  warning: 'bg-gradient-to-br from-orange-100 to-amber-50 text-warning-ink',
 };
+
+const integer = new Intl.NumberFormat('en-US');
+
+function Count({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (
+      !node ||
+      !('IntersectionObserver' in window) ||
+      value < 2 ||
+      !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+    )
+      return;
+
+    let frame: number | undefined;
+    const start = () => {
+      const startTime = performance.now();
+      const tick = (time: number) => {
+        const progress = Math.max(0, Math.min(1, (time - startTime) / 480));
+        if (progress === 1) {
+          delete node.dataset.count;
+          return;
+        }
+        node.dataset.count = integer.format(Math.floor(value * (1 - (1 - progress) ** 3)));
+        frame = requestAnimationFrame(tick);
+      };
+      tick(startTime);
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        start();
+      }
+    });
+    node.dataset.count = '0';
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      delete node.dataset.count;
+    };
+  }, [value]);
+
+  return (
+    <span className="stat-count relative block">
+      <span>{integer.format(value)}</span>
+      <span ref={ref} aria-hidden="true" className="absolute inset-0" />
+    </span>
+  );
+}
 
 export function StatCard({ label, value, icon, accent = 'navy' }: StatCardProps): JSX.Element {
   return (
-    <div className="animate-rise flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-xl border border-line/80 bg-surface p-4 shadow-card ">
+    <div className="stat-tile animate-rise flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 rounded-xl border border-line/80 bg-surface p-4 shadow-card">
       <span
         aria-hidden="true"
         className={clsx(
@@ -31,9 +85,9 @@ export function StatCard({ label, value, icon, accent = 'navy' }: StatCardProps)
         <p className="text-sm text-muted">{label}</p>
         <p
           dir="ltr"
-          className="text-right text-xl sm:text-2xl wrap-anywhere leading-tight font-extrabold text-navy-900"
+          className="tabular-nums text-right text-xl sm:text-2xl wrap-anywhere leading-tight font-extrabold text-navy-900"
         >
-          {value}
+          {typeof value === 'number' ? <Count value={value} /> : value}
         </p>
       </div>
     </div>

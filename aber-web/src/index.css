@@ -394,3 +394,39 @@ body {
     text-align: end;
   }
 }
+
+@media screen {
+  .dashboard-row {
+    transition: background-color 150ms;
+  }
+  .dashboard-row:focus-visible {
+    outline-offset: -3px;
+    background-color: var(--color-tint);
+  }
+  .dashboard-row > svg {
+    transition: transform 160ms ease-out;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Keep the final text in flow for layout, assistive technology and printing. */
+  @supports selector(:has(*)) {
+    .stat-count:has([data-count]) > :first-child {
+      opacity: 0;
+    }
+    .stat-count [data-count]::before {
+      content: attr(data-count);
+    }
+  }
+  .stat-tile {
+    transition: box-shadow 180ms ease-out;
+  }
+  @media (hover: hover) {
+    .stat-tile:hover {
+      box-shadow: var(--shadow-lift);
+    }
+    .dashboard-row:hover > svg {
+      transform: translateX(-3px);
+    }
+  }
+}

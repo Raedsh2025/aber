@@ -9,7 +9,7 @@ import { Button } from '@/presentation/components/ui/Button';
 import { BarChart } from '@/presentation/components/ui/BarChart';
 import { Card } from '@/presentation/components/ui/Card';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
-import { Spinner } from '@/presentation/components/ui/Spinner';
+import { StatsLoading } from '@/presentation/components/ui/StatsLoading';
 import { StatCard } from '@/presentation/components/ui/StatCard';
 
 type Loaded = { stats: PlatformStats } | { error: string } | null;
@@ -41,7 +41,7 @@ export function SystemStatsPage(): JSX.Element {
     };
   }, [version]);
 
-  if (result === null) return <Spinner />;
+  if (result === null) return <StatsLoading cards={6} />;
   if ('error' in result) return <ErrorState message={result.error} onRetry={retry} />;
   const { stats } = result;
   return (
@@ -56,18 +56,18 @@ export function SystemStatsPage(): JSX.Element {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatCard label="الفروع" value={number.format(stats.branches)} icon={<Building2 />} />
-        <StatCard label="المركبات" value={number.format(stats.vehicles)} icon={<Truck />} />
+        <StatCard label="الفروع" value={stats.branches} icon={<Building2 />} />
+        <StatCard label="المركبات" value={stats.vehicles} icon={<Truck />} />
         <StatCard
           label="المستخدمون"
-          value={number.format(stats.users)}
+          value={stats.users}
           icon={<Users />}
           accent="gold"
         />
-        <StatCard label="الرحلات" value={number.format(stats.trips)} icon={<Route />} />
+        <StatCard label="الرحلات" value={stats.trips} icon={<Route />} />
         <StatCard
           label="الشحنات"
-          value={number.format(stats.shipmentsTotal)}
+          value={stats.shipmentsTotal}
           icon={<Boxes />}
           accent="gold"
         />
@@ -113,7 +113,7 @@ export function SystemStatsPage(): JSX.Element {
         ).map(([label, value]) => (
           <div key={label} className="border-s-2 border-gold-500/60 ps-4">
             <p className="text-sm text-muted">{label}</p>
-            <bdi dir="ltr" className="text-xl font-extrabold text-navy-900">
+            <bdi dir="ltr" className="text-xl font-extrabold text-navy-900 tabular-nums">
               {number.format(value)}
             </bdi>
           </div>

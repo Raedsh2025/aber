@@ -119,7 +119,7 @@ export function Shortcuts({ role }: { role: Office }): JSX.Element {
           <Link
             key={to}
             to={to}
-            className="flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
+            className="dashboard-row flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-tint text-navy-700">
               <Icon size={20} aria-hidden="true" />
@@ -128,7 +128,7 @@ export function Shortcuts({ role }: { role: Office }): JSX.Element {
               <strong className="block text-navy-900">{title}</strong>
               <span className="block text-sm text-muted">{hint}</span>
             </span>
-            <ChevronLeft size={17} className="text-muted" />
+            <ChevronLeft size={17} aria-hidden="true" className="text-muted" />
           </Link>
         ))}
       </div>
