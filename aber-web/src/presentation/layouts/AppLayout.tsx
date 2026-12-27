@@ -161,12 +161,12 @@ export function AppLayout(): JSX.Element {
     .flatMap((g) => g.items)
     .find((link) => pathname === link.to || pathname.startsWith(link.to + '/'));
   return (
-    <div className="min-h-screen bg-tint lg:flex print:block print:bg-white">
+    <div className="min-h-screen bg-page lg:flex print:block print:bg-white">
       <Navigation key={pathname} user={user} />
       <div className="min-w-0 flex-1">
         <header
           className={clsx(
-            'no-print border-b border-line bg-white text-navy-900',
+            'no-print border-b border-line bg-white/80 text-navy-900',
             !search && 'max-lg:hidden',
           )}
         >

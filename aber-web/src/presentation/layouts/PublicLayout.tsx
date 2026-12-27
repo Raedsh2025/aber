@@ -12,7 +12,7 @@ export function PublicLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-page">
+    <div className="min-h-dvh bg-page pt-3 lg:pt-5">
       <PublicHeader login={login} />
       <main className="mx-auto grid max-w-6xl items-center gap-6 p-5 lg:grid-cols-[1fr_1.1fr] lg:gap-12 lg:py-12">
         <section className="overflow-hidden rounded-xl bg-navy-900 text-white shadow-card">

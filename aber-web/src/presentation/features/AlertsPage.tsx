@@ -88,7 +88,7 @@ export function AlertsPage() {
                   {visible.map((x) => (
                     <li
                       key={x.key}
-                      className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4 last:border-b-0"
+                      className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4 last:border-b-0 transition-colors hover:bg-tint"
                     >
                       <Link
                         to={x.link}
@@ -114,7 +114,7 @@ export function AlertsPage() {
                             </>
                           )}
                         </p>
-                        <p className="mt-1 text-sm font-bold text-navy-700">
+                        <p className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-navy-700 underline underline-offset-4">
                           {x.kind === 'trip'
                             ? 'فتح الرحلة'
                             : x.kind === 'complaint'
@@ -128,6 +128,7 @@ export function AlertsPage() {
                         <span className="text-sm text-muted">مقروء</span>
                       ) : (
                         <WorkspaceForm
+                          variant="secondary"
                           label="تحديد كمقروء"
                           submit={() => save('/support/read', { key: x.key })}
                           done={reload}

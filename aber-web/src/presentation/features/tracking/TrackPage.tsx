@@ -28,22 +28,24 @@ export function TrackPage() {
     if (number.trim() && !loading) void track(number.trim().toUpperCase()).catch(() => undefined);
   };
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-page pt-3 lg:pt-5">
       <PublicHeader />
       <main>
-        <section className="relative isolate overflow-hidden bg-[#f8f6ef]">
+        <section className="tracking-hero relative isolate overflow-hidden lg:-mt-[90px] lg:pt-[90px]">
           <img
-            className="bottom-0 left-0 -z-10 hidden h-full w-[56%] lg:absolute lg:block"
+            className="bottom-0 left-0 -z-10 hidden h-[calc(100%-68px)] w-[56%] max-w-[910px] lg:absolute lg:block"
             alt=""
             src="/journey.svg"
             style={{
               objectFit: 'cover',
-              objectPosition: '60% center',
-              maskImage: 'linear-gradient(to right,black 80%,transparent 99%)',
+              objectPosition: '54% top',
+              maskImage:
+                'linear-gradient(to right,black 68%,transparent 99%),linear-gradient(to bottom,transparent,black 8%,black 89%,transparent)',
+              maskComposite: 'intersect',
             }}
           />
-          <div className="mx-auto flex max-w-[1240px] items-center px-5 py-10 lg:min-h-[clamp(490px,39vw,620px)] lg:px-10">
-            <div className="w-full lg:w-[47%]">
+          <div className="mx-auto flex max-w-[1240px] items-center px-5 py-7 lg:py-10 lg:min-h-[clamp(490px,39vw,620px)] lg:px-10">
+            <div className="hero-copy w-full lg:w-[47%]">
               <p className="flex items-center gap-2 font-bold text-[#8b5b13]">
                 <MapPinned size={20} />
                 الشحن بين المحافظات السورية
@@ -51,7 +53,7 @@ export function TrackPage() {
               <h1 className="mt-4 text-4xl leading-[1.4] font-extrabold text-navy-900 sm:text-5xl lg:text-[clamp(42px,4.2vw,66px)]">
                 شحنتك مع عابر،
                 <br />
-                <span className="text-[#a16a17]">خطوة بخطوة.</span>
+                <span className="text-[#895912]">خطوة بخطوة.</span>
               </h1>
               <p className="mt-4 text-base leading-8 text-[#425871] lg:text-lg">
                 أدخل رقم البوليصة لتعرف آخر حالة لشحنتك، من فرع الإرسال حتى التسليم.
@@ -101,10 +103,14 @@ export function TrackPage() {
               </Link>
             </div>
           </div>
-          <img src="/journey.svg" alt="" className="block w-full lg:hidden" />
+          <img
+            src="/journey.svg"
+            alt=""
+            className="block w-full lg:hidden mask-b-from-85% mask-t-from-90%"
+          />
         </section>
         {result && (
-          <div ref={panel} className="mx-auto mt-6 max-w-4xl px-5">
+          <div ref={panel} className="mx-auto mt-6 max-w-4xl scroll-mt-12 px-5">
             <Card role="status">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-bold text-navy-900">سجل الشحنة</h2>

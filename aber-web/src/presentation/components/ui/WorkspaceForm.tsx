@@ -58,6 +58,7 @@ export function WorkspaceForm({
   done,
   className = 'grid gap-3',
   message = 'تم الحفظ',
+  variant = 'primary',
 }: {
   label: string;
   children?: ReactNode;
@@ -65,6 +66,7 @@ export function WorkspaceForm({
   done: () => void;
   className?: string;
   message?: string;
+  variant?: 'primary' | 'secondary';
 }) {
   const request = useSubmit(submit, message, done);
   return (
@@ -77,7 +79,7 @@ export function WorkspaceForm({
       }}
     >
       {children}
-      <Button type="submit" loading={request.loading}>
+      <Button variant={variant} type="submit" loading={request.loading}>
         {label}
       </Button>
       {request.error && (
