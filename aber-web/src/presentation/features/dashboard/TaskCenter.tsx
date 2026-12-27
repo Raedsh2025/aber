@@ -102,7 +102,7 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
           : path + encodeURIComponent(ref)
       }
       state={{ dashboard: true }}
-      className="flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
+      className="dashboard-row flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
     >
       <span
         className={
