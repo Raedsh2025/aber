@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import type { JSX } from 'react';
 import { tripRepository } from '@/app/container';
 import type { Trip } from '@/domain/entities/Trip';
@@ -17,6 +18,7 @@ export function TripResourcesForm({
   loaded: boolean;
   reload: () => void;
 }): JSX.Element {
+  const { ask, confirmation } = useConfirmation();
   const moving = trip.status === 'in_transit' || trip.status === 'arrived';
   const staff = useStaffList(),
     vehicles = useVehicleList();
@@ -28,9 +30,10 @@ export function TripResourcesForm({
   if (staff.loading || vehicles.loading) return <p>جارٍ تحميل السائقين والمركبات…</p>;
   return (
     <Card className="no-print">
+      {confirmation}
       <form
         className="grid items-end gap-3 sm:grid-cols-3"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           const driverId = String(data.get('driver') || '') || undefined;
@@ -39,11 +42,12 @@ export function TripResourcesForm({
             driverId &&
             driverId !== trip.driverId &&
             trip.driverId &&
-            !window.confirm(
+            !(await ask(
+              'تغيير السائق',
               moving
                 ? 'سيُسحب الوصول من السائق الحالي فوراً. على البديل تأكيد تسلّم العهدة بعد المطابقة الفعلية.'
                 : 'سيُسحب الوصول من السائق الحالي فوراً. على البديل قبول الرحلة وتأكيد الجاهزية.',
-            )
+            ))
           )
             return;
           if (driverId || vehicleId) void save.run({ driverId, vehicleId }).catch(() => undefined);

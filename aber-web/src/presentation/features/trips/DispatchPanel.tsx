@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { tripRepository } from '@/app/container';
@@ -28,6 +29,7 @@ export function DispatchPanel({
   origin: string;
   reload: () => void;
 }) {
+  const { ask, confirmation } = useConfirmation();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const navigate = useNavigate();
   const save = useSubmit(
@@ -71,6 +73,7 @@ export function DispatchPanel({
                 : 'أكّد السائق جاهزيته';
   return (
     <div className="grid gap-2 rounded-lg border border-line bg-white p-3 text-sm">
+      {confirmation}
       <div className="flex flex-wrap justify-between gap-2">
         <strong className={trip.dispatchAlert ? 'text-danger' : 'text-navy-900'}>{label}</strong>
         {trip.plateNumber && (
@@ -131,9 +134,10 @@ export function DispatchPanel({
                 <Button
                   size="sm"
                   loading={save.loading}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
+                      await ask(
+                        readyText,
                         moving
                           ? 'هل المركبة والشحنات في عهدتك فعلياً لهذه الرحلة الجارية؟'
                           : 'هل أنت حاضر في ' +

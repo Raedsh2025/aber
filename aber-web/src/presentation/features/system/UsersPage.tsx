@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { useMemo, useState, type JSX } from 'react';
 import { systemUserRepository } from '@/app/container';
 import { SYSTEM_USER_ROLE_LABEL, type SystemUser } from '@/domain/entities/SystemUser';
@@ -18,6 +19,7 @@ import { useAuthStore } from '@/presentation/stores/authStore';
 
 const loadUsers = () => systemUserRepository.list();
 export function UsersPage(): JSX.Element {
+  const { ask, confirmation } = useConfirmation();
   const currentUser = useAuthStore((s) => s.user);
   const { items, loading, error, refresh } = useRemoteList(loadUsers, 'تعذّر تحميل المستخدمين');
   const [query, setQuery] = useState('');
@@ -52,7 +54,7 @@ export function UsersPage(): JSX.Element {
     const message = active
       ? `هل تريد تفعيل حساب "${user.fullName}"؟`
       : `هل تريد تعطيل حساب "${user.fullName}"؟`;
-    if (!window.confirm(message)) return;
+    if (!(await ask(active ? 'تفعيل الحساب' : 'تعطيل الحساب', message, !active))) return;
     setPendingId(user.id);
     try {
       await change.run({ user, active });
@@ -65,6 +67,7 @@ export function UsersPage(): JSX.Element {
   const activeAdmins = items.filter((x) => x.role === 'system_admin' && x.isActive).length;
   return (
     <div className="flex flex-col gap-4">
+      {confirmation}
       <DirectoryHeader title="إدارة المستخدمين" total={items.length} />
       <DirectoryFilters total={items.length} count={filtered.length} reset={clear}>
         <Input

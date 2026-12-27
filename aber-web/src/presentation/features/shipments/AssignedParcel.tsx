@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { Link } from 'react-router-dom';
 import { tripRepository } from '@/app/container';
 import { SHIPMENT_STATUS_LABEL } from '@/domain/entities/Shipment';
@@ -21,6 +22,7 @@ export function AssignedParcel({
   onAssignment: (target: string | null) => void;
   onLoaded?: () => void;
 }) {
+  const { ask, confirmation } = useConfirmation();
   const { manifest, error, reload } = useManifest(tripId);
   const row = manifest?.shipments.find((s) => s.id === id);
   const trip = manifest?.trip;
@@ -55,6 +57,7 @@ export function AssignedParcel({
   const busy = load.loading || detach.loading;
   return (
     <Card variant="highlight" className="no-print grid gap-3">
+      {confirmation}
       <div className="flex items-center justify-between">
         <strong>الرحلة المسندة</strong>
         <button onClick={reload}>تحديث</button>
@@ -81,8 +84,13 @@ export function AssignedParcel({
               <Button
                 loading={load.loading}
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm('هل حُمّل الطرد ' + row.trackingNumber + ' فعليًا على المركبة؟'))
+                onClick={async () => {
+                  if (
+                    await ask(
+                      'تأكيد التحميل',
+                      'هل حُمّل الطرد ' + row.trackingNumber + ' فعليًا على المركبة؟',
+                    )
+                  )
                     void load.run(row.trackingNumber).catch(reload);
                 }}
               >
@@ -93,8 +101,13 @@ export function AssignedParcel({
           <button
             disabled={busy}
             className="justify-self-start text-sm text-muted underline"
-            onClick={() => {
-              if (window.confirm('فك إسناد الشحنة لاختيار رحلة أخرى؟'))
+            onClick={async () => {
+              if (
+                await ask(
+                  'تأكيد فك الإسناد',
+                  'فك إسناد الشحنة ' + row.trackingNumber + ' لاختيار رحلة أخرى؟',
+                )
+              )
                 void detach.run().catch(reload);
             }}
           >

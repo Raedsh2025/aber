@@ -1,3 +1,4 @@
+import { Banknote } from 'lucide-react';
 import { FormDialog } from '@/presentation/components/ui/Directory';
 import { Input } from '@/presentation/components/ui/Input';
 import { Select } from '@/presentation/components/ui/Select';
@@ -48,7 +49,10 @@ export function CollectionsTable({ rows, canSettle, onSaved, pendingOnly }: Prop
   }
   return (
     <Card>
-      <h3 className="text-lg font-bold text-navy-900">كشف التحصيل عند التسليم</h3>
+      <h3 className="flex items-center gap-2 text-lg font-bold text-navy-900">
+        <Banknote size={20} aria-hidden="true" />
+        كشف التحصيل عند التسليم
+      </h3>
       <p className="mb-3 text-sm text-muted">
         حسب يوم التحصيل · المبالغ المعلّقة أولاً · {rows.length} عملية
       </p>
@@ -64,7 +68,10 @@ export function CollectionsTable({ rows, canSettle, onSaved, pendingOnly }: Prop
           <option value="pending">قيد التسوية</option>
           <option value="settled">تمت التسوية</option>
         </Select>
-        <p role="status" className="col-span-full rounded-lg bg-tint p-3 font-bold text-navy-900">
+        <p
+          role="status"
+          className="col-span-full rounded-lg border-s-4 border-navy-700 bg-tint p-3 font-bold text-navy-900 tabular-nums"
+        >
           {visible.length ? (
             <>
               إجمالي النتائج ({visible.length}) · {money.format(total)} ل.س

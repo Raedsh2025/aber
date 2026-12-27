@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
 import { isBranchRole } from '@/domain/entities/User';
 import { CheckCircle2, Circle, ScanLine, TriangleAlert } from 'lucide-react';
@@ -100,6 +101,7 @@ export function TripManifestPage(): JSX.Element {
 }
 
 function ManifestView({ tripId }: { tripId: string }): JSX.Element {
+  const { ask, confirmation } = useConfirmation();
   const [filter, setFilter] = useState<'all' | 'scan' | 'custody' | 'issues'>('all');
   const [query, setQuery] = useState('');
   const user = useAuthStore((s) => s.user);
@@ -163,6 +165,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
+      {confirmation}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to={branch ? '/branch/trips' : manager ? '/admin/trips' : '/driver/trips'}
@@ -203,7 +206,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
               </div>
               <div className="h-3 overflow-hidden rounded-full bg-tint">
                 <div
-                  className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-all duration-700"
+                  className="h-full rounded-full bg-gradient-to-l from-gold-500 to-navy-700 transition-[width] duration-[240ms]"
                   style={{ width: `${percent}%` }}
                 />
               </div>
@@ -283,8 +286,14 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                 disabled={blocked || !canProceed}
                 size="lg"
                 loading={advance.loading}
-                onClick={() => {
-                  if (next === 'closed' && !window.confirm('تأكيد إغلاق الرحلة بعد مطابقة البيان؟'))
+                onClick={async () => {
+                  if (
+                    next === 'closed' &&
+                    !(await ask(
+                      'تأكيد الإغلاق',
+                      'تأكيد إغلاق الرحلة ' + trip.id.slice(0, 8) + ' بعد مطابقة البيان؟',
+                    ))
+                  )
                     return;
                   void advance.run(trip).catch(() => undefined);
                 }}
@@ -346,10 +355,10 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
             ))}
           </div>
           {scanType === 'arrive' && summary.missing.length > 0 && (
-            <Card className="flex gap-3 border-warning/40 bg-gold-100">
-              <TriangleAlert aria-hidden="true" className="shrink-0 text-warning" />
+            <Card className="flex gap-3 border-warning/40 bg-gold-100!">
+              <TriangleAlert aria-hidden="true" className="shrink-0 text-warning-ink" />
               <div>
-                <p className="font-bold text-warning">
+                <p className="font-bold text-warning-ink">
                   شحنات لم تُمسح عند الوصول ({summary.missing.length})
                 </p>
                 <p dir="ltr" className="text-start text-small">

@@ -1,3 +1,4 @@
+import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { useTripRefresh } from '../trips/hooks/useTripRefresh';
 import { isBranchRole } from '@/domain/entities/User';
 import { AcceptShipment, ReissueCode } from './Handover';
@@ -30,6 +31,7 @@ import { TripAssignment } from './TripAssignment';
 import { useAuthStore } from '@/presentation/stores/authStore';
 
 export function ShipmentDetailPage(): JSX.Element {
+  const { ask, confirmation } = useConfirmation();
   const { state } = useLocation();
   const { trackingNumber = '' } = useParams();
   const user = useAuthStore((state) => state.user);
@@ -113,6 +115,7 @@ export function ShipmentDetailPage(): JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
+      {confirmation}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           to={
@@ -352,14 +355,16 @@ export function ShipmentDetailPage(): JSX.Element {
                     }
                     variant={next === 'issue' ? 'danger' : 'secondary'}
                     loading={advance.loading}
-                    onClick={() => {
+                    onClick={async () => {
                       if (
                         next === 'returned' &&
-                        !window.confirm(
+                        !(await ask(
+                          'تأكيد الإرجاع',
                           'تأكيد إرجاع الشحنة ' +
                             shipment.trackingNumber +
                             '؟ لن تتمكن من تسليمها بعد الإرجاع.',
-                        )
+                          true,
+                        ))
                       )
                         return;
                       void onAdvance(next);

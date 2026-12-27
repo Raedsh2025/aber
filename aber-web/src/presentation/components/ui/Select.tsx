@@ -23,8 +23,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         aria-invalid={error ? true : undefined}
         className={clsx(
           'h-11 rounded-md border bg-surface px-3 text-ink',
-          'focus:border-gold-500 focus:outline-2 focus:outline-gold-500/40',
-          error ? 'border-danger' : 'border-line',
+          'transition-colors duration-150 focus:outline-2 focus:outline-offset-2 focus:outline-focus disabled:bg-tint',
+          error
+            ? 'border-danger'
+            : 'border-control enabled:hover:border-navy-700 focus:border-focus',
           className,
         )}
         {...rest}
