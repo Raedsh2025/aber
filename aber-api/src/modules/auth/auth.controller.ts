@@ -6,8 +6,8 @@ import type { AuthService } from './auth.service';
 export function createAuthController(service: AuthService) {
   return {
     async login(req: Request, res: Response): Promise<void> {
-      const { email, password } = req.body as LoginBody;
-      res.json({ data: await service.login(email, password) });
+      const { email, password, portal } = req.body as LoginBody;
+      res.json({ data: await service.login(email, password, portal) });
     },
   };
 }

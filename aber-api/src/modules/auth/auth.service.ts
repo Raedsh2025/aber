@@ -1,3 +1,4 @@
+import type { LoginBody } from './auth.schema';
 import bcrypt from 'bcryptjs';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { AppError } from '../../shared/AppError';
@@ -16,7 +17,7 @@ export interface LoginResult {
 }
 
 export interface AuthService {
-  login(email: string, password: string): Promise<LoginResult>;
+  login(email: string, password: string, portal?: LoginBody['portal']): Promise<LoginResult>;
 }
 
 // Same message for unknown email, wrong password and inactive account, so the API
@@ -26,7 +27,7 @@ const badCredentials = (): AppError =>
 
 export function createAuthService(repo: AuthRepository, config: AuthServiceConfig): AuthService {
   return {
-    async login(email, password) {
+    async login(email, password, portal) {
       const row = await repo.findByEmail(email);
       const isValid = row?.isActive && (await bcrypt.compare(password, row.passwordHash));
       if (
@@ -37,6 +38,15 @@ export function createAuthService(repo: AuthRepository, config: AuthServiceConfi
       )
         throw badCredentials();
 
+      if (portal && (portal === 'customer') !== (row.role === 'customer')) {
+        throw new AppError(
+          403,
+          'WRONG_PORTAL',
+          row.role === 'customer'
+            ? 'هذا حساب عميل. اختر دخول العملاء.'
+            : 'هذا حساب فريق عابر. اختر دخول الإدارة.',
+        );
+      }
       const token = jwt.sign(
         {
           role: row.role,

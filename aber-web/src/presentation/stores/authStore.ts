@@ -1,3 +1,4 @@
+import type { LoginPortal } from '@/domain/repositories/AuthRepository';
 import { useShipmentStore } from './shipmentStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -9,7 +10,7 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, portal?: LoginPortal) => Promise<void>;
   logout: () => void;
 }
 
@@ -19,10 +20,17 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       loading: false,
       error: null,
-      login: async (email, password) => {
+      login: async (email, password, portal) => {
         set({ loading: true, error: null });
         try {
-          const { token, user } = await authRepository.login(email, password);
+          const { token, user } = await authRepository.login(email, password, portal);
+          if (portal && (portal === 'customer') !== (user.role === 'customer')) {
+            throw new Error(
+              user.role === 'customer'
+                ? 'هذا حساب عميل. اختر دخول العملاء.'
+                : 'هذا حساب فريق عابر. اختر دخول الإدارة.',
+            );
+          }
           tokenStorage.set(token);
           useShipmentStore.getState().clear();
           set({ user, loading: false });

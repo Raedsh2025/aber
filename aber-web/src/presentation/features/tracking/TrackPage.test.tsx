@@ -22,6 +22,18 @@ describe('TrackPage', () => {
     trackPublic.mockReset();
   });
 
+  it('links visitors directly to each login portal and shipping service', () => {
+    renderPage();
+    for (const [name, path] of [
+      ['دخول العملاء', '/login'],
+      ['دخول الإدارة', '/login?portal=team'],
+      ['طلب شحن جديد', '/register'],
+      ['احسب التكلفة', '/estimate'],
+    ]) {
+      expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(path);
+    }
+  });
+
   it('shows the status and history for a known tracking number', async () => {
     trackPublic.mockResolvedValue({
       trackingNumber: 'AB260000001',

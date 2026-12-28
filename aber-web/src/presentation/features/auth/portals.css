@@ -1,0 +1,187 @@
+.portal-layout {
+  display: grid;
+  min-width: 0;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: stretch;
+  color: var(--color-navy-900);
+}
+@media (min-width: 64rem) {
+  .portal-layout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+@media (max-width: 63.99rem) {
+  .portal-layout {
+    width: min(100%, 30rem);
+    margin-inline: auto;
+  }
+}
+.portal-picker {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #ffffffb8;
+  border: 1px solid white;
+  border-radius: 1.15rem;
+  padding: 5px;
+  margin-bottom: 1rem;
+  box-shadow: 0 6px 26px #18395c0d;
+}
+.portal-picker::before {
+  content: '';
+  position: absolute;
+  inset: 5px 5px 5px auto;
+  width: calc(50% - 5px);
+  border-radius: 14px;
+  background: #14304f;
+  box-shadow: 0 3px 8px #18395c29;
+  transition: transform 0.46s cubic-bezier(0.22, 0.75, 0.22, 1);
+}
+.portal-layout[data-team='true'] .portal-picker::before {
+  transform: translateX(-100%);
+}
+.portal-picker button,
+.portal-submit {
+  position: relative;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 14px;
+  font-weight: 800;
+  transition:
+    color 0.25s,
+    filter 0.2s;
+}
+.portal-picker button[aria-pressed='true'] {
+  color: white;
+}
+.portal-picker button[aria-pressed='true'] svg {
+  color: #ffd47c;
+}
+.portal-stage {
+  perspective: 1350px;
+}
+.portal-turn {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.4, 0.05, 0.16, 1);
+}
+.portal-layout[data-team='true'] .portal-turn {
+  transform: rotateY(-180deg);
+}
+.portal-face {
+  grid-area: 1/1;
+  min-width: 0;
+  border-radius: 1.6rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid #fff9;
+  box-shadow: 0 22px 56px -23px #122f5450;
+  background: #fffffffa;
+}
+.portal-face[aria-hidden='true'] {
+  pointer-events: none;
+}
+.portal-team {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(ellipse at 0 0, #255884, transparent 58%),
+    linear-gradient(145deg, #143558, #0c233c);
+  color: white;
+}
+.portal-face input {
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #c5d2df;
+  color: #14304f;
+}
+.portal-face input:focus {
+  background: white;
+}
+.portal-face input[aria-invalid='true'] {
+  border-color: #b83232;
+}
+.portal-note {
+  color: #556778;
+}
+.portal-team .portal-note {
+  color: #d1e2f1;
+}
+.portal-team label {
+  color: white;
+}
+.portal-team input + p {
+  color: #ffc7be;
+}
+.portal-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  background: #fff2d4;
+  color: #8b5810;
+}
+.portal-team .portal-icon {
+  background: #ffcf7420;
+  color: #ffcf74;
+}
+.portal-submit {
+  background: linear-gradient(110deg, #14304f, #215183);
+  color: white;
+  margin-top: 4px;
+}
+.portal-team .portal-submit {
+  background: linear-gradient(115deg, #efb548, #ffdc90);
+  color: #112e4f;
+}
+.portal-submit:hover {
+  filter: brightness(1.08);
+}
+.portal-scene {
+  position: relative;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: linear-gradient(145deg, #d9ebff, #fff4d5);
+  border-radius: 2rem;
+  transition: color 0.5s;
+  isolation: isolate;
+}
+.portal-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 20% 60%, #285d89, transparent 65%), #0f2d4d;
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 0.55s;
+}
+.portal-scene img {
+  width: 120%;
+  max-width: none;
+  margin-right: -20%;
+  mask-image: linear-gradient(transparent, black 18%);
+  transition:
+    filter 0.6s,
+    transform 0.7s;
+}
+.portal-layout[data-team='true'] .portal-scene {
+  color: white;
+}
+.portal-layout[data-team='true'] .portal-scene::before {
+  opacity: 1;
+}
+.portal-layout[data-team='true'] .portal-scene img {
+  filter: brightness(0.76) saturate(1.3);
+  transform: scale(1.035);
+}
+@media (max-width: 40rem) {
+  .portal-picker button {
+    font-size: 0.875rem;
+    gap: 0.3rem;
+  }
+}

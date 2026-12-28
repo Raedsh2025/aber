@@ -44,6 +44,7 @@ beforeAll(() => {
   const passwordHash = bcrypt.hashSync(password, TEST_BCRYPT_COST);
   users = [
     { ...baseUser, passwordHash },
+    { ...baseUser, id: 'c1', email: 'client@example.test', role: 'customer', passwordHash },
     { ...baseUser, id: 'u2', email: 'off@example.test', passwordHash, isActive: false },
   ];
 });
@@ -109,3 +110,20 @@ describe('POST /api/auth/login', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 });
+
+it.each([
+  ['admin@example.test', 'team', 'customer'],
+  ['client@example.test', 'customer', 'team'],
+])(
+  'checks the selected portal for %s only after verifying credentials',
+  async (email, portal, wrong) => {
+    expect((await login({ email, password, portal })).status).toBe(200);
+    const rejected = await login({ email, password, portal: wrong });
+    expect(rejected.status).toBe(403);
+    expect(rejected.body.code).toBe('WRONG_PORTAL');
+    expect(rejected.body.data).toBeUndefined();
+    expect((await login({ email, password: 'invalid', portal: wrong })).body.code).toBe(
+      'BAD_CREDENTIALS',
+    );
+  },
+);
