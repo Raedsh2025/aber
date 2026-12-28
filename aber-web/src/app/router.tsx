@@ -4,7 +4,6 @@ import { PricingPage } from '@/presentation/features/PricingPage';
 import { ProfilePage } from '@/presentation/features/ProfilePage';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { ProtectedRoute } from '@/presentation/components/shared/ProtectedRoute';
-import { LoginPage } from '@/presentation/features/auth/LoginPage';
 import { DashboardPage } from '@/presentation/features/dashboard/DashboardPage';
 import { ForbiddenPage } from '@/presentation/features/errors/ForbiddenPage';
 import { AdminTripsPage } from '@/presentation/features/admin/AdminTripsPage';
@@ -32,7 +31,12 @@ export const routes: RouteObject[] = [
     element: <AuthLayout />,
     children: [
       { path: '/register', element: <RegisterPage /> },
-      { path: '/login', element: <LoginPage /> },
+      {
+        path: '/login',
+        lazy: async () => ({
+          Component: (await import('@/presentation/features/auth/LoginPage')).LoginPage,
+        }),
+      },
     ],
   },
   {

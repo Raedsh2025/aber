@@ -25,6 +25,7 @@ function renderPage(): void {
     <MemoryRouter initialEntries={['/login']}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/requests" element={<p>requests</p>} />
         <Route path="/dashboard" element={<p>dashboard</p>} />
       </Routes>
     </MemoryRouter>,
@@ -51,12 +52,14 @@ describe('LoginPage', () => {
   it('logs in, stores the token and goes to the dashboard', async () => {
     loginMock.mockResolvedValue({ token: 'random-token', user: fakeUser });
     renderPage();
-    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), {
+    fireEvent.click(screen.getByRole('button', { name: 'دخول الإدارة' }));
+    fireEvent.change(screen.getByLabelText('البريد الوظيفي'), {
       target: { value: 'test@example.test' },
     });
-    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'x' } });
+    fireEvent.change(screen.getByLabelText('كلمة مرور العمل'), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
     expect(await screen.findByText('dashboard')).toBeTruthy();
+    expect(loginMock).toHaveBeenCalledWith('test@example.test', 'x', 'team');
     expect(localStorage.getItem('aber-token')).toBe('random-token');
     expect(useAuthStore.getState().user?.id).toBe('u1');
   });
@@ -73,5 +76,23 @@ describe('LoginPage', () => {
       expect(screen.getByRole('alert').textContent).toContain('بيانات الدخول غير صحيحة'),
     );
     expect(localStorage.getItem('aber-token')).toBeNull();
+  });
+
+  it('clears private fields on flip and only submits the selected portal', async () => {
+    loginMock.mockResolvedValue({ token: 'client-token', user: { ...fakeUser, role: 'customer' } });
+    renderPage();
+    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'private' } });
+    fireEvent.click(screen.getByRole('button', { name: 'دخول الإدارة' }));
+    expect((screen.getByLabelText('كلمة مرور العمل') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('link', { name: 'إنشاء حساب عميل' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'دخول العملاء' }));
+    expect((screen.getByLabelText('كلمة المرور') as HTMLInputElement).value).toBe('');
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), {
+      target: { value: fakeUser.email },
+    });
+    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'example' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الدخول' }));
+    expect(await screen.findByText('requests')).toBeTruthy();
+    expect(loginMock).toHaveBeenCalledWith(fakeUser.email, 'example', 'customer');
   });
 });

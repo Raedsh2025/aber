@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LogIn, LayoutDashboard, LogOut } from 'lucide-react';
+import { Building2, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '@/presentation/components/shared/Logo';
 import { useAuthStore } from '@/presentation/stores/authStore';
@@ -17,20 +17,22 @@ export function PublicHeader({ login = false }: { login?: boolean }) {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   return (
-    <header data-compact={pathname === '/' && compact} className="glass-nav relative z-20 mx-auto w-[94%] max-w-[1200px] rounded-xl lg:sticky lg:top-4">
+    <header
+      data-compact={pathname === '/' && compact}
+      className="glass-nav relative z-20 mx-auto w-[94%] max-w-[1200px] rounded-xl lg:sticky lg:top-4"
+    >
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5 lg:py-3 lg:px-7">
         <Link to="/" className="flex items-center" aria-label="عابر الرئيسية">
           <Logo />
         </Link>
         <nav
           aria-label="خدمات الشحن"
-          className="flex items-center gap-1 text-sm font-bold text-navy-900 max-lg:order-last max-lg:w-full max-lg:justify-center max-sm:grid max-sm:grid-cols-2 lg:gap-3 lg:text-base"
+          className="flex items-center gap-1 text-sm font-bold text-navy-900 max-lg:order-last max-lg:w-full max-lg:justify-center max-sm:text-xs max-sm:justify-between lg:gap-3 lg:text-base"
         >
           {[
             ['/', 'تتبّع شحنة'],
             ['/estimate', 'احسب سعر الشحن'],
             ['/#guide', 'دليل العميل'],
-            ...(!user && !login ? [['/register', 'طلب شحن']] : []),
           ].map(([to, label]) => (
             <Link key={to} to={to} aria-current={pathname + hash === to ? 'page' : undefined}>
               {label}
@@ -51,14 +53,31 @@ export function PublicHeader({ login = false }: { login?: boolean }) {
               خروج
             </button>
           </div>
-        ) : (
+        ) : user ? (
           <Link
-            to={user ? '/dashboard' : '/login'}
-            className="flex items-center gap-2 rounded-md bg-navy-900 px-3 py-3 sm:px-5 text-sm font-bold text-white hover:bg-navy-700"
+            to="/dashboard"
+            className="flex items-center gap-2 rounded-md bg-navy-900 px-3 py-3 text-sm font-bold text-white hover:bg-navy-700"
           >
-            {user ? <LayoutDashboard size={18} /> : <LogIn size={18} />}
-            {user ? 'لوحة التحكم' : 'تسجيل الدخول'}
+            <LayoutDashboard size={18} />
+            لوحة التحكم
           </Link>
+        ) : (
+          <div className="flex items-center gap-1 text-xs font-bold sm:gap-3 sm:text-sm">
+            <Link
+              to="/login?portal=team"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-navy-700 transition hover:bg-white/70 sm:px-3"
+            >
+              <Building2 size={17} className="max-sm:hidden" />
+              دخول الإدارة
+            </Link>
+            <Link
+              to="/login"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-navy-900 px-2 text-white shadow-card transition hover:bg-navy-700 sm:px-4"
+            >
+              <UserRound size={17} className="text-[#ffce73] max-sm:hidden" />
+              دخول العملاء
+            </Link>
+          </div>
         )}
       </div>
     </header>

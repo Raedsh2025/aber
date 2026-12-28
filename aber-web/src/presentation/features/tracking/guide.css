@@ -1,0 +1,23 @@
+.shipping-guide .guide-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 3rem;
+  bottom: -1.5rem;
+  right: 1.5rem;
+  border-right: 2px dashed #efc56b80;
+}
+@media (min-width: 48rem) {
+  .shipping-guide .guide-step:not(:last-child)::before {
+    inset: 1.5rem 3rem auto 0;
+    border-right: none;
+    border-top: 2px dashed #efc56b80;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shipping-guide .guide-step > span {
+    transition: transform 0.24s ease;
+  }
+  .shipping-guide .guide-step:hover > span {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}

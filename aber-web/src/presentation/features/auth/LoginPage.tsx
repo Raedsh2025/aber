@@ -1,120 +1,159 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState, type JSX } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate } from 'react-router-dom';
-
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Building2, Eye, EyeOff, Package, ShieldCheck, UserRound } from 'lucide-react';
 import { loginSchema, type LoginForm } from '@/application/useCases/login';
-import { Button } from '@/presentation/components/ui/Button';
-import { Card } from '@/presentation/components/ui/Card';
+import type { LoginPortal } from '@/domain/repositories/AuthRepository';
 import { Input } from '@/presentation/components/ui/Input';
 import { useAuthStore } from '@/presentation/stores/authStore';
-
 import { DEFAULT_LANDING_PATH, useLogin } from './hooks/useLogin';
+import './portals.css';
 
-export function LoginPage(): JSX.Element {
+export function LoginPage() {
   const user = useAuthStore((s) => s.user);
-  const { run, loading, error } = useLogin();
+  const busy = useAuthStore((s) => s.loading);
+  const [params, setParams] = useSearchParams();
+  const team = params.get('portal') === 'team';
+  if (user)
+    return <Navigate to={user.role === 'customer' ? '/requests' : DEFAULT_LANDING_PATH} replace />;
+  return (
+    <div className="portal-layout" data-team={team}>
+      <div className="min-w-0">
+        <div role="group" aria-label="اختر بوابة الدخول" className="portal-picker">
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={!team}
+            onClick={() => setParams({}, { replace: true })}
+          >
+            <UserRound size={18} />
+            دخول العملاء
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={team}
+            onClick={() => setParams({ portal: 'team' }, { replace: true })}
+          >
+            <Building2 size={18} />
+            دخول الإدارة
+          </button>
+        </div>
+        <div className="portal-stage">
+          <div className="portal-turn">
+            <Face key={'customer' + team} portal="customer" active={!team} />
+            <Face key={'team' + team} portal="team" active={team} />
+          </div>
+        </div>
+      </div>
+      <aside className="portal-scene hidden lg:flex">
+        <div key={String(team)} className="animate-rise px-9 pt-10">
+          <h2 className="text-[32px] font-extrabold leading-snug">
+            {team ? 'فريق واحد، رحلة متكاملة.' : 'شحنتك معك في كل خطوة.'}
+          </h2>
+          <p className="mt-3 max-w-sm leading-8">
+            {team
+              ? 'من تحميل الطرود إلى تأكيد التسليم، تابع مهامك في عابر.'
+              : 'قدّم طلب الشحن، ثم تابع مسار الطرد حتى يصل إلى المستلم.'}
+          </p>
+        </div>
+        <img src="/journey.svg" alt="" className="w-full" />
+      </aside>
+    </div>
+  );
+}
 
-  const [showPassword, setShowPassword] = useState(false);
-
+function Face({ portal, active }: { portal: LoginPortal; active: boolean }) {
+  const team = portal === 'team';
+  const { run, loading, error } = useLogin(portal);
+  const [visible, show] = useState(false);
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(loginSchema),
-  });
-
-  if (user) {
-    return <Navigate to={DEFAULT_LANDING_PATH} replace />;
-  }
-
-  const onSubmit = (form: LoginForm): Promise<void> => run(form).catch(() => undefined);
-
+  } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
+  const Icon = team ? ShieldCheck : Package;
   return (
-    <Card className="w-full border-white/80 bg-white/95 p-6 shadow-[0_20px_55px_-30px_rgba(20,48,79,0.28)] backdrop-blur sm:p-7">
-      <div className="mb-6">
-        <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-gold-100 px-3 py-1 text-xs font-bold text-navy-900">
-          <span className="h-1.5 w-1.5 rounded-full bg-gold-500" />
-          مساحة عملك في عابر
+    <section
+      className={'portal-face ' + (team ? 'portal-team' : 'portal-client')}
+      aria-hidden={!active}
+      ref={(node) => {
+        if (node) node.inert = !active;
+      }}
+    >
+      <div className="mb-5">
+        <span className="portal-icon">
+          <Icon size={27} />
         </span>
-
-        <h2 className="text-2xl font-extrabold tracking-tight text-navy-900">مرحباً بعودتك</h2>
-
-        <p className="mt-2 text-sm leading-6 text-muted">
-          سجّل الدخول إلى حسابك لمتابعة الشحنات وإدارة عملياتك.
+        <h1 className="mt-3 text-2xl font-extrabold">
+          {team ? 'بوابة الإدارة والموظفين' : 'مرحباً بك في عابر'}
+        </h1>
+        <p className="portal-note mt-1 text-sm">
+          {team ? 'للإدارة وفرق الفروع والسائقين.' : 'سجّل الدخول لمتابعة طلباتك وشحناتك.'}
         </p>
       </div>
-
       <form
-        onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="flex flex-col gap-4"
-        autoComplete="on"
-      >
-        <Input
-          label="البريد الإلكتروني"
-          type="email"
-          dir="ltr"
-          autoComplete="username"
-          placeholder="name@company.com"
-          className="h-11 rounded-xl border-line bg-[#FBFCFE] px-4 text-left placeholder:text-slate-400 focus:border-gold-500 focus:bg-white"
-          error={errors.email?.message}
-          {...register('email')}
-        />
-
-        <div className="relative">
-          <Input
-            label="كلمة المرور"
-            type={showPassword ? 'text' : 'password'}
-            dir="rtl"
-            autoComplete="current-password"
-            placeholder="أدخل كلمة المرور"
-            className="h-11 rounded-xl border-line bg-[#FBFCFE] px-4 pe-14 text-right placeholder:text-slate-400 focus:border-gold-500 focus:bg-white"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-
-          <button
-            type="button"
-            onClick={() => setShowPassword((visible) => !visible)}
-            aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-            aria-pressed={showPassword}
-            className="absolute start-2 bottom-1 inline-flex h-8 items-center justify-center rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-tint hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-gold-500"
-          >
-            {showPassword ? 'إخفاء' : 'عرض'}
-          </button>
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-xl border border-danger/15 bg-danger/5 px-4 py-3 text-sm leading-6 text-danger"
-          >
-            {error}
-          </p>
+        onSubmit={handleSubmit((form) =>
+          active && !loading ? run(form).catch(() => undefined) : undefined,
         )}
-
-        <Button
-          type="submit"
-          loading={loading}
-          size="lg"
-          className="mt-1 h-12 w-full rounded-xl bg-gradient-to-l from-navy-900 to-navy-700 text-base shadow-[0_10px_22px_-12px_rgba(20,48,79,0.65)] hover:brightness-110"
-        >
-          تسجيل الدخول
-        </Button>
+      >
+        <fieldset disabled={!active || loading} className="grid min-w-0 gap-4">
+          <Input
+            label={team ? 'البريد الوظيفي' : 'البريد الإلكتروني'}
+            type="email"
+            dir="ltr"
+            autoComplete="username"
+            placeholder={team ? 'name@company.com' : 'name@example.com'}
+            className="w-full text-left"
+            error={errors.email?.message}
+            {...register('email')}
+          />
+          <div className="relative">
+            <Input
+              label={team ? 'كلمة مرور العمل' : 'كلمة المرور'}
+              type={visible ? 'text' : 'password'}
+              dir="ltr"
+              autoComplete="current-password"
+              placeholder="أدخل كلمة المرور"
+              className="w-full pl-12 text-right"
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <button
+              type="button"
+              className="absolute left-0 top-[28px] grid size-11 place-items-center text-muted hover:text-navy-900"
+              aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+              aria-pressed={visible}
+              onClick={() => show(!visible)}
+            >
+              {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+            </button>
+          </div>
+          {error && (
+            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <button className="portal-submit" type="submit">
+            {loading ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
+            <ArrowLeft size={18} />
+          </button>
+        </fieldset>
       </form>
-      <Link className="block p-3 text-center font-bold text-navy-700" to="/register">
-        إنشاء حساب عميل
-      </Link>
-
-      <div className="mt-6 flex items-center justify-center gap-2 border-t border-line/70 pt-4 text-xs text-muted">
-        <span className="text-gold-500" aria-hidden="true">
-          ◆
-        </span>
-        اتصال آمن ومحمي ببيانات حسابك
-      </div>
-    </Card>
+      {team ? (
+        <p className="portal-note mt-4 text-center text-sm">
+          للحصول على حساب، تواصل مع مسؤول الفرع.
+        </p>
+      ) : (
+        <Link
+          to="/register"
+          className="mt-4 block text-center text-sm font-bold text-navy-700 underline underline-offset-4"
+        >
+          إنشاء حساب عميل
+        </Link>
+      )}
+    </section>
   );
 }

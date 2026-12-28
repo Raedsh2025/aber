@@ -1,9 +1,10 @@
+import { useAuthStore } from '../../stores/authStore';
 import { ShipmentProgress } from '../shipments/ShipmentProgress';
 import { dateTimeFormatter } from '../trips/tripFormat';
 import { customerStep } from './customerStep';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calculator, ArrowLeft, Search, ScanBarcode, MapPinned } from 'lucide-react';
+import { Calculator, ArrowLeft, PackagePlus, Search, ScanBarcode, MapPinned } from 'lucide-react';
 import { PublicHeader } from '@/presentation/layouts/PublicHeader';
 import { Button } from '@/presentation/components/ui/Button';
 import { Card } from '@/presentation/components/ui/Card';
@@ -14,6 +15,7 @@ import { LandingFooter } from './LandingFooter';
 import { CustomerGuide } from './CustomerGuide';
 
 export function TrackPage() {
+  const role = useAuthStore((s) => s.user?.role);
   const [number, setNumber] = useState('');
   const { track, result, loading, error, reset } = useTrackShipment();
   const events = result?.journey?.length ? result.journey : (result?.history ?? []);
@@ -53,21 +55,21 @@ export function TrackPage() {
           />
           <div className="mx-auto flex max-w-[1240px] items-center px-5 py-7 lg:py-10 lg:min-h-[clamp(490px,39vw,620px)] lg:px-10">
             <div className="hero-copy w-full lg:w-[47%]">
-              <p className="flex items-center gap-2 font-bold text-[#8b5b13]">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white bg-white/70 px-4 py-1.5 text-sm font-bold text-[#84540e]">
                 <MapPinned size={20} />
                 الشحن بين المحافظات السورية
               </p>
               <h1 className="mt-4 text-4xl leading-[1.4] font-extrabold text-navy-900 sm:text-5xl lg:text-[clamp(42px,4.2vw,66px)]">
-                شحنتك مع عابر،
+                تتبّع شحنتك
                 <br />
                 <span className="text-[#895912]">خطوة بخطوة.</span>
               </h1>
               <p className="mt-4 text-base leading-8 text-[#425871] lg:text-lg">
-                أدخل رقم البوليصة لتعرف آخر حالة لشحنتك، من فرع الإرسال حتى التسليم.
+                أدخل رقم البوليصة لمعرفة آخر تحديث لشحنتك، من فرع الإرسال حتى التسليم.
               </p>
               <form
                 onSubmit={onSubmit}
-                className="mt-6 flex items-center gap-2 rounded-lg border border-navy-900/15 bg-white p-2 shadow-[0_8px_24px_#19365212] focus-within:ring-2 focus-within:ring-gold-500"
+                className="mt-6 flex items-center gap-2 rounded-xl border border-white bg-white/95 p-2 shadow-[0_12px_36px_-10px_#19365242] focus-within:ring-2 focus-within:ring-gold-500"
               >
                 <ScanBarcode
                   aria-hidden="true"
@@ -92,7 +94,12 @@ export function TrackPage() {
                     reset();
                   }}
                 />
-                <Button type="submit" className="gap-2" size="lg" loading={loading}>
+                <Button
+                  type="submit"
+                  className="gap-2 !rounded-lg max-sm:!px-4"
+                  size="lg"
+                  loading={loading}
+                >
                   <Search size={19} />
                   تتبّع
                 </Button>
@@ -102,13 +109,24 @@ export function TrackPage() {
                   {error}
                 </p>
               )}
-              <Link
-                className="mt-5 inline-flex items-center gap-2 font-bold text-navy-700 hover:underline"
-                to="/estimate"
-              >
-                <Calculator size={19} />
-                احسب تكلفة شحنتك <ArrowLeft size={17} />
-              </Link>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-bold text-navy-700 sm:text-base">
+                {(!role || role === 'customer') && (
+                  <Link
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#dcb46b] bg-[#fff6dd] px-3 transition hover:shadow-lift"
+                    to={role ? '/requests' : '/register'}
+                  >
+                    <PackagePlus size={19} />
+                    {role ? 'طلباتي' : 'طلب شحن جديد'}
+                  </Link>
+                )}
+                <Link
+                  className="inline-flex min-h-11 items-center gap-2 hover:underline"
+                  to="/estimate"
+                >
+                  <Calculator size={19} />
+                  احسب التكلفة <ArrowLeft size={16} />
+                </Link>
+              </div>
             </div>
           </div>
           <img
