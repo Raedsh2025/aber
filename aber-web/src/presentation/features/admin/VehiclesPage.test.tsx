@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,20 +22,35 @@ describe('VehiclesPage', () => {
     listVehicles.mockResolvedValueOnce([
       { id: 'v1', plateNumber: '123456', capacityKg: 1500, isActive: true },
     ]);
-    render(<VehiclesPage />);
+    render(
+      <MemoryRouter>
+        <VehiclesPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('123456')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'رحلات المركبة' }).getAttribute('href')).toBe(
+      '/admin/trips',
+    );
     fireEvent.change(screen.getByLabelText('البحث برقم اللوحة'), { target: { value: '777' } });
     expect(screen.getByText('لا توجد مركبات مطابقة')).toBeTruthy();
     expect(screen.queryByText('123456')).toBeNull();
     cleanup();
     listVehicles.mockResolvedValueOnce([]);
-    render(<VehiclesPage />);
+    render(
+      <MemoryRouter>
+        <VehiclesPage />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('لا توجد مركبات بعد')).toBeTruthy();
   });
 
   it('validates the form before calling the use case', async () => {
     listVehicles.mockResolvedValue([]);
-    render(<VehiclesPage />);
+    render(
+      <MemoryRouter>
+        <VehiclesPage />
+      </MemoryRouter>,
+    );
     await screen.findByText('لا توجد مركبات بعد');
     fireEvent.click(screen.getByText('تسجيل مركبة'));
     fireEvent.click(screen.getByText('إضافة مركبة'));
@@ -45,7 +61,11 @@ describe('VehiclesPage', () => {
   it('creates a vehicle and reloads the list', async () => {
     listVehicles.mockResolvedValue([]);
     create.mockResolvedValue({});
-    render(<VehiclesPage />);
+    render(
+      <MemoryRouter>
+        <VehiclesPage />
+      </MemoryRouter>,
+    );
     await screen.findByText('لا توجد مركبات بعد');
     fireEvent.click(screen.getByText('تسجيل مركبة'));
     fireEvent.change(screen.getByLabelText('رقم اللوحة'), { target: { value: '777777' } });
@@ -61,7 +81,11 @@ it('combines capacity and activation filters and resets both', async () => {
     { id: 'one', plateNumber: 'AB01', capacityKg: 1000, isActive: true },
     { id: 'two', plateNumber: 'AB02', capacityKg: 2000, isActive: false },
   ]);
-  render(<VehiclesPage />);
+  render(
+    <MemoryRouter>
+      <VehiclesPage />
+    </MemoryRouter>,
+  );
   await screen.findByText('AB01');
   fireEvent.change(screen.getByLabelText('أقل سعة (كغ)'), { target: { value: '1500' } });
   expect(screen.queryByText('AB01')).toBeNull();
@@ -86,7 +110,11 @@ it('distinguishes uncommitted active vehicles from reserved or inactive ones', a
       capacityKg: 100,
     })),
   );
-  render(<VehiclesPage />);
+  render(
+    <MemoryRouter>
+      <VehiclesPage />
+    </MemoryRouter>,
+  );
   await screen.findByText('busy');
   const select = screen.getByLabelText('حالة المركبة');
   fireEvent.change(select, { target: { value: 'available' } });

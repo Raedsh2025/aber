@@ -1,3 +1,5 @@
+import { crewReady } from '../trips/departure';
+import type { TripResource } from './ResourceTrips';
 import { useListState } from '../../hooks/useListState';
 import { sortTrips } from '../trips/tripOrder';
 import { TripOrder } from '../trips/TripOrderSelect';
@@ -23,13 +25,15 @@ import { useBranchList, useStaffList, useTripList, useVehicleList } from './hook
 import { ListState } from './ListState';
 
 export function AdminTripsPage(): JSX.Element {
-  const [{ view, query, filter, order, limit }, change] = useListState({
+  const [list, change] = useListState({
+    resource: undefined as TripResource | undefined,
     view: 'open' as 'all' | 'open' | 'attention' | 'closed',
     query: '',
     filter: '',
     limit: 50,
     order: 'newest',
   });
+  const { view, query, filter, order, limit, resource } = list;
   const [created, setCreated] = useState<string>();
   const [creating, setCreating] = useState(false);
 
@@ -54,9 +58,18 @@ export function AdminTripsPage(): JSX.Element {
   const drivers = staff.items.filter((m) => m.role === 'line_driver' && m.isActive);
   const names = new Map(staff.items.map((m) => [m.id, m.fullName]));
   const plates = new Map(vehicles.items.map((v) => [v.id, v.plateNumber]));
-  const open = trips.items.filter((t) => t.status !== 'closed');
+  const scoped = resource
+    ? trips.items.filter((t) => t[resource.field] === resource.id)
+    : trips.items;
+  const open = scoped.filter((t) => t.status !== 'closed');
   const attention = open.filter(
-    (t) => t.dispatchAlert || t.custodyComplete || !t.driverId || !t.vehicleId || t.declineReason,
+    (t) =>
+      t.blockedBy ||
+      t.dispatchAlert ||
+      t.custodyComplete ||
+      !t.driverId ||
+      !t.vehicleId ||
+      t.declineReason,
   );
   const rows =
     view === 'open'
@@ -64,13 +77,16 @@ export function AdminTripsPage(): JSX.Element {
       : view === 'attention'
         ? attention
         : view === 'closed'
-          ? trips.items.filter((t) => t.status === 'closed')
-          : trips.items;
+          ? scoped.filter((t) => t.status === 'closed')
+          : scoped;
   const visible = sortTrips(
     rows.filter(
       (t) =>
         (!filter ||
           t.status === filter ||
+          (filter === 'busy' && !!t.blockedBy && t.status !== 'closed') ||
+          (filter === 'crew' && ['scheduled', 'loading'].includes(t.status) && crewReady(t)) ||
+          (filter === 'waiting' && ['scheduled', 'loading'].includes(t.status) && !crewReady(t)) ||
           (filter === 'alert' && !!t.dispatchAlert) ||
           (filter === 'declined' && !!t.declineReason)) &&
         [
@@ -93,7 +109,7 @@ export function AdminTripsPage(): JSX.Element {
         setCreated(trip?.id);
         reset();
         setCreating(false);
-        change({ view: 'open', filter: '', query: '', order: 'newest' });
+        change({ resource: undefined, view: 'open', filter: '', query: '', order: 'newest' });
       })
       .catch(() => undefined);
 
@@ -209,6 +225,20 @@ export function AdminTripsPage(): JSX.Element {
           </form>
         </FormDialog>
       )}
+      {resource && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint px-4 font-bold text-navy-900">
+          <p className="wrap-anywhere">
+            {resource.field === 'driverId' ? 'رحلات السائق' : 'رحلات المركبة'} ·{' '}
+            <bdi>{resource.label}</bdi>
+          </p>
+          <button
+            className="min-h-11 text-sm text-navy-700 underline"
+            onClick={() => change({ resource: undefined })}
+          >
+            إزالة التحديد
+          </button>
+        </div>
+      )}
       <ViewSwitch
         label="عرض الرحلات"
         value={view}
@@ -218,8 +248,8 @@ export function AdminTripsPage(): JSX.Element {
         options={[
           { value: 'open', label: 'غير المغلقة (' + open.length + ')' },
           { value: 'attention', label: 'تحتاج متابعة (' + attention.length + ')' },
-          { value: 'closed', label: 'المغلقة (' + (trips.items.length - open.length) + ')' },
-          { value: 'all', label: 'الكل (' + trips.items.length + ')' },
+          { value: 'closed', label: 'المغلقة (' + (scoped.length - open.length) + ')' },
+          { value: 'all', label: 'الكل (' + scoped.length + ')' },
         ]}
       />
       <Card className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
@@ -238,6 +268,9 @@ export function AdminTripsPage(): JSX.Element {
             onChange={(e) => change({ filter: e.target.value })}
           >
             <option value="">كل الحالات</option>
+            <option value="busy">تعارض السائق أو المركبة</option>
+            <option value="waiting">الطاقم غير جاهز</option>
+            <option value="crew">الطاقم جاهز للتحميل</option>
             <option value="alert">بلاغات مفتوحة</option>
             <option value="declined">اعتذارات السائقين</option>
             {Object.entries(TRIP_STATUS_LABEL)
@@ -252,7 +285,7 @@ export function AdminTripsPage(): JSX.Element {
         <Button
           variant="secondary"
           onClick={() => {
-            change({ filter: '', query: '' });
+            change({ resource: undefined, filter: '', query: '' });
           }}
         >
           مسح الفلاتر
@@ -368,12 +401,13 @@ export function AdminTripsPage(): JSX.Element {
                                         ? 'بانتظار القبول'
                                         : !t.driverReadyAt
                                           ? 'بانتظار الجاهزية'
-                                          : 'تم تأكيد الجاهزية'}
+                                          : 'الطاقم جاهز · راجع التحميل'}
                       </p>
                     )}
                   </div>
                   <Link
                     className="inline-flex min-h-11 items-center rounded-md bg-tint px-3 py-2 font-bold text-navy-700 hover:bg-navy-900 hover:text-white"
+                    state={{ archiveFilters: list }}
                     to={'/admin/trips/' + t.id}
                   >
                     {t.dispatchAlert

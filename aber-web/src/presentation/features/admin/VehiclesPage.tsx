@@ -1,3 +1,4 @@
+import { ResourceTrips } from './ResourceTrips';
 import { DirectoryHeader, DirectoryFilters, FormDialog } from '../../components/ui/Directory';
 import { Select } from '../../components/ui/Select';
 import { EditRecord } from './EditRecord';
@@ -155,6 +156,7 @@ export function VehiclesPage(): JSX.Element {
               >
                 {v.isActive ? 'نشطة' : 'متوقفة'}
               </span>
+              <ResourceTrips resource={{ field: 'vehicleId', id: v.id, label: v.plateNumber }} />
               {v.committed ? (
                 <span className="rounded-md bg-gold-100 px-2 py-1 text-sm font-bold">
                   مرتبطة برحلة · التعديل بعد انتهاء الارتباط
