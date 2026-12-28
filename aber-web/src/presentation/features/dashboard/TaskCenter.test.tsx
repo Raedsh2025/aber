@@ -71,7 +71,7 @@ it('groups daily settlements and links the administrator to the matching review 
   );
   const close = await screen.findByText('مراجعة الرحلة وإغلاقها');
   expect(close.closest('a')?.getAttribute('href')).toBe('/admin/trips/T');
-  fireEvent.change(screen.getByLabelText('نوع المهمة'), { target: { value: 'finance' } });
+  fireEvent.click(screen.getByRole('button', { name: /التسويات/ }));
   expect(screen.queryByText('مراجعة الرحلة وإغلاقها')).toBeNull();
   expect(screen.getAllByText('مراجعة التحصيلات المعلّقة')).toHaveLength(2);
   expect(screen.getByText('2026-11-25').closest('a')?.getAttribute('href')).toBe(
@@ -109,3 +109,37 @@ it.each(['branch_staff', 'branch_manager'] as const)(
     }
   },
 );
+it('separates dispatch alerts, parcel issues and complaints and keeps the selected queue on refresh failure', async () => {
+  tasks
+    .mockResolvedValueOnce(
+      ['issue', 'alert', 'complaint', 'resources'].map((kind) => ({
+        kind,
+        ref: kind,
+        label: 'حلب',
+      })),
+    )
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce([{ kind: 'issue', ref: 'issue', label: 'حلب' }]);
+  render(
+    <MemoryRouter>
+      <TaskCenter role="system_admin" />
+    </MemoryRouter>,
+  );
+  const alerts = await screen.findByRole('button', { name: /بلاغات الرحلات/ });
+  expect(screen.getAllByRole('link')[0].getAttribute('href')).toBe('/admin/trips/alert');
+  for (const [title, href] of [
+    ['مشكلات الشحن', '/branch/shipments/issue'],
+    ['شكاوى العملاء', '/requests?request=complaint'],
+    ['بلاغات الرحلات', '/admin/trips/alert'],
+  ]) {
+    fireEvent.click(screen.getByText(title));
+    expect(screen.getByRole('link').getAttribute('href')).toBe(href);
+  }
+  fireEvent.click(screen.getByText('تحديث المهام'));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(alerts.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/admin/trips/alert');
+  fireEvent.click(screen.getByText('تحديث المهام'));
+  fireEvent.click(await screen.findByText('عرض بقية المهام'));
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/branch/shipments/issue');
+});

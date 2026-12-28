@@ -1,10 +1,12 @@
+import { useListState } from '../../hooks/useListState';
+import { ViewSwitch } from '../../components/ui/ViewSwitch';
 import { Shortcuts, PageHeading } from './Shortcuts';
 import { useBranches } from '../shipments/hooks/useBranches';
 import { TaskCenter } from './TaskCenter';
 import { DriverTripsPage } from '../trips/DriverTripsPage';
 import { ChevronLeft, Banknote, CheckCircle2, Package, Truck } from 'lucide-react';
 import { type JSX } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
 
 import { computeShipmentStats } from '@/domain/services/shipmentStats';
@@ -19,6 +21,7 @@ import { useShipments } from '../shipments/hooks/useShipments';
 const numberFormatter = new Intl.NumberFormat('en-US');
 
 function ShipmentOverview(): JSX.Element {
+  const location = useLocation();
   const { shipments, loading, error, refresh } = useShipments();
   if (loading) return <StatsLoading cards={4} />;
   if (error) return <ErrorState message={error} onRetry={() => void refresh()} />;
@@ -32,10 +35,25 @@ function ShipmentOverview(): JSX.Element {
           <p className="text-sm text-muted">تستند المؤشرات إلى أحدث 200 شحنة متاحة لك.</p>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard label="إجمالي المعروض" value={stats.total} icon={<Package />} />
-        <StatCard label="في الطريق" value={stats.inTransit} icon={<Truck />} accent="warning" />
-        <StatCard label="سُلّمت" value={stats.delivered} icon={<CheckCircle2 />} accent="success" />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 [&_a>div]:h-full">
+        <Link
+          className="rounded-xl motion-safe:transition-transform motion-safe:hover:-translate-y-1"
+          to="/branch/shipments?stage=all"
+        >
+          <StatCard label="إجمالي المعروض" value={stats.total} icon={<Package />} />
+        </Link>
+        <Link
+          className="rounded-xl motion-safe:transition-transform motion-safe:hover:-translate-y-1"
+          to="/branch/shipments?status=in_transit"
+        >
+          <StatCard label="في الطريق" value={stats.inTransit} icon={<Truck />} accent="warning" />
+        </Link>
+        <Link
+          className="rounded-xl motion-safe:transition-transform motion-safe:hover:-translate-y-1"
+          to="/branch/shipments?status=delivered"
+        >
+          <StatCard label="سُلّمت" value={stats.delivered} icon={<CheckCircle2 />} accent="success" />
+        </Link>
         <StatCard
           label="تحصيل متوقّع (ل.س)"
           value={numberFormatter.format(stats.pendingCod)}
@@ -47,7 +65,10 @@ function ShipmentOverview(): JSX.Element {
         <Card flush>
           <div className="flex items-center justify-between border-b border-line p-5">
             <h2 className="font-bold text-lg text-navy-900">أحدث الشحنات</h2>
-            <Link className="font-bold text-navy-700 hover:underline" to="/branch/shipments">
+            <Link
+              className="font-bold text-navy-700 hover:underline"
+              to="/branch/shipments?stage=all"
+            >
               عرض الكل
             </Link>
           </div>
@@ -57,7 +78,7 @@ function ShipmentOverview(): JSX.Element {
           {shipments.slice(0, 5).map((s) => (
             <Link
               key={s.id}
-              state={{ dashboard: true }}
+              state={{ dashboard: true, taskFilters: location.state?.list }}
               to={'/branch/shipments/' + encodeURIComponent(s.trackingNumber)}
               className="dashboard-row flex items-center gap-3 border-b border-line/70 px-5 py-3 last:border-0 hover:bg-tint"
             >
@@ -84,6 +105,7 @@ function ShipmentOverview(): JSX.Element {
 }
 
 export function DashboardPage(): JSX.Element {
+  const [{ overview }, change] = useListState({ overview: false });
   const user = useAuthStore((s) => s.user);
   if (!user) return <></>;
   if (user.role === 'customer') return <Navigate to="/requests" replace />;
@@ -101,11 +123,25 @@ export function DashboardPage(): JSX.Element {
       ) : (
         <BranchHeading role={user.role} id={user.branchId} />
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]">
-        <TaskCenter key={user.id} role={user.role} />
-        <Shortcuts role={user.role} />
-      </div>
-      {user.role !== 'branch_staff' && <ShipmentOverview />}
+      {user.role !== 'branch_staff' && (
+        <ViewSwitch
+          label="عرض لوحة الإدارة"
+          value={overview ? 'stats' : 'tasks'}
+          options={[
+            { value: 'tasks', label: 'المهام والتنبيهات' },
+            { value: 'stats', label: 'مؤشرات الشحن' },
+          ]}
+          onChange={(value) => change({ overview: value === 'stats' })}
+        />
+      )}
+      {user.role !== 'branch_staff' && overview ? (
+        <ShipmentOverview />
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]">
+          <TaskCenter key={user.id} role={user.role} />
+          <Shortcuts role={user.role} />
+        </div>
+      )}
     </div>
   );
 }

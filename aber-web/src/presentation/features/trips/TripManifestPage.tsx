@@ -118,6 +118,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
     return <ErrorState message={error ?? 'الرحلة غير موجودة'} onRetry={reload} />;
 
   const { trip, shipments, summary } = manifest;
+  const dashboard = manager && location.state?.dashboard;
   const archive = !branch && !manager && finished(trip);
   const destination = branch && user?.branchId === trip.toBranchId;
   const needsCustody = (s: ManifestRow) => s.status === 'arrived' && !s.acceptedAt;
@@ -171,19 +172,31 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
       {confirmation}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          state={archive || branch ? { list: location.state?.archiveFilters } : undefined}
+          state={
+            dashboard
+              ? { list: location.state.taskFilters }
+              : archive || branch
+                ? { list: location.state?.archiveFilters }
+                : undefined
+          }
           to={
-            branch
-              ? '/branch/trips'
-              : manager
-                ? '/admin/trips'
-                : archive
-                  ? '/driver/history'
-                  : '/driver/trips'
+            dashboard
+              ? '/dashboard'
+              : branch
+                ? '/branch/trips'
+                : manager
+                  ? '/admin/trips'
+                  : archive
+                    ? '/driver/history'
+                    : '/driver/trips'
           }
           className="no-print text-navy-700 underline-offset-4 hover:underline"
         >
-          {archive ? 'العودة إلى سجل الرحلات' : 'العودة إلى الرحلات'}
+          {dashboard
+            ? 'العودة إلى الرئيسية'
+            : archive
+              ? 'العودة إلى سجل الرحلات'
+              : 'العودة إلى الرحلات'}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           {branch && !destination && !branchLoad && (
