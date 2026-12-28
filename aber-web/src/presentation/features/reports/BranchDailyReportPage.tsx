@@ -1,5 +1,5 @@
 import { useListState } from '../../hooks/useListState';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
 import { Ledger } from './Ledger';
@@ -41,16 +41,28 @@ type Review = z.infer<typeof reviewSchema>;
 
 type ReportFilters = { date: string; period: number; branchId: string; section: Section };
 export function BranchReportRoute() {
+  const { state } = useLocation();
   const [saved, remember] = useListState<Partial<ReportFilters>>({});
   const [params] = useSearchParams();
   const review = reviewSchema.safeParse(Object.fromEntries(params));
   return (
-    <BranchDailyReportPage
-      key={params.toString()}
-      saved={saved}
-      remember={remember}
-      review={review.success ? review.data : undefined}
-    />
+    <>
+      {state?.dashboard && (
+        <Link
+          className="no-print inline-flex min-h-11 items-center font-bold text-navy-700 hover:underline"
+          to="/dashboard"
+          state={{ list: state.taskFilters }}
+        >
+          العودة إلى الرئيسية
+        </Link>
+      )}
+      <BranchDailyReportPage
+        key={params.toString()}
+        saved={saved}
+        remember={remember}
+        review={review.success ? review.data : undefined}
+      />
+    </>
   );
 }
 
