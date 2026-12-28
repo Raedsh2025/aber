@@ -61,6 +61,7 @@ describe('AppLayout navigation by role', () => {
     expect(has('الملف الشخصي')).toBe(true);
     expect(has('طلبات الشحن')).toBe(false);
     expect(has('رحلاتي')).toBe(true);
+    expect(has('سجل الرحلات')).toBe(true);
     expect(has('الشحنات')).toBe(false);
     expect(has('الفروع')).toBe(false);
   });

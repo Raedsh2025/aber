@@ -1,5 +1,6 @@
 import { waitFor, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { DriverTripsPage } from './DriverTripsPage';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import { TripManifestPage } from './TripManifestPage';
@@ -16,7 +17,10 @@ const scan = vi.fn(),
   advance = vi.fn();
 vi.mock('@/app/container', () => ({
   scanShipment: (...args: unknown[]) => scan(...args),
-  tripRepository: { getManifest: () => getManifest() },
+  tripRepository: {
+    list: async () => [(await getManifest()).trip],
+    getManifest: () => getManifest(),
+  },
   branchRepository: { list: async () => [] },
   staffRepository: { list: async () => [] },
   vehicleRepository: { list: async () => [] },
@@ -200,4 +204,24 @@ it('keeps manual scanning usable if camera permission is denied', async () => {
   await waitFor(() =>
     expect(scan).toHaveBeenCalledWith(expect.objectContaining({ id: 'trip' }), 'AB01'),
   );
+});
+it('returns from a closed manifest to the filtered driver archive', async () => {
+  show('line_driver', [], null, 'closed');
+  cleanup();
+  render(
+    <MemoryRouter initialEntries={['/driver/history']}>
+      <Routes>
+        <Route path="/driver/history" element={<DriverTripsPage archive />} />
+        <Route path="/driver/trips/:tripId" element={<TripManifestPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await screen.findByText('مراجعة البيان');
+  fireEvent.change(screen.getByLabelText('البحث في الرحلات'), { target: { value: 'trip' } });
+  fireEvent.change(screen.getByLabelText('حالة الإغلاق'), { target: { value: 'closed' } });
+  fireEvent.click(screen.getByText('مراجعة البيان'));
+  fireEvent.click(await screen.findByText('العودة إلى سجل الرحلات'));
+  await screen.findByText('مراجعة البيان');
+  expect((screen.getByLabelText('البحث في الرحلات') as HTMLInputElement).value).toBe('trip');
+  expect((screen.getByLabelText('حالة الإغلاق') as HTMLSelectElement).value).toBe('closed');
 });

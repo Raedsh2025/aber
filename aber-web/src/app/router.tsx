@@ -85,6 +85,7 @@ export const routes: RouteObject[] = [
             element: <ProtectedRoute roles={['line_driver']} />,
             children: [
               { path: '/driver/trips', element: <DriverTripsPage /> },
+              { path: '/driver/history', element: <DriverTripsPage archive /> },
               { path: '/driver/trips/:tripId', element: <TripManifestPage /> },
             ],
           },
