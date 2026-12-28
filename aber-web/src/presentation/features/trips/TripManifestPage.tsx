@@ -171,7 +171,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
       {confirmation}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          state={archive ? { list: location.state?.archiveFilters } : undefined}
+          state={archive || branch ? { list: location.state?.archiveFilters } : undefined}
           to={
             branch
               ? '/branch/trips'

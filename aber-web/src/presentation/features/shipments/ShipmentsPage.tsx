@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../../components/ui/ViewSwitch';
 import { isBranchRole } from '@/domain/entities/User';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import type { JSX } from 'react';
@@ -39,6 +40,14 @@ export function ShipmentsPage(): JSX.Element {
       : '';
   const arrivalQueue = direction === 'pending' || direction === 'ready';
   const params = new URLSearchParams(location.search);
+  const completed = (value: string) => value === 'delivered' || value === 'returned';
+  const stage =
+    branch && !arrivalQueue && params.get('stage') === 'all'
+      ? 'all'
+      : branch && !arrivalQueue && (status ? completed(status) : params.get('stage') === 'finished')
+        ? 'finished'
+        : 'active';
+  const history = branch && stage === 'finished';
   const raw = params.get('order');
   const order = raw === 'newest' || raw === 'oldest' ? raw : arrivalQueue ? 'queue' : 'newest';
   const pageSize = 50;
@@ -49,11 +58,15 @@ export function ShipmentsPage(): JSX.Element {
     scope: string = direction,
     sort: string = scope === direction ? order : '',
     target = 1,
+    group = stage,
   ) =>
     navigate(
       {
         pathname: location.pathname,
         search: new URLSearchParams({
+          ...(branch && group !== 'active' && scope !== 'pending' && scope !== 'ready'
+            ? { stage: group }
+            : {}),
           ...(target > 1 ? { page: String(target) } : {}),
           ...(sort && sort !== (scope === 'pending' || scope === 'ready' ? 'queue' : 'newest')
             ? { order: sort }
@@ -72,6 +85,7 @@ export function ShipmentsPage(): JSX.Element {
     error,
     refresh,
   } = useShipments({
+    stage: branch && !arrivalQueue && stage !== 'all' ? stage : undefined,
     order,
     offset: (page - 1) * pageSize,
     limit: pageSize + 1,
@@ -93,6 +107,18 @@ export function ShipmentsPage(): JSX.Element {
         </Link>
       </div>
 
+      {branch && (
+        <ViewSwitch
+          label="عرض الشحنات"
+          value={stage}
+          onChange={(value) => update(search, '', arrivalQueue ? '' : direction, '', 1, value)}
+          options={[
+            { value: 'active', label: 'الشحنات الجارية' },
+            { value: 'finished', label: 'سجل الشحنات' },
+            { value: 'all', label: 'جميع الشحنات' },
+          ]}
+        />
+      )}
       <Card className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr_1fr]">
         {branch && (
           <div
@@ -104,8 +130,12 @@ export function ShipmentsPage(): JSX.Element {
               ['', 'الكل'],
               ['incoming', 'الوارد'],
               ['outgoing', 'الصادر'],
-              ['pending', 'بانتظار العهدة'],
-              ['ready', 'جاهزة للتسليم'],
+              ...(history
+                ? []
+                : [
+                    ['pending', 'بانتظار العهدة'],
+                    ['ready', 'جاهزة للتسليم'],
+                  ]),
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -139,11 +169,13 @@ export function ShipmentsPage(): JSX.Element {
           onChange={(e) => update(search, e.target.value)}
         >
           <option value="">الكل</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {SHIPMENT_STATUS_LABEL[s]}
-            </option>
-          ))}
+          {STATUSES.filter((s) => !branch || stage === 'all' || completed(s) === history).map(
+            (s) => (
+              <option key={s} value={s}>
+                {SHIPMENT_STATUS_LABEL[s]}
+              </option>
+            ),
+          )}
         </Select>
         <Select
           label="ترتيب الشحنات"
@@ -166,10 +198,18 @@ export function ShipmentsPage(): JSX.Element {
           </p>
         ) : (
           <div role="group" aria-label="حالات خاصة" className="col-span-full flex flex-wrap gap-2">
-            {[
-              ['issue', 'الشحنات المتعثّرة'],
-              ['returned', 'المرتجعات'],
-            ].map(([key, title]) => (
+            {(history
+              ? [
+                  ['delivered', 'المسلّمة'],
+                  ['returned', 'المرتجعات'],
+                ]
+              : branch && stage !== 'all'
+                ? [['issue', 'الشحنات المتعثّرة']]
+                : [
+                    ['issue', 'الشحنات المتعثّرة'],
+                    ['returned', 'المرتجعات'],
+                  ]
+            ).map(([key, title]) => (
               <button
                 key={key}
                 aria-pressed={status === key}
@@ -227,7 +267,11 @@ export function ShipmentsPage(): JSX.Element {
         ) : error ? (
           <ErrorState message={error} onRetry={() => void refresh()} />
         ) : shipments.length === 0 ? (
-          <EmptyState title="لا توجد شحنات">جرّب تغيير البحث أو أنشئ شحنة جديدة.</EmptyState>
+          <EmptyState title="لا توجد شحنات">
+            {history
+              ? 'تظهر هنا الشحنات المسلّمة والمرتجعة.'
+              : 'جرّب تغيير البحث أو أنشئ شحنة جديدة.'}
+          </EmptyState>
         ) : (
           <div className="overflow-x-auto">
             <table className="shipment-table w-full text-start">

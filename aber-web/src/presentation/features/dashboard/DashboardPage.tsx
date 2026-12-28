@@ -33,23 +33,9 @@ function ShipmentOverview(): JSX.Element {
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard
-          label="إجمالي المعروض"
-          value={stats.total}
-          icon={<Package />}
-        />
-        <StatCard
-          label="في الطريق"
-          value={stats.inTransit}
-          icon={<Truck />}
-          accent="warning"
-        />
-        <StatCard
-          label="سُلّمت"
-          value={stats.delivered}
-          icon={<CheckCircle2 />}
-          accent="success"
-        />
+        <StatCard label="إجمالي المعروض" value={stats.total} icon={<Package />} />
+        <StatCard label="في الطريق" value={stats.inTransit} icon={<Truck />} accent="warning" />
+        <StatCard label="سُلّمت" value={stats.delivered} icon={<CheckCircle2 />} accent="success" />
         <StatCard
           label="تحصيل متوقّع (ل.س)"
           value={numberFormatter.format(stats.pendingCod)}
@@ -119,7 +105,7 @@ export function DashboardPage(): JSX.Element {
         <TaskCenter key={user.id} role={user.role} />
         <Shortcuts role={user.role} />
       </div>
-      <ShipmentOverview />
+      {user.role !== 'branch_staff' && <ShipmentOverview />}
     </div>
   );
 }

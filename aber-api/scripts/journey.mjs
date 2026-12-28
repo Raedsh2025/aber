@@ -239,6 +239,12 @@ async function shipmentJourney() {
   await call(c, path + 'rating', { rating: 4 }, 'POST', 409);
   const final = (await call(c, 'requests')).items[0];
   assert.equal(final.progress, 'delivered');
+  const inStage = async (token, stage, number) =>
+    (await call(token, 'shipments?stage=' + stage + '&search=' + number)).some(
+      (row) => row.trackingNumber === number,
+    );
+  assert(await inStage(b, 'finished', item.tracking));
+  assert(!(await inStage(b, 'active', item.tracking)));
   assert.equal(final.rating, 5);
   const journey = (await track()).journey;
   assert.deepEqual(
@@ -320,6 +326,10 @@ async function shipmentJourney() {
       'PATCH',
     );
   }
+  assert(await inStage(manager, 'finished', heavy.trackingNumber));
+  assert(!(await inStage(manager, 'active', heavy.trackingNumber)));
+  assert(await inStage(manager, 'active', next.trackingNumber));
+  assert(!(await inStage(manager, 'finished', next.trackingNumber)));
   const direct = await call(null, 'public/track/' + heavy.trackingNumber);
   assert.deepEqual(
     direct.journey.map((x) => x.event),

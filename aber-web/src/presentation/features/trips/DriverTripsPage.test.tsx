@@ -175,16 +175,17 @@ describe('driver workspace', () => {
     expect(screen.getByText(/DONE/)).toBeTruthy();
     expect(screen.queryByText(/OLD/)).toBeNull();
   });
-  it('retains the branch list and optional closed filter', async () => {
+  it('keeps the branch archive separate from open trips', async () => {
     listTrips.mockResolvedValue([trip, closed]);
     render(
       <MemoryRouter>
         <DriverTripsPage branch />
       </MemoryRouter>,
     );
-    await screen.findByText(/OLD/);
-    fireEvent.click(screen.getByLabelText('إخفاء الرحلات المغلقة'));
+    await screen.findByText('قيد التحميل');
     expect(screen.queryByText(/OLD/)).toBeNull();
-    expect(screen.getByText('قيد التحميل')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /سجل الرحلات/ }));
+    expect(screen.getByText(/OLD/)).toBeTruthy();
+    expect(screen.queryByText('قيد التحميل')).toBeNull();
   });
 });

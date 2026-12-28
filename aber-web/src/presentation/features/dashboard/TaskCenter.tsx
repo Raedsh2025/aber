@@ -11,12 +11,21 @@ import {
   ChevronLeft,
   RefreshCw,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { reportRepository } from '@/app/container';
 import type { Task } from '@/domain/repositories/ReportRepository';
-import type { Role } from '@/domain/entities/User';
+import { isBranchRole, type Role } from '@/domain/entities/User';
 import { Card } from '@/presentation/components/ui/Card';
 
+const branchQueues = [
+  ['', 'الكل'],
+  ['request', 'استلام الطلبات'],
+  ['assign', 'الإسناد'],
+  ['load', 'التحميل'],
+  ['handover', 'استلام العهدة'],
+  ['deliver', 'التسليم'],
+  ['issue', 'المشكلات'],
+] as const;
 const titles: Record<string, string> = {
   request: 'مراجعة طلب شحن',
   complaint: 'الرد على شكوى',
@@ -72,6 +81,7 @@ function category(kind: string): Category {
 }
 
 function TaskRow({ item, role }: { item: Task; role: Role }) {
+  const location = useLocation();
   const { kind, ref, label } = item;
   const request = kind === 'request' || kind === 'complaint';
   const shipment = ['issue', 'assign', 'load', 'handover', 'deliver'].includes(kind);
@@ -103,7 +113,7 @@ function TaskRow({ item, role }: { item: Task; role: Role }) {
             new URLSearchParams({ branchId: ref, date: settlement, view: 'pending' }).toString()
           : path + encodeURIComponent(ref)
       }
-      state={{ dashboard: true }}
+      state={{ dashboard: true, taskFilters: location.state?.list }}
       className="dashboard-row flex min-h-[72px] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0 hover:bg-tint sm:px-5"
     >
       <span
@@ -177,11 +187,16 @@ export function TaskCenter({ role }: { role: Role }) {
     const key = category(task.kind);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const visible = filter ? items.filter((task) => category(task.kind) === filter) : items;
+  const branch = isBranchRole(role);
+  const visible = filter
+    ? items.filter((task) => (branch ? task.kind : category(task.kind)) === filter)
+    : items;
   return (
     <Card flush className="no-print min-w-0">
       <div className="flex min-h-16 flex-wrap items-center gap-2 border-b border-line px-4 sm:px-5">
-        <h2 className="text-lg font-bold text-navy-900">مهام تنتظر إجراءك</h2>
+        <h2 className="text-lg font-bold text-navy-900">
+          {branch ? 'مهام الفرع المعلّقة' : 'مهام تنتظر إجراءك'}
+        </h2>
         {state === 'ok' && (
           <span className="rounded-md bg-tint px-2 text-sm font-bold text-navy-700">
             {items.length}
@@ -219,29 +234,62 @@ export function TaskCenter({ role }: { role: Role }) {
         </div>
       ) : (
         <>
-          {(counts.size > 1 || filter) && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-tint px-4 py-2">
-              <label htmlFor="task-filter" className="text-sm font-bold text-navy-700">
-                نوع المهمة
-              </label>
-              <select
-                id="task-filter"
-                value={filter}
-                onChange={(e) => {
-                  change({ filter: e.target.value, expanded: false });
-                }}
-                className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-sm text-navy-900"
+          {branch ? (
+            <div className="border-b border-line bg-tint/40 p-3">
+              <div
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                role="group"
+                aria-label="مرحلة العمل"
               >
-                <option value="">كل المهام ({items.length})</option>
-                {(Object.keys(categories) as Category[])
-                  .filter((k) => counts.has(k) || k === filter)
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {categories[k]} ({counts.get(k) ?? 0})
-                    </option>
-                  ))}
-              </select>
+                {branchQueues.map(([value, title]) => {
+                  const count = value ? items.filter((t) => t.kind === value).length : items.length;
+                  if (value === 'issue' && !count && filter !== value) return null;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={filter === value}
+                      className={
+                        'flex min-h-11 items-center justify-between gap-1 rounded-lg border border-line bg-surface px-2 text-sm font-bold transition-colors aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white ' +
+                        (value === 'issue' ? 'col-span-full text-danger' : 'text-navy-900')
+                      }
+                      onClick={() => change({ filter: value, expanded: false })}
+                    >
+                      {title}
+                      <span className="rounded-md bg-current/10 px-2 tabular-nums">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-muted">
+                تظهر المشكلات أولاً، ثم الأقدم انتظاراً ضمن كل نوع. تشمل القائمة مهام الأيام السابقة.
+              </p>
             </div>
+          ) : (
+            (counts.size > 1 || filter) && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-tint px-4 py-2">
+                <label htmlFor="task-filter" className="text-sm font-bold text-navy-700">
+                  نوع المهمة
+                </label>
+                <select
+                  id="task-filter"
+                  value={filter}
+                  onChange={(e) => {
+                    change({ filter: e.target.value, expanded: false });
+                  }}
+                  className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-sm text-navy-900"
+                >
+                  <option value="">كل المهام ({items.length})</option>
+                  {(Object.keys(categories) as Category[])
+                    .filter((k) => counts.has(k) || k === filter)
+                    .map((k) => (
+                      <option key={k} value={k}>
+                        {categories[k]} ({counts.get(k) ?? 0})
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )
           )}
           {!visible.length && (
             <div className="p-5 text-center" role="status">

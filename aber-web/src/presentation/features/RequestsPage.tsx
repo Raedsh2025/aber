@@ -171,6 +171,7 @@ export function RequestsPage() {
           <Link
             className="inline-flex min-h-11 items-center font-bold text-navy-700 underline"
             to={state?.dashboard ? '/dashboard' : '/alerts'}
+            state={{ list: state?.taskFilters }}
           >
             {state?.dashboard ? 'العودة إلى الرئيسية' : 'العودة إلى الإشعارات'}
           </Link>

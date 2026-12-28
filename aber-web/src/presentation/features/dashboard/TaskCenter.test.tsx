@@ -4,7 +4,10 @@ import { afterEach, it, expect, vi } from 'vitest';
 import { TaskCenter } from './TaskCenter';
 const tasks = vi.hoisted(() => vi.fn());
 vi.mock('@/app/container', () => ({ reportRepository: { tasks } }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  tasks.mockReset();
+});
 it.each([
   ['line_driver', 'accept', 'قبول التكليف', '/driver/trips/T'],
   ['branch_staff', 'handover', 'استلام العهدة', '/branch/shipments/T'],
@@ -16,7 +19,11 @@ it.each([
       <TaskCenter role={role} />
     </MemoryRouter>,
   );
-  expect((await screen.findByText(title)).closest('a')?.getAttribute('href')).toBe(url);
+  expect(
+    (await screen.findByRole('link', { name: new RegExp(title) }))
+      .closest('a')
+      ?.getAttribute('href'),
+  ).toBe(url);
   fireEvent.click(screen.getByText('تحديث المهام'));
   expect(await screen.findByText('لا توجد مهام معلّقة')).toBeTruthy();
 });
@@ -71,3 +78,34 @@ it('groups daily settlements and links the administrator to the matching review 
     '/branch/report?branchId=b1&date=2026-11-25&view=pending',
   );
 });
+it.each(['branch_staff', 'branch_manager'] as const)(
+  'separates operational queues and keeps issues first for %s',
+  async (role) => {
+    tasks.mockResolvedValueOnce(
+      ['deliver', 'request', 'handover', 'load', 'issue', 'assign'].map((kind) => ({
+        kind,
+        ref: 'AB-' + kind,
+        label: 'فرع حلب',
+      })),
+    );
+    render(
+      <MemoryRouter>
+        <TaskCenter role={role} />
+      </MemoryRouter>,
+    );
+    const links = await screen.findAllByRole('link');
+    expect(links[0].getAttribute('href')).toBe('/branch/shipments/AB-issue');
+    for (const [name, kind] of [
+      ['التحميل', 'load'],
+      ['استلام العهدة', 'handover'],
+      ['التسليم', 'deliver'],
+      ['الإسناد', 'assign'],
+      ['استلام الطلبات', 'request'],
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
+      expect(screen.getByRole('link').getAttribute('href')).toBe(
+        (kind === 'request' ? '/requests?request=' : '/branch/shipments/') + 'AB-' + kind,
+      );
+    }
+  },
+);

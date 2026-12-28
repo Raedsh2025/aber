@@ -19,6 +19,7 @@ export interface CreateShipmentInput {
 }
 
 export interface ShipmentFilters {
+  stage?: 'active' | 'finished';
   order?: 'newest' | 'oldest' | 'queue';
   offset?: number;
   limit?: number;

@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../../components/ui/ViewSwitch';
 import { DriverSchedule } from './DriverSchedule';
 import { driverSchedule, finished, tripAction } from './driverAssignments';
 import { Select } from '../../components/ui/Select';
@@ -36,7 +37,7 @@ function TripCard({
   return (
     <Link
       state={
-        location.pathname === '/driver/history'
+        branch || location.pathname === '/driver/history'
           ? { archiveFilters: location.state?.list }
           : undefined
       }
@@ -155,9 +156,8 @@ export function DriverTripsPage({
 }): JSX.Element {
   const { trips, loading, error, refresh } = useTrips(!branch && !archive);
   const { branches, error: branchError } = useBranches();
-  const [{ openOnly, alerts, query, order, limit, day, completion }, change] = useListState({
-    openOnly: false,
-    alerts: false,
+  const [{ branchView, query, order, limit, day, completion }, change] = useListState({
+    branchView: 'active' as 'active' | 'closed' | 'alerts',
     query: '',
     day: '',
     completion: '',
@@ -173,7 +173,9 @@ export function DriverTripsPage({
       ? finished(t) &&
         (!completion || (completion === 'closed') === (t.status === 'closed')) &&
         (!day || dateKey.format(new Date(t.departureAt)) === day)
-      : (!openOnly || t.status !== 'closed') && (!alerts || !!t.dispatchAlert),
+      : branchView === 'closed'
+        ? t.status === 'closed'
+        : t.status !== 'closed' && (branchView !== 'alerts' || !!t.dispatchAlert),
   );
   const availability = current?.dispatchAlert
     ? 'متوقف بانتظار معالجة البلاغ'
@@ -238,27 +240,43 @@ export function DriverTripsPage({
           >
             عرض رحلاتي
           </Link>
-        ) : branch ? (
-          <>
-            <button
-              aria-pressed={alerts}
-              className="rounded-md border border-line px-3 py-2 aria-pressed:bg-navy-900 aria-pressed:text-white"
-              onClick={() => change({ alerts: !alerts })}
-            >
-              البلاغات المفتوحة ({trips.filter((t) => t.dispatchAlert).length})
-            </button>
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                className="size-4 accent-navy-900"
-                type="checkbox"
-                checked={openOnly}
-                onChange={(e) => change({ openOnly: e.target.checked })}
-              />
-              إخفاء الرحلات المغلقة
-            </label>
-          </>
         ) : null}
       </div>
+      {branch && (
+        <ViewSwitch
+          label="عرض رحلات الفرع"
+          value={branchView}
+          onChange={(branchView) =>
+            change({
+              branchView,
+              limit: 50,
+              order: branchView === 'closed' && order === 'next' ? 'newest' : order,
+            })
+          }
+          options={[
+            {
+              value: 'active',
+              label: 'غير المغلقة (' + trips.filter((t) => t.status !== 'closed').length + ')',
+            },
+            {
+              value: 'closed',
+              label: 'سجل الرحلات (' + trips.filter((t) => t.status === 'closed').length + ')',
+            },
+            ...(trips.some((t) => t.status !== 'closed' && t.dispatchAlert) ||
+            branchView === 'alerts'
+              ? [
+                  {
+                    value: 'alerts' as const,
+                    label:
+                      'البلاغات المفتوحة (' +
+                      trips.filter((t) => t.status !== 'closed' && t.dispatchAlert).length +
+                      ')',
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
       {(branch || archive) && (
         <Card className="grid gap-3 sm:grid-cols-[2fr_1fr]">
           <Input
@@ -268,7 +286,7 @@ export function DriverTripsPage({
             value={query}
             onChange={(e) => change({ query: e.target.value })}
           />
-          {archive ? (
+          {archive || branchView === 'closed' ? (
             <Select
               label="ترتيب السجل"
               value={order}
@@ -334,20 +352,22 @@ export function DriverTripsPage({
                 ? 'لا توجد رحلات مطابقة'
                 : archive
                   ? 'سجل الرحلات فارغ'
-                  : alerts
+                  : branchView === 'alerts'
                     ? 'لا توجد بلاغات مفتوحة'
                     : overview
                       ? 'لا توجد رحلة جارية أو قادمة'
-                      : trips.length
-                        ? 'جميع الرحلات مغلقة'
-                        : branch
-                          ? 'لا توجد رحلات مرتبطة بفرعك'
-                          : 'لا توجد رحلات مسندة إليك'
+                      : branchView === 'closed'
+                        ? 'سجل الرحلات فارغ'
+                        : trips.length
+                          ? 'لا توجد رحلات غير مغلقة'
+                          : branch
+                            ? 'لا توجد رحلات مرتبطة بفرعك'
+                            : 'لا توجد رحلات مسندة إليك'
             }
           >
             {archive
               ? 'يضم السجل الرحلات المغلقة والتي اكتمل تسليم عهدتها.'
-              : alerts
+              : branchView === 'alerts'
                 ? 'يمكنك فتح بيان الرحلة لمراجعة التفاصيل.'
                 : branch
                   ? 'تظهر هنا رحلات الإرسال والاستلام.'

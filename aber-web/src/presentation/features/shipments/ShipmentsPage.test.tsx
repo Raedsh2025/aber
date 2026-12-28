@@ -186,6 +186,27 @@ it('separates incoming custody checks from shipments ready for delivery', async 
         offset: 0,
         order: 'newest',
         direction: 'outgoing',
+        stage: 'active',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'سجل الشحنات' }));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({
+        limit: 51,
+        offset: 0,
+        order: 'newest',
+        direction: 'outgoing',
+        stage: 'finished',
+      }),
+    );
+    expect(screen.queryByRole('button', { name: 'بانتظار العهدة' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'جميع الشحنات' }));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith({
+        limit: 51,
+        offset: 0,
+        order: 'newest',
+        direction: 'outgoing',
       }),
     );
   } finally {
