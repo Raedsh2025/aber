@@ -11,6 +11,7 @@ import { Card } from '../../components/ui/Card';
 type RequestRow = {
   createdAt?: string;
   updatedAt?: string;
+  readyForPickup?: boolean;
   id: string;
   status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
   tracking?: string | null;
@@ -73,6 +74,18 @@ export function RequestList<T extends RequestRow>({
       title: 'شكاوى تم الرد عليها',
       rows: items.filter((i) => i.reply),
     });
+  if (customer) {
+    groups.unshift({
+      key: 'current',
+      title: 'الجارية',
+      rows: items.filter((i) => i.status === 'pending' || active(i)),
+    });
+    groups.splice(1, 0, {
+      key: 'ready',
+      title: 'جاهزة للاستلام',
+      rows: items.filter((i) => i.progress === 'arrived' && i.readyForPickup),
+    });
+  }
   const prefixes = new Map<string, number>();
   for (const { id } of items) {
     const prefix = id.slice(0, 8);
@@ -116,7 +129,7 @@ export function RequestList<T extends RequestRow>({
       <div className="flex flex-wrap items-center justify-between gap-2">
         {selected ? (
           <Link
-            to="/requests"
+            to={customer ? '/requests?view=all' : '/requests'}
             className="inline-flex min-h-11 items-center gap-2 font-bold text-navy-700"
           >
             <ArrowRight size={18} />
@@ -128,22 +141,32 @@ export function RequestList<T extends RequestRow>({
             aria-label="تصفية الطلبات"
             className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
           >
-            {groups.map((g) => (
-              <button
-                key={g.key}
-                type="button"
-                aria-pressed={current.key === g.key}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-white px-2 text-sm sm:px-3 font-bold text-navy-900 aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white"
-                onClick={() =>
-                  setParams(g.key === 'all' ? {} : { view: g.key }, {
-                    replace: true,
-                    state: location.state,
-                  })
-                }
-              >
-                {g.title} <bdi dir="ltr">{g.rows.length}</bdi>
-              </button>
-            ))}
+            {groups
+              .filter(
+                (g) =>
+                  !customer ||
+                  g === current ||
+                  ['current', 'archive', 'all'].includes(g.key) ||
+                  (g.rows.length > 0 &&
+                    (!['pending', 'active'].includes(g.key) ||
+                      g.rows.length < groups[0].rows.length)),
+              )
+              .map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  aria-pressed={current.key === g.key}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-white px-2 text-sm sm:px-3 font-bold text-navy-900 aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white"
+                  onClick={() =>
+                    setParams(g === groups[0] ? {} : { view: g.key }, {
+                      replace: true,
+                      state: location.state,
+                    })
+                  }
+                >
+                  {g.title} <bdi dir="ltr">{g.rows.length}</bdi>
+                </button>
+              ))}
           </div>
         )}
         <button
@@ -229,15 +252,30 @@ export function RequestList<T extends RequestRow>({
         </>
       ) : (
         <Card className="text-center text-muted">
-          {selected
-            ? 'الطلب غير متاح لهذا الحساب.'
-            : search
-              ? 'لا توجد طلبات مطابقة للبحث.'
-              : items.length
-                ? 'لا توجد طلبات ضمن هذا التصنيف.'
-                : customer
-                  ? 'ستظهر طلباتك هنا بعد إرسال أول طلب.'
-                  : 'لا توجد طلبات بعد'}
+          {customer &&
+          !selected &&
+          current.key !== 'all' &&
+          (search || current.key === 'current') ? (
+            <div className="grid justify-items-center gap-2">
+              {search ? 'لا توجد نتائج في هذا التصنيف.' : 'لا توجد طلبات جارية.'}
+              <button
+                className="min-h-11 font-bold text-navy-700 underline"
+                onClick={() => setParams({ view: 'all' }, { replace: true, state: location.state })}
+              >
+                {search ? 'البحث في كل الطلبات' : 'عرض كل الطلبات'}
+              </button>
+            </div>
+          ) : selected ? (
+            'الطلب غير متاح لهذا الحساب.'
+          ) : search ? (
+            'لا توجد طلبات مطابقة للبحث.'
+          ) : items.length ? (
+            'لا توجد طلبات ضمن هذا التصنيف.'
+          ) : customer ? (
+            'ستظهر طلباتك هنا بعد إرسال أول طلب.'
+          ) : (
+            'لا توجد طلبات بعد'
+          )}
         </Card>
       )}
     </>

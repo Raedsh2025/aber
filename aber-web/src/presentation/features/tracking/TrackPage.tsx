@@ -1,4 +1,5 @@
 import { ShipmentProgress } from '../shipments/ShipmentProgress';
+import { dateTimeFormatter } from '../trips/tripFormat';
 import { customerStep } from './customerStep';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -15,6 +16,8 @@ import { CustomerGuide } from './CustomerGuide';
 export function TrackPage() {
   const [number, setNumber] = useState('');
   const { track, result, loading, error, reset } = useTrackShipment();
+  const events = result?.journey?.length ? result.journey : (result?.history ?? []);
+  const latest = events.at(-1);
   const location = useLocation();
   useEffect(() => {
     if (location.hash === '#tracking') {
@@ -120,11 +123,22 @@ export function TrackPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-bold text-navy-900">سجل الشحنة</h2>
                 <bdi className="font-bold">{result.trackingNumber}</bdi>
-                <StatusBadge status={result.status} />
+                {result.status === 'arrived' && result.readyForPickup ? (
+                  <span className="rounded-full bg-success/10 px-3 py-1 text-sm font-bold text-success">
+                    جاهزة للاستلام
+                  </span>
+                ) : (
+                  <StatusBadge status={result.status} />
+                )}
               </div>
               <p className="my-4 font-semibold text-navy-700">
-                {result.originGovernorate} ← {result.destGovernorate} · توقيت دمشق
+                {result.originGovernorate} ← {result.destGovernorate}
               </p>
+              {latest && (
+                <p className="mb-3 text-sm text-muted">
+                  آخر حركة · {dateTimeFormatter.format(new Date(latest.changedAt))} · توقيت دمشق
+                </p>
+              )}
               <p className="mb-5 rounded-md bg-tint p-3 font-semibold text-navy-900">
                 {customerStep(
                   result.status,
@@ -136,7 +150,12 @@ export function TrackPage() {
               <div className="mb-6">
                 <ShipmentProgress shipment={{ status: result.status, tracking: result }} />
               </div>
-              <Timeline items={result.journey?.length ? result.journey : result.history} />
+              {events.length > 0 && (
+                <>
+                  <h3 className="mb-4 font-bold text-navy-900">سجل الحركة بالكامل</h3>
+                  <Timeline items={events} />
+                </>
+              )}
             </Card>
           </div>
         )}

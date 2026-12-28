@@ -65,7 +65,7 @@ it('sorts by creation or update and distinguishes colliding references and archi
     { ...items[1], id: 'in-flight', createdAt: '2026-01-02', progress: 'issue' as const },
   ];
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/requests?view=all']}>
       <RequestList items={rows} customer admin={false} reload={() => {}}>
         {(item, ref) => (
           <p data-testid="row" key={item.id}>
@@ -84,4 +84,40 @@ it('sorts by creation or update and distinguishes colliding references and archi
   fireEvent.click(screen.getByText('المنتهية'));
   fireEvent.change(screen.getByLabelText('نتيجة الطلب'), { target: { value: 'cancelled' } });
   expect(refs()).toEqual(['12345678-2']);
+});
+it('starts with ongoing customer orders and can search the archive without losing the query', () => {
+  show('/requests');
+  expect(screen.getByText('waiting')).toBeTruthy();
+  expect(screen.getByText('moving')).toBeTruthy();
+  expect(screen.queryByText('done')).toBeNull();
+  fireEvent.change(screen.getByLabelText('بحث في الطلبات'), { target: { value: 'done' } });
+  fireEvent.click(screen.getByText('البحث في كل الطلبات'));
+  expect(screen.getByText('done')).toBeTruthy();
+  expect(screen.queryByText('moving')).toBeNull();
+});
+it('requires confirmed custody before showing a parcel for pickup', () => {
+  const arrived = { ...items[1], progress: 'arrived' as const };
+  render(
+    <MemoryRouter>
+      <RequestList
+        items={[arrived, { ...arrived, id: 'ready', readyForPickup: true }]}
+        customer
+        admin={false}
+        reload={() => {}}
+      >
+        {(item) => <p key={item.id}>{item.id}</p>}
+      </RequestList>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByText('جاهزة للاستلام'));
+  expect(screen.getByText('ready')).toBeTruthy();
+  expect(screen.queryByText('moving')).toBeNull();
+});
+it('retains the pending and shipping filters when the customer has both', () => {
+  show('/requests');
+  fireEvent.click(screen.getByText('بانتظار الفرع'));
+  expect(screen.queryByText('moving')).toBeNull();
+  fireEvent.click(screen.getByText('قيد الشحن'));
+  expect(screen.getByText('moving')).toBeTruthy();
+  expect(screen.queryByText('waiting')).toBeNull();
 });
