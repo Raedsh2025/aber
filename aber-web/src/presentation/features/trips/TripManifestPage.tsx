@@ -1,3 +1,4 @@
+import { ArrivalReview, type ParcelGroup } from './ArrivalReview';
 import { crewReady, departureReview } from './departure';
 import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
@@ -34,9 +35,22 @@ import { useManifest } from './hooks/useManifest';
 import { useAdvanceTrip, useScan } from './hooks/useTripActions';
 import { branchName, dateTimeFormatter } from './tripFormat';
 
+const needsCustody = (row: ManifestRow) =>
+  row.arrived && row.status === 'arrived' && !row.acceptedAt;
+const accepted = (row: ManifestRow) =>
+  row.status !== 'returned' && (!!row.acceptedAt || row.status === 'delivered');
+
 const SCAN_TITLE = { load: 'مسح التحميل', arrive: 'مسح الوصول' } as const;
 
-function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.Element | null {
+function ScanPanel({
+  trip,
+  onDone,
+  remaining,
+}: {
+  trip: Trip;
+  onDone: () => void;
+  remaining: number;
+}): JSX.Element | null {
   const [code, setCode] = useState('');
   const [showCamera, setShowCamera] = useState(false);
   const { run, loading, error } = useScan(trip, onDone);
@@ -70,6 +84,9 @@ function ScanPanel({ trip, onDone }: { trip: Trip; onDone: () => void }): JSX.El
           {showCamera ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا'}
         </Button>
       </div>
+      <p role="status" className="text-sm font-bold text-navy-700">
+        {remaining ? 'المتبقي للمسح · ' + remaining : 'لا توجد طرود بانتظار المسح.'}
+      </p>
       {showCamera && <QrScanner onScan={submit} />}
       <form onSubmit={onManual} className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
@@ -106,14 +123,14 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
   const location = useLocation();
   const { ask, confirmation } = useConfirmation();
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const showParcels = (kind: 'issues' | 'scan') => {
+  const showParcels = (kind: ParcelGroup) => {
     setQuery('');
     setFilter(kind);
     listHeading.current?.focus({ preventScroll: true });
     listHeading.current?.scrollIntoView?.({ block: 'start' });
   };
-  const [filter, setFilter] = useState<'all' | 'scan' | 'custody' | 'issues'>('all');
-  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | ParcelGroup>(location.state?.parcelFilter ?? 'all');
+  const [query, setQuery] = useState<string>(location.state?.parcelQuery ?? '');
   const user = useAuthStore((s) => s.user);
   const branch = isBranchRole(user?.role);
   const manager = user?.role === 'system_admin';
@@ -129,7 +146,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
   const dashboard = manager && location.state?.dashboard;
   const archive = !branch && !manager && finished(trip);
   const destination = branch && user?.branchId === trip.toBranchId;
-  const needsCustody = (s: ManifestRow) => s.status === 'arrived' && !s.acceptedAt;
+  const confirmed = shipments.filter(accepted).length;
   const waiting = shipments.filter(needsCustody).length;
   const issues = shipments.filter((s) => s.status === 'issue').length;
   const next = branch
@@ -156,6 +173,8 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
   if (scanType) options.push({ value: 'scan', label: 'غير الممسوحة (' + pending.size + ')' });
   if (trip.status === 'arrived')
     options.push({ value: 'custody', label: 'بانتظار الاستلام (' + waiting + ')' });
+  if (trip.status === 'arrived' && confirmed)
+    options.push({ value: 'accepted', label: 'استلمها الفرع (' + confirmed + ')' });
   if (issues) options.push({ value: 'issues', label: 'المشكلات (' + issues + ')' });
   const active = options.some((o) => o.value === filter) ? filter : 'all';
   const matches = (row: ManifestRow) =>
@@ -163,6 +182,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
     (active === 'all' ||
       (active === 'scan' && pending.has(row.trackingNumber)) ||
       (active === 'custody' && needsCustody(row)) ||
+      (active === 'accepted' && accepted(row)) ||
       (active === 'issues' && row.status === 'issue'));
   const count = shipments.filter(matches).length;
   const done = arrival ? summary.arrived : scanType === 'load' ? review.loaded : summary.loaded;
@@ -242,18 +262,27 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
               الوزن المسند {trip.loadedKg} كغ · المتبقي {trip.freeKg} كغ · السعة {trip.capacityKg}{' '}
               كغ
             </p>
-            {destination && trip.status !== 'closed' && (
-              <p role="status" className="rounded-lg bg-tint p-3 text-sm text-navy-700">
-                {waiting
-                  ? 'طابق البوليصة مع الطرد الفعلي ثم أكّد استلام العهدة في البيان.'
-                  : !arrival
-                    ? 'عند وصول الرحلة، سيظهر إجراء الاستلام بعد مسح السائق لكل طرد.'
-                    : issues
-                      ? 'راجع الشحنات التي عليها بلاغ قبل إنهاء الاستلام.'
-                      : outstanding.length
-                        ? 'انتظر مسح الطرود المتبقية عند التفريغ.'
-                        : 'اكتمل استلام الفرع. تابع التسليم للمستلمين من صفحة الشحنات.'}
+            {destination && !arrival && (
+              <p className="rounded-lg bg-tint p-3 text-sm text-navy-700">
+                عند وصول الرحلة، سيظهر إجراء الاستلام بعد مسح كل طرد.
               </p>
+            )}
+            {trip.status === 'arrived' && (
+              <ArrivalReview
+                trip={trip}
+                destination={destination}
+                manager={manager}
+                driver={user?.role === 'line_driver'}
+                ready={ready}
+                show={showParcels}
+                blockedScans={
+                  shipments.filter(
+                    (row) => row.status === 'issue' && pending.has(row.trackingNumber),
+                  ).length
+                }
+                counts={{ scan: pending.size, custody: waiting, accepted: confirmed, issues }}
+                deliverable={shipments.some((row) => row.status === 'arrived' && !!row.acceptedAt)}
+              />
             )}
             {scanType === 'load' && !destination && (
               <section
@@ -292,29 +321,12 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                         className="min-h-11 flex-1 rounded-md bg-surface px-2 font-bold text-navy-700 shadow-sm hover:underline"
                         onClick={() => showParcels('scan')}
                       >
-                        غير المحمّلة
+                        غير المحمّلة ({pending.size})
                       </button>
                     )}
                   </div>
                 )}
               </section>
-            )}
-            {waiting > 0 && (
-              <p className="rounded-md bg-gold-100 p-2">بانتظار تأكيد العهدة · {waiting}</p>
-            )}
-            {!branch && !manager && trip.status === 'arrived' && (
-              <p role="status" className="rounded-md bg-tint p-3">
-                {trip.custodyComplete
-                  ? 'اكتمل تسليم العهدة. يمكنك متابعة رحلاتك دون انتظار الإغلاق الإداري.'
-                  : issues
-                    ? 'راجع الفرع لمعالجة مشكلات الشحنات.'
-                    : summary.missing.length
-                      ? 'امسح الطرود عند التفريغ ثم اطلب من فرع الوصول تأكيد استلامها.'
-                      : 'بانتظار تأكيد فرع الوصول استلام جميع الطرود لتحرير السائق والمركبة.'}{' '}
-                <Link className="underline" to="/driver/trips">
-                  رحلاتي
-                </Link>
-              </p>
             )}
             {!branch && trip.status !== 'closed' && !trip.custodyComplete && (
               <DispatchPanel
@@ -363,7 +375,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
 
           {(!branch || branchLoad) && ready && scanType && !trip.custodyComplete && (
             <div className="no-print">
-              <ScanPanel trip={trip} onDone={reload} />
+              <ScanPanel key={scanType} trip={trip} remaining={pending.size} onDone={reload} />
             </div>
           )}
 
@@ -399,7 +411,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                 <p className="font-bold text-warning-ink">
                   شحنات لم تُمسح عند الوصول ({summary.missing.length})
                 </p>
-                <p dir="ltr" className="text-start text-small">
+                <p dir="ltr" className="text-start text-small wrap-anywhere">
                   {summary.missing.slice(0, 4).join(' ، ')}
                   {summary.missing.length > 4 ? ' …' : ''}
                 </p>
@@ -504,9 +516,15 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                       </span>
 
                       <StatusBadge status={row.status} />
-                      {row.acceptedAt && (
-                        <span className="text-sm text-success">استلمها الفرع</span>
+                      {scanType && pending.has(row.trackingNumber) && (
+                        <span className="text-sm font-bold text-warning-ink">
+                          {arrival ? 'لم يُمسح عند التفريغ' : 'لم يُمسح عند التحميل'}
+                        </span>
                       )}
+                      {needsCustody(row) && !destination && (
+                        <span className="text-sm text-navy-700">بانتظار تأكيد الفرع</span>
+                      )}
+                      {accepted(row) && <span className="text-sm text-success">استلمها الفرع</span>}
                       {destination && needsCustody(row) && (
                         <AcceptShipment shipment={row} reload={reload} />
                       )}
@@ -519,7 +537,14 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                       {(manager || branch) && (
                         <Link
                           className="no-print underline"
-                          state={{ manifest: trip.id }}
+                          state={{
+                            manifest: trip.id,
+                            manifestState: {
+                              ...location.state,
+                              parcelQuery: query,
+                              parcelFilter: active,
+                            },
+                          }}
                           to={'/branch/shipments/' + row.trackingNumber}
                         >
                           التفاصيل
