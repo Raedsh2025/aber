@@ -42,6 +42,27 @@ describe('TrackPage', () => {
     expect(screen.queryByText('سجل الشحنة')).toBeNull();
   });
 
+  it('shows pickup readiness and the latest custody event beyond the parcel scan', async () => {
+    trackPublic.mockResolvedValue({
+      trackingNumber: 'AB260000002',
+      status: 'arrived',
+      readyForPickup: true,
+      originGovernorate: 'دمشق',
+      destGovernorate: 'حلب',
+      history: [{ status: 'arrived', changedAt: '2026-11-24T11:00:00Z' }],
+      journey: [
+        { event: 'arrived', changedAt: '2026-11-24T11:00:00Z' },
+        { event: 'custody', changedAt: '2026-11-25T10:00:00Z' },
+      ],
+    });
+    renderPage();
+    fireEvent.change(screen.getByLabelText('رقم البوليصة'), { target: { value: 'AB260000002' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تتبّع' }));
+    expect(await screen.findByText('جاهزة للاستلام')).toBeTruthy();
+    expect(screen.getByText(/آخر حركة/).textContent).toContain('25');
+    expect(screen.getByText(/استلام الفرع للعهدة/)).toBeTruthy();
+  });
+
   it('provides pricing and guidance without a customer account', () => {
     renderPage();
     expect(screen.getByRole('link', { name: 'احسب سعر الشحن' }).getAttribute('href')).toBe(

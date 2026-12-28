@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/ui/StatusBadge';
 import { Reference } from './requests/Reference';
 import { Timeline } from '../components/ui/Timeline';
 import type { JourneyEvent } from '@/domain/entities/Shipment';
@@ -276,23 +277,34 @@ export function RequestsPage() {
                       ...journey.map((x) => Date.parse(x.changedAt)),
                     );
                     const vehicle = journey.some((x) => x.event === 'vehicle');
+                    const progress = item.tracking && (
+                      <ShipmentProgress
+                        shipment={{ status: item.progress, tracking: { history } }}
+                      />
+                    );
                     return (
                       <Card key={item.id} className="grid grid-cols-1 gap-3 wrap-anywhere">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 text-navy-900">
                           <strong>
                             {item.origin} ← {item.destination}
                           </strong>
-                          <span className="rounded-md bg-tint px-3 py-1 text-sm font-bold">
-                            {item.status === 'pending'
-                              ? 'بانتظار اعتماد الفرع'
-                              : item.status === 'cancelled'
-                                ? 'ملغى'
-                                : item.status === 'rejected'
-                                  ? 'مرفوض'
-                                  : item.readyForPickup
-                                    ? 'جاهزة للاستلام'
-                                    : SHIPMENT_STATUS_LABEL[item.progress]}
-                          </span>
+                          {customer && item.tracking && !item.readyForPickup ? (
+                            <StatusBadge status={item.progress} />
+                          ) : (
+                            <span
+                              className={`rounded-md px-3 py-1 text-sm font-bold ${item.readyForPickup ? 'bg-success/10 text-success' : 'bg-tint'}`}
+                            >
+                              {item.status === 'pending'
+                                ? 'بانتظار اعتماد الفرع'
+                                : item.status === 'cancelled'
+                                  ? 'ملغى'
+                                  : item.status === 'rejected'
+                                    ? 'مرفوض'
+                                    : item.readyForPickup
+                                      ? 'جاهزة للاستلام'
+                                      : SHIPMENT_STATUS_LABEL[item.progress]}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-x-3">
                           {item.tracking ? (
@@ -308,6 +320,7 @@ export function RequestsPage() {
                             <> · آخر تحديث · {dateTimeFormatter.format(new Date(updated))}</>
                           )}
                         </p>
+                        {customer && progress && <div className="-mt-3 mb-2">{progress}</div>}
                         {item.tracking && (
                           <div className="rounded-md bg-tint p-3 text-navy-900">
                             <strong>
@@ -332,19 +345,19 @@ export function RequestsPage() {
                                         ? 'متابعة المشكلة من تفاصيل الشحنة'
                                         : SHIPMENT_STATUS_LABEL[item.progress]}
                             </strong>
-                            <details>
-                              <summary className="min-h-11 cursor-pointer py-2 font-bold">
-                                عرض مسار الشحنة
-                              </summary>
-                              <ShipmentProgress
-                                shipment={{ status: item.progress, tracking: { history } }}
-                              />
-                              {journey.length > 0 && (
-                                <div className="mt-5">
-                                  <Timeline items={journey} />
-                                </div>
-                              )}
-                            </details>
+                            {(!customer || journey.length > 0) && (
+                              <details>
+                                <summary className="min-h-11 cursor-pointer py-2 font-bold">
+                                  {customer ? 'سجل الحركة بالكامل · توقيت دمشق' : 'عرض مسار الشحنة'}
+                                </summary>
+                                {!customer && progress}
+                                {journey.length > 0 && (
+                                  <div className="mt-5">
+                                    <Timeline items={journey} />
+                                  </div>
+                                )}
+                              </details>
+                            )}
                           </div>
                         )}
                         <details open={!customer && item.status === 'pending'}>
