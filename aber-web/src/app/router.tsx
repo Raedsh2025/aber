@@ -1,5 +1,4 @@
 import { AlertsPage } from '@/presentation/features/AlertsPage';
-import { RegisterPage, RequestsPage } from '@/presentation/features/RequestsPage';
 import { PricingPage } from '@/presentation/features/PricingPage';
 import { ProfilePage } from '@/presentation/features/ProfilePage';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
@@ -30,7 +29,12 @@ export const routes: RouteObject[] = [
   {
     element: <AuthLayout />,
     children: [
-      { path: '/register', element: <RegisterPage /> },
+      {
+        path: '/register',
+        lazy: async () => ({
+          Component: (await import('@/presentation/features/RequestsPage')).RegisterPage,
+        }),
+      },
       {
         path: '/login',
         lazy: async () => ({
@@ -55,7 +59,14 @@ export const routes: RouteObject[] = [
                 roles={['customer', 'branch_staff', 'branch_manager', 'system_admin']}
               />
             ),
-            children: [{ path: '/requests', element: <RequestsPage /> }],
+            children: [
+              {
+                path: '/requests',
+                lazy: async () => ({
+                  Component: (await import('@/presentation/features/RequestsPage')).RequestsPage,
+                }),
+              },
+            ],
           },
           { path: '/alerts', element: <AlertsPage /> },
           { path: '/profile', element: <ProfilePage /> },

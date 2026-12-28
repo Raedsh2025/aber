@@ -167,34 +167,36 @@ export function RequestsPage() {
   const [receipt, show] = useState<Receipt>();
   return (
     <div className="grid grid-cols-1 gap-4">
-      <div>
-        {params.has('request') && (
-          <Link
-            className="inline-flex min-h-11 items-center font-bold text-navy-700 underline"
-            to={state?.dashboard ? '/dashboard' : '/alerts'}
-            state={{ list: state?.taskFilters }}
-          >
-            {state?.dashboard ? 'العودة إلى الرئيسية' : 'العودة إلى الإشعارات'}
-          </Link>
-        )}
-        <h1 className="text-2xl font-extrabold text-navy-900 sm:text-3xl">
-          {customer ? 'طلبات الشحن الخاصة بي' : 'طلبات الشحن'}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted">
-          {receipt
-            ? 'احتفظ برقم البوليصة، ثم أكمل إسناد الطرد إلى رحلة.'
-            : params.get('view') === 'complaints'
-              ? customer
-                ? 'تابع الشكاوى التي تنتظر رد الإدارة.'
-                : 'راجع كل شكوى وأرسل ردّك للعميل.'
-              : params.get('view') === 'answered'
-                ? 'راجع الشكاوى السابقة وردود الإدارة.'
-                : customer
-                  ? 'تابع طلباتك من لحظة الإرسال حتى تسليم الطرد.'
-                  : !params.has('request') &&
-                    'طابق بيانات الطلب مع الطرد في الفرع قبل إصدار البوليصة.'}
-        </p>
-      </div>
+      {(!customer || params.has('request')) && (
+        <div>
+          {params.has('request') && (
+            <Link
+              className="inline-flex min-h-11 items-center font-bold text-navy-700 underline"
+              to={state?.dashboard ? '/dashboard' : '/alerts'}
+              state={{ list: state?.taskFilters }}
+            >
+              {state?.dashboard ? 'العودة إلى الرئيسية' : 'العودة إلى الإشعارات'}
+            </Link>
+          )}
+          <h1 className="text-2xl font-extrabold text-navy-900 sm:text-3xl">
+            {customer ? 'طلبات الشحن الخاصة بي' : 'طلبات الشحن'}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            {receipt
+              ? 'احتفظ برقم البوليصة، ثم أكمل إسناد الطرد إلى رحلة.'
+              : params.get('view') === 'complaints'
+                ? customer
+                  ? 'تابع الشكاوى التي تنتظر رد الإدارة.'
+                  : 'راجع كل شكوى وأرسل ردّك للعميل.'
+                : params.get('view') === 'answered'
+                  ? 'راجع الشكاوى السابقة وردود الإدارة.'
+                  : customer
+                    ? 'تابع طلباتك من لحظة الإرسال حتى تسليم الطرد.'
+                    : !params.has('request') &&
+                      'طابق بيانات الطلب مع الطرد في الفرع قبل إصدار البوليصة.'}
+          </p>
+        </div>
+      )}
       {receipt && (
         <Card role="status" variant="highlight" className="min-w-0 wrap-anywhere max-sm:!p-3">
           <strong>
@@ -250,7 +252,7 @@ export function RequestsPage() {
                 <CustomerRequest
                   branches={branches}
                   fullName={user.fullName}
-                  initiallyOpen={!items.length}
+                  firstRequest={!items.length}
                   done={() => {
                     setParams({}, { replace: true });
                     reload();

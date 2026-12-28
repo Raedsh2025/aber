@@ -124,8 +124,28 @@ export function RequestList<T extends RequestRow>({
             Date.parse((order === 'updated' && row.updatedAt) || row.createdAt || '') || 0;
           return (stamp(a) - stamp(b)) * (order === 'oldest' ? 1 : -1);
         });
+  const refreshButton = (
+    <button
+      onClick={reload}
+      className="ms-auto inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy-700"
+    >
+      <RefreshCw size={16} />
+      تحديث القائمة
+    </button>
+  );
   return (
     <>
+      {customer && !selected && (
+        <div className="mt-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-navy-900 sm:text-xl">متابعة الطلبات</h2>
+            {refreshButton}
+          </div>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            اختر حالة لعرض طلباتها، أو اختر «الكل» للبحث في جميع الطلبات.
+          </p>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {selected ? (
           <Link
@@ -139,7 +159,11 @@ export function RequestList<T extends RequestRow>({
           <div
             role="group"
             aria-label="تصفية الطلبات"
-            className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
+            className={
+              customer
+                ? 'flex w-full flex-wrap gap-2 max-sm:[&>button]:flex-auto max-sm:[&>button]:text-xs'
+                : 'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap'
+            }
           >
             {groups
               .filter(
@@ -169,19 +193,17 @@ export function RequestList<T extends RequestRow>({
               ))}
           </div>
         )}
-        <button
-          onClick={reload}
-          className="ms-auto inline-flex min-h-11 items-center gap-2 text-sm font-bold text-navy-700"
-        >
-          <RefreshCw size={16} />
-          تحديث القائمة
-        </button>
+        {(!customer || selected) && refreshButton}
       </div>
       {!selected && !!items.length && (
         <div className="flex flex-wrap items-end gap-3 [&>div]:min-w-0 [&>div]:flex-1 [&>div]:basis-72">
           <Input
             label="بحث في الطلبات"
-            placeholder="رقم الطلب أو البوليصة أو الاسم أو الفرع أو نص الشكوى"
+            placeholder={
+              customer
+                ? 'رقم الطلب، البوليصة، الاسم أو الفرع'
+                : 'رقم الطلب أو البوليصة أو الاسم أو الفرع أو نص الشكوى'
+            }
             type="search"
             value={search}
             onChange={(e) => change({ search: e.target.value })}
