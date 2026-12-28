@@ -225,3 +225,42 @@ it('returns from a closed manifest to the filtered driver archive', async () => 
   expect((screen.getByLabelText('البحث في الرحلات') as HTMLInputElement).value).toBe('trip');
   expect((screen.getByLabelText('حالة الإغلاق') as HTMLSelectElement).value).toBe('closed');
 });
+it.each([
+  ['loaded', true],
+  ['returned', false],
+  ['issue', false],
+] as const)('checks a scanned %s parcel against departure rules', async (status, enabled) => {
+  show('line_driver', [], null, 'loading', true, { custodyComplete: false }, [
+    { id: 's', trackingNumber: 'AB01', weightKg: 12, status, loaded: true, arrived: false },
+  ]);
+  const button = await screen.findByRole('button', { name: 'انطلاق الرحلة' });
+  expect(button.hasAttribute('disabled')).toBe(!enabled);
+  expect(
+    screen.getByText(enabled ? 'اكتملت متطلبات الانطلاق' : 'المتبقي قبل الانطلاق'),
+  ).toBeTruthy();
+});
+it('shows simultaneous blockers and prevents departure even after scanning', async () => {
+  show(
+    'line_driver',
+    [],
+    null,
+    'loading',
+    true,
+    { custodyComplete: false, blockedBy: 'vehicle', dispatchAlert: 'عطل' },
+    [
+      {
+        id: 's',
+        trackingNumber: 'AB01',
+        weightKg: 12,
+        status: 'loaded',
+        loaded: true,
+        arrived: false,
+      },
+    ],
+  );
+  expect(
+    (await screen.findByRole('button', { name: 'انطلاق الرحلة' })).hasAttribute('disabled'),
+  ).toBe(true);
+  expect(screen.getByText(/معالجة بلاغ الرحلة المفتوح/)).toBeTruthy();
+  expect(screen.getByText(/المركبة مشغولة ·/)).toBeTruthy();
+});

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { Branch } from '@/domain/entities/Branch';
 import { type Trip, TRIP_STATUS_LABEL } from '@/domain/entities/Trip';
 import { Card } from '../../components/ui/Card';
@@ -24,6 +24,7 @@ const centres: Record<string, [number, number]> = {
   HAS: [390, 50],
 };
 export function RouteMap({ trips, branches }: { trips: Trip[]; branches: Branch[] }) {
+  const location = useLocation();
   const [now, refresh] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => refresh(Date.now()), 30000);
@@ -83,7 +84,11 @@ export function RouteMap({ trips, branches }: { trips: Trip[]; branches: Branch[
             <p className="text-sm text-muted">
               المواقع تقريبية على مستوى المحافظة. لا تمثل مسار الطرق أو موقع المركبة الحي.
             </p>
-            <Link className="font-bold underline" to={'/admin/trips/' + trip.id}>
+            <Link
+              state={{ archiveFilters: location.state?.list }}
+              className="font-bold underline"
+              to={'/admin/trips/' + trip.id}
+            >
               فتح كشف الرحلة
             </Link>
           </div>

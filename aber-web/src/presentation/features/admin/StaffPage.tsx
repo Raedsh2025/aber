@@ -1,3 +1,4 @@
+import { ResourceTrips } from './ResourceTrips';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
 import { DriverLicenses } from '../ProfilePage';
 import { useAuthStore } from '@/presentation/stores/authStore';
@@ -283,6 +284,11 @@ export function StaffPage(): JSX.Element {
                     </div>
                     <div className="col-start-1 row-start-3 text-sm lg:col-auto lg:row-auto">
                       <p className="font-semibold text-navy-700">{STAFF_ROLE_LABEL[m.role]}</p>
+                      {!local && m.role === 'line_driver' && (
+                        <ResourceTrips
+                          resource={{ field: 'driverId', id: m.id, label: m.fullName }}
+                        />
+                      )}
                       {m.role !== 'line_driver' && (
                         <p className="text-muted">{branchName(m.branchId)}</p>
                       )}

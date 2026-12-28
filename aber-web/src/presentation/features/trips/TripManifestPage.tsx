@@ -1,9 +1,10 @@
+import { crewReady, departureReview } from './departure';
 import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { ViewSwitch } from '@/presentation/components/ui/ViewSwitch';
 import { isBranchRole } from '@/domain/entities/User';
 import { CheckCircle2, Circle, ScanLine, TriangleAlert } from 'lucide-react';
 import type { JSX } from 'react';
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { finished } from './driverAssignments';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import type { Trip, ManifestRow } from '@/domain/entities/Trip';
@@ -104,6 +105,13 @@ export function TripManifestPage(): JSX.Element {
 function ManifestView({ tripId }: { tripId: string }): JSX.Element {
   const location = useLocation();
   const { ask, confirmation } = useConfirmation();
+  const listHeading = useRef<HTMLHeadingElement>(null);
+  const showParcels = (kind: 'issues' | 'scan') => {
+    setQuery('');
+    setFilter(kind);
+    listHeading.current?.focus({ preventScroll: true });
+    listHeading.current?.scrollIntoView?.({ block: 'start' });
+  };
   const [filter, setFilter] = useState<'all' | 'scan' | 'custody' | 'issues'>('all');
   const [query, setQuery] = useState('');
   const user = useAuthStore((s) => s.user);
@@ -129,21 +137,15 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
     : manager
       ? nextTripStatus(trip.status)
       : nextDriverStatus(trip.status);
+  const review = departureReview(manifest);
   const blocked =
     next === 'in_transit'
-      ? summary.notLoaded.length > 0 ||
-        !summary.loaded ||
-        shipments.some((s) => s.status === 'issue')
+      ? !review.canDepart
       : next === 'closed' &&
         (summary.notLoaded.length > 0 || summary.missing.length > 0 || waiting > 0 || issues > 0);
   const scanType = scanTypeFor(trip.status);
   const branchLoad = branch && user?.branchId === trip.fromBranchId && scanType === 'load';
-  const ready =
-    !trip.blockedBy &&
-    !!trip.driverReadyAt &&
-    !!trip.vehicleId &&
-    !!trip.driverId &&
-    !trip.dispatchAlert;
+  const ready = crewReady(trip);
   const canProceed = next === 'closed' ? !trip.dispatchAlert : ready;
   const arrival = scanType === 'arrive' || trip.status === 'closed';
   const outstanding = arrival ? summary.missing : summary.notLoaded;
@@ -163,7 +165,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
       (active === 'custody' && needsCustody(row)) ||
       (active === 'issues' && row.status === 'issue'));
   const count = shipments.filter(matches).length;
-  const done = arrival ? summary.arrived : summary.loaded;
+  const done = arrival ? summary.arrived : scanType === 'load' ? review.loaded : summary.loaded;
   const expected = done + outstanding.length;
   const percent = expected > 0 ? (done / expected) * 100 : 0;
 
@@ -175,7 +177,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
           state={
             dashboard
               ? { list: location.state.taskFilters }
-              : archive || branch
+              : archive || branch || manager
                 ? { list: location.state?.archiveFilters }
                 : undefined
           }
@@ -253,14 +255,49 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                         : 'اكتمل استلام الفرع. تابع التسليم للمستلمين من صفحة الشحنات.'}
               </p>
             )}
-            {branchLoad && ready && (
-              <p className="rounded-lg bg-tint p-3 text-sm text-navy-700">
-                {pending.size
-                  ? 'امسح بوليصة كل طرد عند تحميله. يتولى السائق أو الإدارة تسجيل الانطلاق.'
-                  : !summary.loaded
-                    ? 'أسند الشحنات إلى الرحلة من صفحة الشحنات قبل التحميل.'
-                    : 'اكتمل التحميل. بانتظار تسجيل الانطلاق.'}
-              </p>
+            {scanType === 'load' && !destination && (
+              <section
+                aria-label="مراجعة الانطلاق"
+                className={`no-print rounded-lg p-3 text-sm leading-6 ${review.canDepart ? 'bg-success/10 text-success' : 'bg-tint text-navy-900'}`}
+              >
+                <h3 className="flex items-center gap-2 font-bold">
+                  {review.canDepart ? <CheckCircle2 size={18} /> : <ScanLine size={18} />}
+                  {review.canDepart ? 'اكتملت متطلبات الانطلاق' : 'المتبقي قبل الانطلاق'}
+                </h3>
+                {review.actions.length ? (
+                  <ul className="mt-1 list-disc space-y-1 ps-4 marker:text-gold-500">
+                    {review.actions.map((action) => (
+                      <li key={action}>{action}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>
+                    {review.canDepart
+                      ? 'يتولى السائق أو الإدارة تسجيل الانطلاق.'
+                      : 'بانتظار بدء التحميل.'}
+                  </p>
+                )}
+                {(issues > 0 || pending.size > 0) && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {issues > 0 && (
+                      <button
+                        className="min-h-11 flex-1 rounded-md bg-surface px-2 font-bold text-danger shadow-sm hover:underline"
+                        onClick={() => showParcels('issues')}
+                      >
+                        عرض المشكلات
+                      </button>
+                    )}
+                    {pending.size > 0 && (
+                      <button
+                        className="min-h-11 flex-1 rounded-md bg-surface px-2 font-bold text-navy-700 shadow-sm hover:underline"
+                        onClick={() => showParcels('scan')}
+                      >
+                        غير المحمّلة
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
             )}
             {waiting > 0 && (
               <p className="rounded-md bg-gold-100 p-2">بانتظار تأكيد العهدة · {waiting}</p>
@@ -287,22 +324,13 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
                 reload={reload}
               />
             )}
-            {blocked && next === 'in_transit' && (
-              <p className="text-sm text-danger">بانتظار التحميل · {summary.notLoaded.length}</p>
-            )}
-            {blocked && (
+            {blocked && next === 'closed' && (
               <p role="alert">
-                {next === 'closed'
-                  ? issues
-                    ? 'عالج بلاغات الشحنات قبل الإغلاق'
-                    : waiting
-                      ? 'بانتظار تأكيد استلام الفرع'
-                      : 'أكمل مطابقة البيان قبل الإغلاق'
-                  : summary.notLoaded.length
-                    ? 'أكمل التحميل أو اطلب فك إسناد الشحنات المتبقية.'
-                    : !summary.loaded
-                      ? 'حمّل شحنة واحدة على الأقل.'
-                      : 'عالج المشكلات المسجّلة قبل الانطلاق.'}
+                {issues
+                  ? 'عالج بلاغات الشحنات قبل الإغلاق'
+                  : waiting
+                    ? 'بانتظار تأكيد استلام الفرع'
+                    : 'أكمل مطابقة البيان قبل الإغلاق'}
               </p>
             )}
             {next && (
@@ -333,21 +361,6 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
             )}
           </Card>
 
-          {branchLoad && !ready && (
-            <Card variant="highlight">
-              <p>
-                {trip.dispatchAlert
-                  ? 'التحميل متوقف لحين معالجة البلاغ.'
-                  : !trip.driverId || !trip.vehicleId
-                    ? 'اطلب من الإدارة العامة تحديد السائق والمركبة.'
-                    : trip.blockedBy
-                      ? 'التحميل بانتظار تفرّغ السائق والمركبة من الرحلة السابقة.'
-                      : !trip.driverAcceptedAt
-                        ? 'بانتظار قبول السائق للرحلة.'
-                        : 'بانتظار تأكيد السائق جاهزيته في فرع الإرسال.'}
-              </p>
-            </Card>
-          )}
           {(!branch || branchLoad) && ready && scanType && !trip.custodyComplete && (
             <div className="no-print">
               <ScanPanel trip={trip} onDone={reload} />
@@ -367,7 +380,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
           <div className="grid grid-cols-3 gap-2">
             {[
               ['المسندة', summary.assigned],
-              ['المحمّلة', summary.loaded],
+              ['المحمّلة', scanType === 'load' ? review.loaded : summary.loaded],
               ['الواصلة', summary.arrived],
             ].map(([label, count]) => (
               <div
@@ -396,7 +409,13 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
 
           <Card flush>
             <div className="grid gap-3 border-b border-line p-4">
-              <h3 className="text-[17px] font-bold text-navy-900">بيان الشحنات</h3>
+              <h3
+                ref={listHeading}
+                tabIndex={-1}
+                className="scroll-mt-24 text-[17px] font-bold text-navy-900"
+              >
+                بيان الشحنات
+              </h3>
               {!!shipments.length && (
                 <div className="no-print grid gap-3">
                   <Input
