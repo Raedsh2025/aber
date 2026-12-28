@@ -162,6 +162,8 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
         if (filters.direction === 'ready')
           where.push("s.status='arrived' AND s.accepted_at IS NOT NULL");
       }
+      if (filters.stage === 'active') where.push("s.status NOT IN ('delivered','returned')");
+      if (filters.stage === 'finished') where.push("s.status IN ('delivered','returned')");
       if (filters.status) add('s.status = ?', filters.status);
       if (filters.tripId) add('s.trip_id = ?', filters.tripId);
       if (filters.branchId) {

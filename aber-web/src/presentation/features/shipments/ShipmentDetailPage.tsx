@@ -128,7 +128,7 @@ export function ShipmentDetailPage(): JSX.Element {
                     search: state?.filter ?? '',
                   }
           }
-          state={{ search: state?.search }}
+          state={{ search: state?.search, list: state?.taskFilters }}
           className="inline-flex min-h-11 items-center text-navy-700 underline"
         >
           {state?.manifest && operator && shipment.tripId === state.manifest

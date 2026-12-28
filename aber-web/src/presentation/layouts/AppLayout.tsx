@@ -122,6 +122,7 @@ function Account({ user }: { user: User }): JSX.Element {
 }
 
 function ShipmentSearch(): JSX.Element {
+  const branch = useAuthStore((s) => isBranchRole(s.user?.role));
   const navigate = useNavigate();
   return (
     <form
@@ -130,7 +131,10 @@ function ShipmentSearch(): JSX.Element {
       onSubmit={(e) => {
         e.preventDefault();
         const search = String(new FormData(e.currentTarget).get('search') || '').trim();
-        if (search) navigate('/branch/shipments', { state: { search } });
+        if (search)
+          navigate(branch ? '/branch/shipments?stage=all' : '/branch/shipments', {
+            state: { search },
+          });
       }}
     >
       <input

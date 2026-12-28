@@ -8,7 +8,7 @@ import {
   Route,
   Users,
   Truck,
-  PackageCheck,
+  History,
   ChevronLeft,
   type LucideIcon,
 } from 'lucide-react';
@@ -57,14 +57,9 @@ const actions: Record<Office, { heading: string; primary: Action; links: Action[
     primary: newParcel,
     links: [
       requests,
-      [
-        'استلام العهدة',
-        'الطرود الواردة بانتظار التأكيد',
-        '/branch/shipments?direction=pending',
-        PackageCheck,
-      ],
-      ['تسليم شحنة', 'الطرود الجاهزة للتسليم', '/branch/shipments?direction=ready', Banknote],
       trips,
+      ['الشحنات الجارية', 'متابعة الوارد والصادر', '/branch/shipments', PackagePlus],
+      ['سجل الشحنات', 'الشحنات المسلّمة والمرتجعة', '/branch/shipments?stage=finished', History],
     ],
   },
 };
