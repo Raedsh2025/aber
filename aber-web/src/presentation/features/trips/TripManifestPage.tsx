@@ -4,7 +4,8 @@ import { isBranchRole } from '@/domain/entities/User';
 import { CheckCircle2, Circle, ScanLine, TriangleAlert } from 'lucide-react';
 import type { JSX } from 'react';
 import { useCallback, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { finished } from './driverAssignments';
+import { Link, useParams, useLocation } from 'react-router-dom';
 import type { Trip, ManifestRow } from '@/domain/entities/Trip';
 import { useAuthStore } from '@/presentation/stores/authStore';
 import { AcceptShipment } from '../shipments/Handover';
@@ -101,6 +102,7 @@ export function TripManifestPage(): JSX.Element {
 }
 
 function ManifestView({ tripId }: { tripId: string }): JSX.Element {
+  const location = useLocation();
   const { ask, confirmation } = useConfirmation();
   const [filter, setFilter] = useState<'all' | 'scan' | 'custody' | 'issues'>('all');
   const [query, setQuery] = useState('');
@@ -116,6 +118,7 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
     return <ErrorState message={error ?? 'الرحلة غير موجودة'} onRetry={reload} />;
 
   const { trip, shipments, summary } = manifest;
+  const archive = !branch && !manager && finished(trip);
   const destination = branch && user?.branchId === trip.toBranchId;
   const needsCustody = (s: ManifestRow) => s.status === 'arrived' && !s.acceptedAt;
   const waiting = shipments.filter(needsCustody).length;
@@ -168,10 +171,19 @@ function ManifestView({ tripId }: { tripId: string }): JSX.Element {
       {confirmation}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          to={branch ? '/branch/trips' : manager ? '/admin/trips' : '/driver/trips'}
+          state={archive ? { list: location.state?.archiveFilters } : undefined}
+          to={
+            branch
+              ? '/branch/trips'
+              : manager
+                ? '/admin/trips'
+                : archive
+                  ? '/driver/history'
+                  : '/driver/trips'
+          }
           className="no-print text-navy-700 underline-offset-4 hover:underline"
         >
-          العودة إلى الرحلات
+          {archive ? 'العودة إلى سجل الرحلات' : 'العودة إلى الرحلات'}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           {branch && !destination && !branchLoad && (

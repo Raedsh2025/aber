@@ -1,4 +1,5 @@
 import {
+  History,
   Bell,
   CircleUserRound,
   Calculator,
@@ -66,7 +67,11 @@ export const navigation: Record<Role, Section[]> = {
   line_driver: [
     {
       title: 'الرحلات والتكليفات',
-      items: [home, { to: '/driver/trips', label: 'رحلاتي', icon: Truck }],
+      items: [
+        home,
+        { to: '/driver/trips', label: 'رحلاتي', icon: Truck },
+        { to: '/driver/history', label: 'سجل الرحلات', icon: History },
+      ],
     },
   ],
   customer: [
