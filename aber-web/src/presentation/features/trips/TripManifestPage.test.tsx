@@ -264,3 +264,61 @@ it('shows simultaneous blockers and prevents departure even after scanning', asy
   expect(screen.getByText(/معالجة بلاغ الرحلة المفتوح/)).toBeTruthy();
   expect(screen.getByText(/المركبة مشغولة ·/)).toBeTruthy();
 });
+
+const arrivalRows = [
+  { id: 'a', trackingNumber: 'PK01', weightKg: 1, status: 'arrived', loaded: true, arrived: true },
+  {
+    id: 'b',
+    trackingNumber: 'PK02',
+    weightKg: 1,
+    status: 'in_transit',
+    loaded: true,
+    arrived: false,
+  },
+  {
+    id: 'c',
+    trackingNumber: 'PK03',
+    weightKg: 1,
+    status: 'arrived',
+    loaded: true,
+    arrived: true,
+    acceptedAt: '2026-01-02',
+  },
+  {
+    id: 'd',
+    trackingNumber: 'PK04',
+    weightKg: 1,
+    status: 'returned',
+    loaded: true,
+    arrived: true,
+    acceptedAt: '2026-01-01',
+  },
+];
+it('takes the destination directly to scanned parcels and clears an unrelated query', async () => {
+  show('branch_manager', ['PK02'], 'd', 'arrived', true, {}, arrivalRows);
+  const search = (await screen.findByLabelText('بحث برقم البوليصة')) as HTMLInputElement;
+  fireEvent.change(search, { target: { value: 'PK02' } });
+  fireEvent.click(screen.getByRole('button', { name: /بانتظار العهدة 1/ }));
+  expect(search.value).toBe('');
+  expect(screen.getByText('تأكيد استلام العهدة').closest('li')?.classList.contains('hidden')).toBe(
+    false,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'استلمها الفرع 1' }));
+  expect(screen.getByText('PK03').closest('li')?.classList.contains('hidden')).toBe(false);
+  expect(screen.getByText('PK04').closest('li')?.classList.contains('hidden')).toBe(true);
+  expect(screen.getByText('شحنات الفرع الجاهزة للتسليم').getAttribute('href')).toBe(
+    '/branch/shipments?direction=ready',
+  );
+  expect(screen.queryByText('تشغيل الكاميرا')).toBeNull();
+});
+it('keeps acceptance exclusive to the destination and points drivers to outstanding scans', async () => {
+  show('line_driver', ['PK02'], null, 'arrived', true, {}, arrivalRows);
+  fireEvent.click(await screen.findByRole('button', { name: 'باقي التفريغ 1' }));
+  expect(screen.getByText('لم يُمسح عند التفريغ').closest('li')?.classList.contains('hidden')).toBe(
+    false,
+  );
+  expect(screen.getByText('PK01').closest('li')?.classList.contains('hidden')).toBe(true);
+  expect(screen.queryByText('تأكيد استلام العهدة')).toBeNull();
+  expect(screen.queryByText('شحنات الفرع الجاهزة للتسليم')).toBeNull();
+  expect(screen.getByText('المتبقي للمسح · 1')).toBeTruthy();
+});
