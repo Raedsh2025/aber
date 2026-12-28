@@ -1,14 +1,14 @@
 import { useConfirmation } from '@/presentation/hooks/useConfirmation';
 import { useTripRefresh } from '../trips/hooks/useTripRefresh';
 import { isBranchRole } from '@/domain/entities/User';
-import { AcceptShipment, ReissueCode } from './Handover';
+import { AcceptShipment } from './Handover';
 import { ShipmentProgress } from './ShipmentProgress';
 import { ArrowLeft, Phone, Banknote } from 'lucide-react';
 import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams, Link } from 'react-router-dom';
 import { shipmentRepository } from '@/app/container';
-import { otpSchema } from '@/application/useCases/deliverShipment';
+import { CollectionSummary, DeliveryPanel } from './DeliveryPanel';
 import {
   GOODS_TYPE_LABEL,
   SHIPMENT_STATUS_LABEL,
@@ -25,7 +25,6 @@ import { Spinner } from '@/presentation/components/ui/Spinner';
 import { StatusBadge } from '@/presentation/components/ui/StatusBadge';
 import { Timeline } from '@/presentation/components/ui/Timeline';
 import { useAdvanceStatus } from './hooks/useAdvanceStatus';
-import { useDeliver } from './hooks/useDeliver';
 
 import { TripAssignment } from './TripAssignment';
 import { useAuthStore } from '@/presentation/stores/authStore';
@@ -38,10 +37,7 @@ export function ShipmentDetailPage(): JSX.Element {
   const [shipment, setShipment] = useState<ShipmentDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpError, setOtpError] = useState<string | null>(null);
   const advance = useAdvanceStatus();
-  const deliver = useDeliver();
 
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
@@ -94,22 +90,6 @@ export function ShipmentDetailPage(): JSX.Element {
       reload();
     } catch {
       // Shown through advance.error.
-    }
-  };
-
-  const onDeliver = async (): Promise<void> => {
-    const parsed = otpSchema.safeParse({ otp });
-    if (!parsed.success) {
-      setOtpError(parsed.error.issues[0]?.message ?? 'رمز غير صالح');
-      return;
-    }
-    setOtpError(null);
-    try {
-      await deliver.run(shipment, parsed.data.otp);
-      setOtp('');
-      reload();
-    } catch {
-      // Shown through deliver.error.
     }
   };
 
@@ -257,6 +237,17 @@ export function ShipmentDetailPage(): JSX.Element {
               {destination && <AcceptShipment shipment={shipment} reload={reload} />}
             </Card>
           )}
+          {canDeliver && (
+            <DeliveryPanel
+              key={shipment.id}
+              shipment={shipment}
+              manager={manager}
+              reload={reload}
+            />
+          )}
+          {operator && (manager || destination) && shipment.status === 'delivered' && (
+            <CollectionSummary shipment={shipment} destination={destination} />
+          )}
           {shipment.acceptedAt && (
             <Card>
               <strong className="text-success">تسلّم الفرع العهدة</strong>
@@ -276,57 +267,6 @@ export function ShipmentDetailPage(): JSX.Element {
               طباعة إيصال التسليم
             </Link>
           )}
-          {canDeliver && (
-            <Card className="no-print">
-              <h3 className="mb-3 font-bold text-navy-900">التسليم برمز التحقق</h3>
-              <p className="mb-3 rounded-md bg-gold-100 p-3 text-sm text-navy-900">
-                {shipment.codAmount > 0
-                  ? 'حصّل ' +
-                    shipment.codAmount.toLocaleString('en-US') +
-                    ' ل.س من المستلم قبل تأكيد التسليم.'
-                  : 'تحقّق من هوية المستلم قبل تأكيد التسليم.'}
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void onDeliver();
-                }}
-                className="grid gap-3"
-              >
-                <Input
-                  label="رمز المستلم (6 أرقام)"
-                  dir="ltr"
-                  inputMode="numeric"
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  className="text-center text-xl tracking-[0.3em]"
-                  value={otp}
-                  error={otpError ?? undefined}
-                  onChange={(e) => setOtp(e.target.value)}
-                />
-                <Button loading={deliver.loading} type="submit">
-                  تسليم
-                </Button>
-              </form>
-              {manager && (
-                <ReissueCode
-                  key={shipment.id}
-                  shipment={shipment}
-                  reload={() => {
-                    setOtp('');
-                    deliver.clearError();
-                    reload();
-                  }}
-                />
-              )}
-              {deliver.error && (
-                <p role="alert" className="mt-3 text-danger">
-                  {deliver.error}
-                </p>
-              )}
-            </Card>
-          )}
-
           {options.length > 0 && (
             <Card className="no-print">
               <h3 className="mb-3 font-bold text-navy-900">

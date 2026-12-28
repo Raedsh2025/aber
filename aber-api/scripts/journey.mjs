@@ -269,6 +269,13 @@ async function shipmentJourney() {
   const report = await call(a, reportPath),
     entry = report.collections.find((x) => x.trackingNumber === item.tracking);
   assert.equal(entry.amount, data.codAmount);
+  const detailPath = 'shipments/by-tracking/' + item.tracking;
+  const collected = (await call(b, detailPath)).collection;
+  assert.equal(collected.amount, data.codAmount);
+  assert.equal(collected.settled, false);
+  assert.equal(collected.settledAt, null);
+  assert(!('collection' in (await call(s, detailPath))));
+  assert(!('collection' in (await track())));
   const review = async () =>
     (await call(a, 'reports/tasks')).find(
       (x) => x.kind === 'settlement' && x.ref === toBranchId && x.date === report.date,
@@ -277,6 +284,9 @@ async function shipmentJourney() {
   assert(!(await hasTask(b, 'settlement', toBranchId)));
   assert(!(await hasTask(manager, 'settlement', toBranchId)));
   await call(a, 'reports/collections/' + entry.id + '/settle', {});
+  const settled = (await call(a, detailPath)).collection;
+  assert.equal(settled.settled, true);
+  assert(settled.settledAt);
   const after = await call(a, reportPath);
   assert.equal(after.ledger.closing, report.ledger.closing - data.codAmount);
   assert.equal(

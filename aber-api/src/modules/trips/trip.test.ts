@@ -199,6 +199,7 @@ function setup() {
     replaceOtp: unused,
     getOtpState: unused,
     bumpOtpAttempts: unused,
+    collectionStatus: unused,
     insertCollection: unused,
     trackingDetails: unused,
   };

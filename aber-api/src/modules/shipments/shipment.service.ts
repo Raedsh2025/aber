@@ -5,7 +5,12 @@ import { AppError } from '../../shared/AppError';
 import { canTransition, type ShipmentStatus } from '../../shared/domain/shipmentStatus';
 import { calculatePrice } from './pricing';
 import bcrypt from 'bcryptjs';
-import type { TrackingDetails, ShipmentDto, ShipmentRepository } from './shipment.repository';
+import type {
+  CollectionStatus,
+  TrackingDetails,
+  ShipmentDto,
+  ShipmentRepository,
+} from './shipment.repository';
 import type { CreateShipmentBody, ListQuery, ReissueBody } from './shipment.schema';
 
 export const MAX_OTP_ATTEMPTS = 5;
@@ -34,7 +39,7 @@ export interface ShipmentService {
   getByTracking(
     user: AuthUser,
     trackingNumber: string,
-  ): Promise<ShipmentDto & { tracking: TrackingDetails }>;
+  ): Promise<ShipmentDto & { tracking: TrackingDetails; collection?: CollectionStatus | null }>;
   changeStatus(
     user: AuthUser,
     id: string,
@@ -127,6 +132,14 @@ export function createShipmentService(
       }
       const tracking = await repo.trackingDetails(trackingNumber);
       if (!tracking) throw new AppError(404, 'NOT_FOUND', 'الشحنة غير موجودة');
+      if (
+        shipment.status === 'delivered' &&
+        shipment.codAmount > 0 &&
+        (user.role === 'system_admin' ||
+          (isBranchRole(user.role) && user.branchId === shipment.destBranchId))
+      ) {
+        return { ...shipment, tracking, collection: await repo.collectionStatus(shipment.id) };
+      }
       return { ...shipment, tracking };
     },
 

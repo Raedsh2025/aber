@@ -281,7 +281,7 @@ export function ShipmentsPage(): JSX.Element {
                   <th className="p-3 text-start">المستلم</th>
                   <th className="p-3 text-start">النوع</th>
                   <th className="p-3 text-start">الوزن</th>
-                  <th className="p-3 text-start">السعر (ل.س)</th>
+                  <th className="p-3 text-start">أجرة الشحن (ل.س)</th>
                   <th className="p-3 text-start">الحالة</th>
                 </tr>
               </thead>
@@ -308,14 +308,23 @@ export function ShipmentsPage(): JSX.Element {
                       </Link>
                     </td>
 
-                    <td className="p-3">{s.receiverName}</td>
+                    <td className="p-3">
+                      {s.receiverName}
+                      {s.status === 'arrived' && s.acceptedAt && (
+                        <span className="mt-1 block text-sm font-bold text-success">
+                          {s.codAmount > 0
+                            ? 'تحصيل · ' + priceFormatter.format(s.codAmount) + ' ل.س'
+                            : 'دون تحصيل'}
+                        </span>
+                      )}
+                    </td>
                     <td className="p-3">{GOODS_TYPE_LABEL[s.goodsType]}</td>
                     <td className="p-3">
                       <span dir="ltr">{s.weightKg} kg</span>
                     </td>
                     <td className="p-3">
                       <span dir="ltr">{priceFormatter.format(s.price)}</span>
-                      <span className="md:hidden"> ل.س</span>
+                      <span className="md:hidden"> ل.س أجرة شحن</span>
                     </td>
                     <td className="p-3">
                       <StatusBadge status={s.status} />
