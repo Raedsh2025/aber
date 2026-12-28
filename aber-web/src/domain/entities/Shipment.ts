@@ -50,6 +50,12 @@ export interface PublicTracking {
 }
 
 export interface ShipmentDetail extends Shipment {
+  collection?: {
+    amount: number;
+    collectedAt: string;
+    settled: boolean;
+    settledAt: string | null;
+  } | null;
   tracking: Omit<PublicTracking, 'history'> & { history: StatusHistoryItem[] };
 }
 

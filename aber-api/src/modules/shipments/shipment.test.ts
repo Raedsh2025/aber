@@ -104,6 +104,7 @@ function createFakeRepo() {
       s.attempts += 1;
       return Promise.resolve(s.attempts);
     },
+    collectionStatus: async () => null,
     insertCollection: (c) => {
       collections.push(c);
       return Promise.resolve();

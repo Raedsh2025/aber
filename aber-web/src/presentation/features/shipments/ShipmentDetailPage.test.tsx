@@ -9,6 +9,7 @@ const getManifest = vi.fn(),
 const suggest = vi.fn();
 const setAssignment = vi.fn();
 const getByTracking = vi.fn();
+const deliver = vi.fn();
 vi.mock('@/app/container', () => ({
   tripRepository: {
     getManifest: (...args: unknown[]) => getManifest(...args),
@@ -17,7 +18,7 @@ vi.mock('@/app/container', () => ({
     setAssignment: (...args: unknown[]) => setAssignment(...args),
   },
   advanceShipmentStatus: vi.fn(),
-  deliverShipment: vi.fn(),
+  deliverShipment: (...args: unknown[]) => deliver(...args),
   shipmentRepository: {
     getByTrackingNumber: (...a: unknown[]) => getByTracking(...a),
   },
@@ -150,7 +151,7 @@ describe('ShipmentDetailPage status actions', () => {
     renderPage();
     await screen.findByText('التسليم برمز التحقق');
     expect(buttons()).not.toContain('سُلّمت');
-    expect(buttons()).toContain('تسليم');
+    expect(buttons()).toContain('مراجعة التسليم');
     expect(screen.getByText('الوصول').closest('li')?.getAttribute('aria-current')).toBe('step');
     expect(screen.getByText('التسليم').closest('li')?.hasAttribute('aria-current')).toBe(false);
   });
@@ -181,7 +182,7 @@ it('gives head office the operational shipment view', async () => {
   getByTracking.mockResolvedValue(shipment('arrived'));
   renderPage(null);
   await screen.findByText('سجل الحالات');
-  expect(screen.getByText('تسليم')).toBeTruthy();
+  expect(screen.getByText('مراجعة التسليم')).toBeTruthy();
   expect(screen.getByText('صفحة الطباعة')).toBeTruthy();
   expect(screen.getByText('العودة إلى القائمة').getAttribute('href')).toBe('/branch/shipments');
 });
@@ -192,4 +193,48 @@ it('holds delivery until the destination accepts custody', async () => {
   await screen.findByText('تأكيد استلام العهدة');
   expect(screen.queryByText('التسليم برمز التحقق')).toBeNull();
   expect(buttons()).not.toContain('مرتجعة');
+});
+it('reviews the COD without freight, accepts Arabic digits, and only submits after confirmation', async () => {
+  const row = { ...shipment('arrived'), codAmount: 45000 };
+  getByTracking.mockResolvedValue(row);
+  renderPage();
+  const field = (await screen.findByLabelText('رمز المستلم (6 أرقام)')) as HTMLInputElement;
+  fireEvent.change(field, { target: { value: '١٢٣' } });
+  fireEvent.click(screen.getByText('مراجعة التسليم'));
+  expect(screen.getByText('أدخل رمزاً من 6 أرقام.')).toBeTruthy();
+  fireEvent.change(field, { target: { value: '١٢٣ ٤٥٦' } });
+  fireEvent.click(screen.getByText('مراجعة التسليم'));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.textContent).toContain('45,000');
+  expect(dialog.textContent).not.toContain('46,000');
+  expect(dialog.textContent).not.toContain('123456');
+  fireEvent.click(screen.getByText('رجوع'));
+  expect(deliver).not.toHaveBeenCalled();
+  deliver.mockRejectedValueOnce(new Error('رمز التحقق غير صحيح'));
+  fireEvent.click(screen.getByText('مراجعة التسليم'));
+  fireEvent.click(screen.getByText('تأكيد التسليم'));
+  await screen.findByText('رمز التحقق غير صحيح');
+  expect(deliver).toHaveBeenCalledWith(row, '123456');
+  expect(field.value).toBe('');
+});
+it.each([true, false])('displays the actual collection settlement flag %s', async (settled) => {
+  getByTracking.mockResolvedValue({
+    ...shipment('delivered'),
+    codAmount: 45000,
+    collection: {
+      amount: 45000,
+      collectedAt: '2026-02-01',
+      settled,
+      settledAt: settled ? '2026-02-02' : null,
+    },
+  });
+  renderPage();
+  expect(await screen.findByText(settled ? /تمت التسوية/ : /بانتظار التسوية/)).toBeTruthy();
+  expect(screen.queryByText('مراجعة التسليم')).toBeNull();
+});
+it('does not infer settlement when a collection is unavailable', async () => {
+  getByTracking.mockResolvedValue({ ...shipment('delivered'), codAmount: 45000, collection: null });
+  renderPage();
+  expect(await screen.findByText(/بيانات التحصيل غير متاحة/)).toBeTruthy();
+  expect(screen.queryByText('بانتظار التسوية')).toBeNull();
 });

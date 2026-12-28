@@ -46,6 +46,13 @@ export interface NewShipment extends CreateShipmentBody {
   createdBy: string;
 }
 
+export interface CollectionStatus {
+  amount: number;
+  collectedAt: string;
+  settled: boolean;
+  settledAt: string | null;
+}
+
 export interface NewCollection {
   shipmentId: string;
   branchId: string;
@@ -91,6 +98,7 @@ export interface ShipmentRepository {
   ): Promise<void>;
   getOtpState(id: string): Promise<{ hash: string; attempts: number } | undefined>;
   bumpOtpAttempts(id: string, maxAttempts: number, hash: string): Promise<number | undefined>;
+  collectionStatus(shipmentId: string): Promise<CollectionStatus | null>;
   insertCollection(collection: NewCollection): Promise<void>;
   trackingDetails(trackingNumber: string): Promise<TrackingDetails | undefined>;
 }
@@ -274,6 +282,14 @@ export function createShipmentRepository(db: Queryable): ShipmentRepository {
       return rows[0]?.attempts;
     },
 
+    async collectionStatus(shipmentId) {
+      const { rows } = await db.query<CollectionStatus>(
+        `SELECT amount::float AS amount, collected_at AS "collectedAt", settled, settled_at AS "settledAt"
+         FROM collections WHERE shipment_id = $1`,
+        [shipmentId],
+      );
+      return rows[0] ?? null;
+    },
     async insertCollection(c) {
       await db.query(
         `INSERT INTO collections (shipment_id, branch_id, amount, collected_by)
