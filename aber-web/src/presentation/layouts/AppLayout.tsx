@@ -1,3 +1,4 @@
+import { CustomerHeader } from './CustomerHeader';
 import clsx from 'clsx';
 import { LogOut, Menu, X, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type JSX } from 'react';
@@ -27,7 +28,7 @@ function Navigation({ user }: { user: User }): JSX.Element {
     >
       <div className="flex min-h-16 items-center justify-between gap-2 border-b border-white/10 px-4 lg:min-h-[68px] lg:px-5">
         <Link
-          to={role === 'customer' ? '/requests' : '/dashboard'}
+          to="/dashboard"
           aria-label="عابر"
           className="flex min-h-11 items-center"
           onClick={() => setOpen(false)}
@@ -159,6 +160,15 @@ export function AppLayout(): JSX.Element {
     document.documentElement.scrollTop = 0;
   }, [pathname]);
   if (!user) return <></>;
+  if (user.role === 'customer')
+    return (
+      <div className="min-h-dvh bg-page pt-3 lg:pt-5">
+        <CustomerHeader user={user} />
+        <main className="workspace-main mx-auto w-[94%] max-w-[1120px] py-5 sm:py-8 print:w-full print:p-0">
+          <Outlet />
+        </main>
+      </div>
+    );
   const search =
     (isBranchRole(user.role) || user.role === 'system_admin') && pathname !== '/branch/shipments';
   const section = navigation[user.role]

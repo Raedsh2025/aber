@@ -1,5 +1,6 @@
+import { CustomerHeader } from './CustomerHeader';
 import { useEffect, useState } from 'react';
-import { Building2, UserRound, LayoutDashboard, LogOut } from 'lucide-react';
+import { Building2, UserRound, LayoutDashboard } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Logo } from '@/presentation/components/shared/Logo';
 import { useAuthStore } from '@/presentation/stores/authStore';
@@ -15,7 +16,7 @@ export function PublicHeader({ login = false }: { login?: boolean }) {
     return () => window.removeEventListener('scroll', update);
   }, [pathname]);
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
+  if (user?.role === 'customer') return <CustomerHeader user={user} />;
   return (
     <header
       data-compact={pathname === '/' && compact}
@@ -43,16 +44,6 @@ export function PublicHeader({ login = false }: { login?: boolean }) {
           <Link className="font-bold text-navy-700" to="/">
             خدمات العميل
           </Link>
-        ) : user?.role === 'customer' ? (
-          <div className="flex gap-4">
-            <Link className="font-bold" to="/requests">
-              طلباتي
-            </Link>
-            <button className="flex items-center gap-2 font-bold" onClick={logout}>
-              <LogOut size={18} />
-              خروج
-            </button>
-          </div>
         ) : user ? (
           <Link
             to="/dashboard"

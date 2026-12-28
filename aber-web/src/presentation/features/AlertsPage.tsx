@@ -47,7 +47,15 @@ export function AlertsPage() {
         return (
           <div className="grid min-w-0 gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-2xl font-extrabold text-navy-900">الإشعارات</h1>
+              <div>
+                <h1 className="text-2xl font-extrabold text-navy-900">الإشعارات</h1>
+                {user?.role === 'customer' && (
+                  <p className="mt-1 text-sm leading-6 text-muted">
+                    اختر «جديدة» لقراءة آخر التنبيهات، أو حدّد نوع الإشعار لمتابعة طلباتك وردود
+                    الشكاوى.
+                  </p>
+                )}
+              </div>
               <Button variant="secondary" onClick={reload}>
                 تحديث
               </Button>

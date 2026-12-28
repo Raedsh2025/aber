@@ -1,0 +1,87 @@
+.customer-bar nav a {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+.customer-bar nav a:hover {
+  transform: translateY(-2px);
+}
+.customer-bar nav a[aria-current] {
+  background: #14304f;
+  color: white;
+  box-shadow: inset 0 -3px #f4c76d;
+}
+.customer-bar nav a[aria-current] svg {
+  color: #ffd786;
+}
+.customer-hero {
+  background:
+    radial-gradient(ellipse at 18% 110%, #275d82, transparent 58%),
+    linear-gradient(115deg, #112a45, #183e64);
+  overflow-wrap: anywhere;
+}
+.customer-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 37%;
+  background: url('/parcel.svg') center / contain no-repeat;
+}
+@media (max-width: 63.99rem) {
+  .customer-services a {
+    flex: 1;
+    white-space: nowrap;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 39.99rem) {
+  .customer-services a {
+    flex: auto;
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  .customer-services svg {
+    display: none;
+  }
+  .customer-hero::before {
+    display: none;
+  }
+  .customer-hero button {
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .customer-hero::before {
+    animation: parcel-arrive 750ms ease-out backwards;
+  }
+  .customer-bar,
+  #shipping-help:not([hidden]),
+  #customer-request:not([hidden]) {
+    animation: customer-reveal 0.32s ease-out backwards;
+  }
+}
+@keyframes parcel-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-22px) rotate(-4deg);
+  }
+}
+@keyframes customer-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+@media (max-width: 22rem) {
+  .customer-hero {
+    padding: 16px;
+  }
+  .customer-hero button {
+    padding-inline: 5px;
+  }
+  .customer-hero button[aria-controls='shipping-help'] svg:first-child {
+    display: none;
+  }
+}

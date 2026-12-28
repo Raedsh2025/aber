@@ -40,14 +40,21 @@ export function ProfilePage() {
     <Resource<Account> key={user.id} path="/profile">
       {(data, reload) => (
         <div className="grid gap-5">
-          <h1 className="text-2xl font-extrabold text-navy-900">الملف الشخصي</h1>
+          <div>
+            <h1 className="text-2xl font-extrabold text-navy-900">الملف الشخصي</h1>
+            {user?.role === 'customer' && (
+              <p className="mt-1 text-sm leading-6 text-muted">
+                حدّث رقم هاتفك أو غيّر كلمة مرور حسابك من هنا.
+              </p>
+            )}
+          </div>
           <div className="grid items-start gap-5 lg:grid-cols-2">
             <Card className="grid gap-4">
               <div className="flex items-center gap-4">
-                <span className="grid size-16 place-items-center rounded-xl bg-navy-900 text-3xl font-bold text-gold-100">
+                <span className="grid shrink-0 size-16 place-items-center rounded-xl bg-navy-900 text-3xl font-bold text-gold-100">
                   {data.name[0]}
                 </span>
-                <div>
+                <div className="min-w-0 wrap-anywhere">
                   <h2 className="text-xl font-bold">{data.name}</h2>
                   <p>
                     {ROLE_LABEL[user.role]} · {data.branch ?? data.company ?? 'عابر'}
