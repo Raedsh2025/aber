@@ -1,29 +1,48 @@
-# Aber (عابر)
+# عابر | Aber
 
-A web platform for Aber, one shipping company operating routes between Syrian governorates. Branch staff receive shipments, origin managers or assigned drivers scan them onto trips after driver readiness, drivers scan arrivals and destination branches confirm custody and complete delivery with a one-time password (OTP). The public can track shipments and estimate shipping prices without signing in.
+منصة عربية لإدارة الشحن بين فروع شركة عابر في المحافظات السورية. يقدّم العميل طلبه إلكترونيًا أو يسلّم الطرد مباشرةً إلى الفرع. يصدر الفرع البوليصة، وينقل السائق الطرد، ثم يؤكّد فرع الوجهة استلامه قبل التسليم للمستلم برمز تحقق.
 
-Graduation project. [خطة التنفيذ والصلاحيات](docs/ROADMAP.md). Coding rules: `docs/clinerules.md`.
+[مخطط العلاقات ERD](docs/ERD.md) · [حالات الاستخدام Use Cases](docs/USE_CASES.md) · [التشغيل لأول مرة](docs/NEW_LAPTOP.md) · [سيناريو العرض](docs/DEMO.md) · [التحقق](docs/VERIFY.md) · [النشر](deploy/DEPLOYMENT_AR.md)
 
-## Project status
+## من أين أبدأ؟
 
-[دليل التأسيس على لابتوب جديد](docs/NEW_LAPTOP.md) · Local PostgreSQL only.
+| المستخدم | نقطة البداية | ما يمكنك فعله |
+| --- | --- | --- |
+| الزائر والمستلم | [التتبّع](http://localhost:5173/) أو [حاسبة الشحن](http://localhost:5173/estimate) | أدخل رقم البوليصة لمعرفة آخر حركة، أو قدّر الأجرة حسب المسار والوزن ونوع البضاعة. |
+| العميل | [التسجيل](http://localhost:5173/register) أو [دخول العملاء](http://localhost:5173/login) | افتح [طلبات الشحن](http://localhost:5173/requests) لإنشاء طلب أو متابعة طلباتك. يشرح «كيف أشحن؟» خطوات تسليم الطرد والتتبّع والدعم. |
+| الإدارة وموظفو الفروع والسائقون | [دخول فريق عابر](http://localhost:5173/login?portal=team) | افتح لوحة المهام المخصّصة لدورك. تظهر للسائق رحلاته المكلّف بها، ويفصل السجل الرحلات المغلقة عن العمل الجاري. |
 
-The local environment has been initialized and manually verified:
+تعمل الروابط بعد تشغيل الخادم والواجهة محليًا. يجمع الشريط العلوي للعميل الطلبات والتتبّع والتسعير والإشعارات والحساب. تعتمد صلاحيات العمليات على دور الحساب ونطاق الفرع في الخادم.
 
-- PostgreSQL 19 local service and database `aber_local`.
-- Database schema created from the SQL migrations.
-- 14 governorates, 1 demo company, 3 branches and 6 initial route prices.
-- Demo seed created 8 user accounts, 4 trips and 15 shipments.
-- API database health check returned `status: ok`.
-- Admin login through the local API returned a JWT.
+## رحلة شحنة من حلب إلى دمشق
 
-These are manual environment checks; they do not replace the automated test and deployment checks described below.
+1. **الطلب** يحدّد العميل فرعي الإرسال والاستلام وبيانات الطرفين والطرد. يمكنه إلغاء الطلب ما دام بانتظار الاعتماد.
+2. **البوليصة** يزن فرع حلب الطرد ويؤكد الأجرة ويصدر البوليصة. يستخدم المستلم رقمها للتتبّع، ويحتفظ برمز التسليم للتحقق عند الاستلام.
+3. **النقل** يُسنَد الطرد إلى رحلة مناسبة. يقبل السائق التكليف ويؤكّد الجاهزية. تُمسح البوليصات عند التحميل ويُطابَق البيان قبل الانطلاق.
+4. **العهدة** بعد وصول الرحلة ومسح الطرد، يؤكد فرع دمشق استلام العهدة. عندها فقط تصبح الشحنة جاهزة للاستلام.
+5. **التسليم** يتحقق الفرع من الرمز ويسجّل مبلغ التحصيل إن وجد. يستطيع العميل تقييم الخدمة بعد التسليم. تراجع الإدارة التحصيلات وتسوّيها.
+
+يمكن للإدارة إغلاق الرحلة بعد مطابقة الطرود ومعالجة البلاغات وتأكيد العهدة، حتى لو لم يحضر جميع المستلمين بعد. تظل حالة كل شحنة مستقلة عن حالة الرحلة.
+
+## توثيق النظام
+
+| المرجع | المحتوى |
+| --- | --- |
+| [Crow’s Foot ERD](docs/ERD.md) · [تعديل في Draw.io](docs/diagrams/Aber-Crow-Foot.drawio) · [معاينة PDF](docs/diagrams/Aber-Crow-Foot.pdf) | 15 جدولًا و131 حقلًا مع أنواع البيانات والمفاتيح وتعدّد العلاقات الـ37 على لوحة واحدة. |
+| [Chen ERD](docs/ERD.md) · [تعديل في Draw.io](docs/diagrams/Aber-Chen.drawio) · [معاينة PDF](docs/diagrams/Aber-Chen.pdf) | لوحة واحدة تضم 15 كيانًا و37 علاقة بأسماء عربية مع الخصائص والمفاتيح بالإنجليزية. |
+| [دليل الحقول SVG](docs/diagrams/erd.svg) | 131 حقلًا مع أنواع البيانات والمفاتيح والحقول الاختيارية، وفق الترحيلات 001–011. |
+| [Use Cases](docs/USE_CASES.md) · [مخطط مستقل لكل طرف PDF](docs/diagrams/Aber-Use-Cases.pdf) | خمسة أدوار مسجّلة إضافة إلى الزائر، و15 حالة استخدام مع شروط التنفيذ والبدائل. |
+| [خطة المشروع](docs/ROADMAP.md) · [قواعد التطوير](docs/clinerules.md) | سياق مشروع التخرّج ومراجع التطوير. |
+
+## Development guide
+
+Aber is a single-company shipping platform with an Arabic RTL interface. The setup below uses local PostgreSQL. For a hosted environment, follow the [deployment guide](deploy/DEPLOYMENT_AR.md).
 
 ## Stack
 
 - **Web:** React 18, TypeScript, Vite, Tailwind CSS v4, Zustand, React Hook Form + Zod, Arabic RTL, Cairo font bundled locally (`@fontsource/cairo`).
-- **API:** Node.js 20+, Express 5, TypeScript, raw SQL with `pg`, Zod, JWT, bcrypt.
-- **Database:** Local PostgreSQL only, accessed by the API through the `pg` driver.
+- **API:** Node.js 22.12+, Express 5, TypeScript, raw SQL with `pg`, Zod, JWT, bcrypt.
+- **Database:** PostgreSQL 15+, accessed by the API through the `pg` driver.
 - **Tests:** Vitest (both packages), Testing Library (web), Supertest (API).
 
 ## Architecture
@@ -63,14 +82,14 @@ deploy/                    Arabic deployment guide and defence checklist
 docs/                      blueprint, rules, VERIFY.md, DEMO.md
 ```
 
-## Roles
+## Roles and permissions
 
 | Role | Capabilities |
 | --- | --- |
 | Head office | Users, statistics, branches, staff, vehicles, trips, tariffs, complaints, shipments, expenses, settlements and reports |
-| Branch manager | Branch operations, confirmation of automatically proposed trips for unassigned outbound shipments, origin loading scans, reports, expense vouchers and own-branch staff management |
+| Branch manager | Branch operations, confirmation of automatically proposed trips for unassigned outbound shipments, origin loading scans, destination custody and delivery, reports, expense vouchers and own-branch staff management |
 | Branch staff | Create shipments, print labels, confirm proposed trips for their outbound parcels, record loading after driver readiness, accept custody at destination, process delivery with OTP and view daily reports |
-| Line driver | View assigned trips and scan loading and arrival |
+| Line driver | Accept or decline assignments, confirm readiness, scan parcels, report incidents and review trip history |
 | Customer | Submit or cancel pending requests, view linked shipments, file a complaint and rate after delivery |
 | Public visitor | Track a shipment and estimate a price without logging in |
 
@@ -78,13 +97,13 @@ Customers may register to submit and track their own shipping requests. Branch s
 
 ## Requirements
 
-- Node.js 20 or newer and npm.
+- Node.js 22.12+ and npm recommended. Vite requires Node.js `^20.19.0 || >=22.12.0`.
 - PostgreSQL 15 or newer. Local development has been verified with PostgreSQL 19.
 - Git (recommended).
 
 ## Run locally on Windows (PowerShell)
 
-The project uses a local PostgreSQL database only.
+Use a local PostgreSQL database for these commands. On a new laptop, skip the update section and start with step 1.
 
 ### Update an existing local database from VS Code
 
@@ -102,7 +121,7 @@ Check each command succeeded before continuing. The updater runs 003 through 011
 
 ### 1. Configure a new laptop
 
-Install Node.js 22 LTS and PostgreSQL. Start the local PostgreSQL service. In a fresh VS Code PowerShell terminal at the repository root, run:
+Install Node.js 22 LTS (22.12+) and PostgreSQL. Start the local PostgreSQL service. In a fresh VS Code PowerShell terminal at the repository root, run:
 
 ```powershell
 cd aber-api
@@ -155,7 +174,7 @@ Open a second terminal:
 
 ```powershell
 cd aber-web
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
 npm run dev
 ```
@@ -183,7 +202,7 @@ All demo accounts use the password supplied through `DEMO_PASSWORD` when they we
 | `driver@aber.local` | Line driver |
 | `driver2@aber.local` | Second line driver |
 
-Demo delivery OTP: `123456`.
+The seeded demo shipments use OTP `123456`. Newly issued waybills have their own codes. All eight demo accounts use the team portal. Register a customer separately at `/register`.
 
 A 5-minute demo script (Arabic) is in `docs/DEMO.md`.
 
@@ -216,7 +235,7 @@ Never commit `.env` files, database URLs containing passwords, JWT secrets or re
 
 ## Tests and checks
 
-Run commands from the relevant package directory.
+Start each block in a separate terminal at the repository root.
 
 API:
 
@@ -235,6 +254,8 @@ npm run lint
 npm test
 npm run build
 ```
+
+For the optional end-to-end API journey, set `ABER_QA_URL` to a new local database named `aber_qa_*` and run `npm run test:journey` in `aber-api`. The [script](aber-api/scripts/journey.mjs) creates the database and seeds it. Keep it separate from development and production data.
 
 For TypeScript-only checks, use `npx tsc --noEmit` where supported by the package configuration; the web project uses project build mode (`npx tsc -b`).
 

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" role="img"><title>حالات الاستخدام  |  العميل</title><desc>يقتصر سجل الطلبات على الطلبات المرتبطة بحساب العميل.</desc>
+<rect x="0" y="0" width="1600" height="1130" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1532" y="40" width="9" height="65" rx="0" fill="#bb842f" stroke="none" stroke-width="2"/>
+<text x="1512" y="72" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="36" fill="#142f4c" text-anchor="start" font-weight="700">حالات الاستخدام  |  العميل</text>
+<text x="1512" y="111" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="21" fill="#455f75" text-anchor="start" font-weight="400">يقتصر سجل الطلبات على الطلبات المرتبطة بحساب العميل.</text>
+<text x="58" y="72" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="23" fill="#006963" text-anchor="start" font-weight="700">ABER    /    UML    /    02</text>
+<path d="M58 144H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="62" y="183" width="1200" height="820" rx="8" fill="#fbfcfe" stroke="#142f4c" stroke-width="2"/>
+<rect x="82" y="170" width="208" height="34" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<text x="186" y="196" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="24" fill="#142f4c" text-anchor="middle" font-weight="700">منصة عابر</text>
+<path d="M1360 596L1175 263.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="263.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="271.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إنشاء طلب شحن</text>
+<ellipse cx="311" cy="263.5" rx="213" ry="40.375" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="271.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">التحقق من اختلاف الفرعين</text>
+<path d="M749 263.5H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 255.5L524 263.5l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="252.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 358.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="358.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="366.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إلغاء طلب معلّق</text>
+<path d="M1360 596L1175 453.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="453.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="461.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">متابعة حالة الطلب والشحنة</text>
+<path d="M1360 596L1175 548.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="548.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="556.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">عرض سجل حركة الشحنة</text>
+<path d="M1360 596L1175 643.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="643.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="651.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تقديم شكوى</text>
+<path d="M1360 596L1175 738.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="738.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="746.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">متابعة رد الإدارة</text>
+<path d="M1360 596L1175 833.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="833.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="841.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تقييم الخدمة</text>
+<ellipse cx="311" cy="833.5" rx="213" ry="40.375" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="841.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">التحقق من إتمام التسليم</text>
+<path d="M749 833.5H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 825.5L524 833.5l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="822.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 928.5" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="928.5" rx="213" ry="40.375" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="936.5" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تحديث الحساب وقراءة الإشعارات</text>
+<circle cx="1420" cy="511" r="32" fill="#fff" stroke="#142f4c" stroke-width="5"/>
+<path d="M1420 543V659M1360 596H1480M1369 734L1420 659L1471 734" fill="none" stroke="#142f4c" stroke-width="5" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1420" y="789" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="29" fill="#142f4c" text-anchor="middle" font-weight="700">العميل</text>
+<text x="1420" y="824" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#006963" text-anchor="middle" font-weight="700">CUSTOMER</text>
+<path d="M58 1034H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1542" y="1080" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="20" fill="#455f75" text-anchor="start" font-weight="400">يُتاح تقديم الشكوى بعد إصدار البوليصة والتقييم بعد التسليم.</text>
+<text x="58" y="1080" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#165679" text-anchor="start" font-weight="700">UML   /   USE CASE     •     CUSTOMER</text>
+</svg>

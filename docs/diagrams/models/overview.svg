@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" role="img"><title>نموذج البيانات  |  نظرة عامة</title><desc>توضح الخريطة الروابط الأساسية بين الجداول الخمسة عشر. تعرض الصفحات التالية جميع المفاتيح الخارجية السبعة والثلاثين.</desc>
+<rect x="0" y="0" width="1600" height="1130" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1532" y="40" width="9" height="65" rx="0" fill="#bb842f" stroke="none" stroke-width="2"/>
+<text x="1512" y="72" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="36" fill="#142f4c" text-anchor="start" font-weight="700">نموذج البيانات  |  نظرة عامة</text>
+<text x="1512" y="111" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="21" fill="#455f75" text-anchor="start" font-weight="400">توضح الخريطة الروابط الأساسية بين الجداول الخمسة عشر. تعرض الصفحات التالية جميع المفاتيح الخارجية السبعة والثلاثين.</text>
+<text x="58" y="72" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="23" fill="#006963" text-anchor="start" font-weight="700">ABER    /    ERD    /    00</text>
+<path d="M58 144H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M175 262L487 262" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M487 262L799 262" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M799 262L1111 262" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M1111 262L1423 262" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M175 480L487 480" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M487 480L487 698" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M487 698L799 698" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M799 698L1111 698" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M799 262L799 480" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M799 480L1111 480" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M799 480L799 698" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M799 698L799 916" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M410 480V597H175V698" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M713 698V807H487V916" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M883 480V589H1111V698" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M883 480V371H1423V262" fill="none" stroke="#006963" stroke-width="3" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="41" y="211" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="175" y="257" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">تعرفة المسار</text>
+<text x="175" y="290" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">route_prices</text>
+<rect x="353" y="211" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="487" y="257" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">المحافظات</text>
+<text x="487" y="290" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">governorates</text>
+<rect x="665" y="211" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="799" y="257" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">الفروع</text>
+<text x="799" y="290" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">branches</text>
+<rect x="977" y="211" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="1111" y="257" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">الشركة</text>
+<text x="1111" y="290" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">companies</text>
+<rect x="1289" y="211" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="1423" y="257" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">المركبات</text>
+<text x="1423" y="290" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">vehicles</text>
+<rect x="41" y="429" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="175" y="475" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">قراءة الإشعارات</text>
+<text x="175" y="508" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">event_reads</text>
+<rect x="353" y="429" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="487" y="475" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">المستخدمون</text>
+<text x="487" y="508" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">users</text>
+<rect x="665" y="429" width="268" height="102" rx="10" fill="#142f4c" stroke="#142f4c" stroke-width="2"/>
+<text x="799" y="475" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="white" text-anchor="middle" font-weight="700">الرحلات</text>
+<text x="799" y="508" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#ffdb93" text-anchor="middle" font-weight="400">trips</text>
+<rect x="977" y="429" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="1111" y="475" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">أحداث التكليف</text>
+<text x="1111" y="508" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">trip_dispatch_events</text>
+<rect x="41" y="647" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="175" y="693" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">مصروفات الفرع</text>
+<text x="175" y="726" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">branch_expenses</text>
+<rect x="353" y="647" width="268" height="102" rx="10" fill="#142f4c" stroke="#142f4c" stroke-width="2"/>
+<text x="487" y="693" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="white" text-anchor="middle" font-weight="700">طلبات الشحن</text>
+<text x="487" y="726" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#ffdb93" text-anchor="middle" font-weight="400">shipping_requests</text>
+<rect x="665" y="647" width="268" height="102" rx="10" fill="#142f4c" stroke="#142f4c" stroke-width="2"/>
+<text x="799" y="693" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="white" text-anchor="middle" font-weight="700">الشحنات</text>
+<text x="799" y="726" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#ffdb93" text-anchor="middle" font-weight="400">shipments</text>
+<rect x="977" y="647" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="1111" y="693" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">مسح الطرود</text>
+<text x="1111" y="726" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">manifest_scans</text>
+<rect x="665" y="865" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="799" y="911" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">سجل الحالات</text>
+<text x="799" y="944" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">shipment_status_log</text>
+<rect x="353" y="865" width="268" height="102" rx="10" fill="#f1f6fa" stroke="#165679" stroke-width="2"/>
+<text x="487" y="911" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#142f4c" text-anchor="middle" font-weight="700">التحصيلات</text>
+<text x="487" y="944" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#165679" text-anchor="middle" font-weight="400">collections</text>
+<rect x="1290" y="430" width="266" height="552" rx="12" fill="#e8f4f3" stroke="none" stroke-width="2"/>
+<text x="1423" y="481" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="24" fill="#006963" text-anchor="middle" font-weight="700">فهرس التفاصيل</text>
+<text x="1314" y="556" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">01</text>
+<text x="1526" y="556" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">الشبكة</text>
+<text x="1314" y="618" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">02</text>
+<text x="1526" y="618" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">الحسابات</text>
+<text x="1314" y="680" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">03</text>
+<text x="1526" y="680" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">الطلبات</text>
+<text x="1314" y="742" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">04</text>
+<text x="1526" y="742" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">الرحلات</text>
+<text x="1314" y="804" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">05</text>
+<text x="1526" y="804" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">الشحنات</text>
+<text x="1314" y="866" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">06</text>
+<text x="1526" y="866" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">الحركة</text>
+<text x="1314" y="928" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="start" font-weight="700">07</text>
+<text x="1526" y="928" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="start" font-weight="400">المالية</text>
+<path d="M58 1034H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1542" y="1080" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="20" fill="#455f75" text-anchor="start" font-weight="400">كل وصلة تمثّل ارتباطًا بين جدولين. يعرض كل مخطط تفصيلي التعدّد وأسماء المفاتيح.</text>
+<text x="58" y="1080" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#165679" text-anchor="start" font-weight="700">15 TABLES     /     37 FOREIGN KEYS</text>
+</svg>
