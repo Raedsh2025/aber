@@ -1,0 +1,567 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2260" height="1724" viewBox="0 0 2260 1724" role="img" aria-labelledby="title desc"><title id="title">عابر  |  دليل جداول قاعدة البيانات</title><desc id="desc">يشير السهم إلى الجدول المرجعي. علامة الاستفهام تعني أن الحقل يقبل قيمة فارغة.</desc><style>text {font-family:Arial,DejaVu Sans,sans-serif} .ar {font-family:Tahoma,Arial,DejaVu Sans,sans-serif;direction:rtl}</style>
+<rect x="0" y="0" width="2260" height="1724" rx="0" fill="#eff4fa"/>
+<rect x="0" y="0" width="2260" height="124" rx="0" fill="#14304f"/>
+<text x="2220" y="53" font-size="33" fill="white" font-weight="700" text-anchor="start" class="ar">عابر  |  دليل جداول قاعدة البيانات</text>
+<text x="2220" y="94" font-size="20" fill="#d7e6f4" font-weight="400" text-anchor="start" class="ar">يشير السهم إلى الجدول المرجعي. علامة الاستفهام تعني أن الحقل يقبل قيمة فارغة.</text>
+<text x="40" y="54" font-size="24" fill="#ffcf72" font-weight="700" text-anchor="start" class="en">ABER   /   DATA MODEL</text>
+<text x="40" y="91" font-size="16" fill="#d7e6f4" font-weight="400" text-anchor="start" class="en">SHIPPING PLATFORM     •     01 — 11</text>
+<text x="26" y="169" font-size="22" fill="#225782" font-weight="700" text-anchor="start" class="en">01    Network &amp; accounts</text>
+<rect x="26" y="196" width="540" height="120" rx="12" fill="white"/>
+<rect x="26" y="196" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="44" y="226" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">governorates</text>
+<text x="544" y="225" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">2</text>
+<text x="38" y="267" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="96" y="267" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">code</text>
+<text x="303" y="267" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="31" y="276" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="297" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">U</text>
+<text x="96" y="297" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">name_ar</text>
+<text x="303" y="297" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="26" y="332" width="540" height="210" rx="12" fill="white"/>
+<rect x="26" y="332" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="44" y="362" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">route_prices</text>
+<text x="544" y="361" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">5</text>
+<text x="38" y="403" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">PK FK</text>
+<text x="96" y="403" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">from_governorate</text>
+<text x="303" y="403" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="391" y="403" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ governorates.code</text>
+<rect x="31" y="412" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="433" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">PK FK</text>
+<text x="96" y="433" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">to_governorate</text>
+<text x="303" y="433" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="391" y="433" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ governorates.code</text>
+<text x="38" y="463" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="463" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">base_price</text>
+<text x="303" y="463" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(12,2)</text>
+<rect x="31" y="472" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="493" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="493" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">price_per_kg</text>
+<text x="303" y="493" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(12,2)</text>
+<text x="38" y="523" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="523" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">est_hours</text>
+<text x="303" y="523" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(5,1)</text>
+<rect x="26" y="558" width="540" height="210" rx="12" fill="white"/>
+<rect x="26" y="558" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="44" y="588" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">companies</text>
+<text x="544" y="587" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">5</text>
+<text x="38" y="629" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="96" y="629" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="303" y="629" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="31" y="638" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="659" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="659" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">name</text>
+<text x="303" y="659" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="38" y="689" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="689" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">phone?</text>
+<text x="303" y="689" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="31" y="698" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="719" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="719" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">status</text>
+<text x="303" y="719" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">company_status</text>
+<text x="38" y="749" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="749" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="303" y="749" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="26" y="784" width="540" height="300" rx="12" fill="white"/>
+<rect x="26" y="784" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="44" y="814" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">branches</text>
+<text x="544" y="813" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">8</text>
+<text x="38" y="855" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="96" y="855" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="303" y="855" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="31" y="864" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="885" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="96" y="885" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">company_id</text>
+<text x="303" y="885" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="391" y="885" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ companies.id</text>
+<text x="38" y="915" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="96" y="915" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">governorate_code</text>
+<text x="303" y="915" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="391" y="915" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ governorates.code</text>
+<rect x="31" y="924" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="945" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">U</text>
+<text x="96" y="945" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">name</text>
+<text x="303" y="945" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="38" y="975" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="975" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">address?</text>
+<text x="303" y="975" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="31" y="984" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1005" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1005" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">phone?</text>
+<text x="303" y="1005" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="38" y="1035" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1035" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">is_active</text>
+<text x="303" y="1035" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">boolean</text>
+<rect x="31" y="1044" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1065" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1065" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="303" y="1065" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="26" y="1100" width="540" height="480" rx="12" fill="white"/>
+<rect x="26" y="1100" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="44" y="1130" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">users</text>
+<text x="544" y="1129" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">14</text>
+<text x="38" y="1171" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="96" y="1171" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="303" y="1171" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="31" y="1180" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1201" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="96" y="1201" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">company_id?</text>
+<text x="303" y="1201" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="391" y="1201" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ companies.id</text>
+<text x="38" y="1231" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="96" y="1231" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">branch_id?</text>
+<text x="303" y="1231" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="391" y="1231" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<rect x="31" y="1240" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1261" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1261" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">full_name</text>
+<text x="303" y="1261" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="38" y="1291" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1291" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">email</text>
+<text x="303" y="1291" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="31" y="1300" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1321" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1321" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">phone?</text>
+<text x="303" y="1321" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="38" y="1351" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1351" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">password_hash</text>
+<text x="303" y="1351" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="31" y="1360" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1381" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1381" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">role</text>
+<text x="303" y="1381" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">user_role</text>
+<text x="38" y="1411" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1411" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">is_active</text>
+<text x="303" y="1411" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">boolean</text>
+<rect x="31" y="1420" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1441" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1441" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="303" y="1441" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="38" y="1471" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1471" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">updated_at</text>
+<text x="303" y="1471" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="31" y="1480" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1501" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1501" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">session_version</text>
+<text x="303" y="1501" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">integer</text>
+<text x="38" y="1531" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1531" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">license_number?</text>
+<text x="303" y="1531" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="31" y="1540" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="38" y="1561" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="96" y="1561" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">license_until?</text>
+<text x="303" y="1561" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">date</text>
+<text x="581" y="169" font-size="22" fill="#225782" font-weight="700" text-anchor="start" class="en">02    Trips &amp; scans</text>
+<rect x="581" y="196" width="540" height="210" rx="12" fill="white"/>
+<rect x="581" y="196" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="599" y="226" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">vehicles</text>
+<text x="1099" y="225" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">5</text>
+<text x="593" y="267" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="651" y="267" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="858" y="267" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="586" y="276" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="297" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="651" y="297" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">company_id</text>
+<text x="858" y="297" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="297" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ companies.id</text>
+<text x="593" y="327" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">U</text>
+<text x="651" y="327" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">plate_number</text>
+<text x="858" y="327" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="586" y="336" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="357" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="357" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">capacity_kg</text>
+<text x="858" y="357" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(10,2)</text>
+<text x="593" y="387" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="387" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">is_active</text>
+<text x="858" y="387" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">boolean</text>
+<rect x="581" y="422" width="540" height="570" rx="12" fill="white"/>
+<rect x="581" y="422" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="599" y="452" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">trips</text>
+<text x="1099" y="451" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">17</text>
+<text x="593" y="493" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="651" y="493" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="858" y="493" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="586" y="502" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="523" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="523" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">company_id</text>
+<text x="858" y="523" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="523" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ companies.id</text>
+<text x="593" y="553" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="553" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">from_branch_id</text>
+<text x="858" y="553" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="553" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<rect x="586" y="562" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="583" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="583" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">to_branch_id</text>
+<text x="858" y="583" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="583" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<text x="593" y="613" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="613" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">driver_id?</text>
+<text x="858" y="613" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="613" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="586" y="622" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="643" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="643" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">vehicle_id?</text>
+<text x="858" y="643" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="643" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ vehicles.id</text>
+<text x="593" y="673" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="673" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">departure_at</text>
+<text x="858" y="673" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="586" y="682" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="703" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="703" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">estimated_arrival_at?</text>
+<text x="858" y="703" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="593" y="733" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="733" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">capacity_kg</text>
+<text x="858" y="733" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(10,2)</text>
+<rect x="586" y="742" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="763" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="763" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">status</text>
+<text x="858" y="763" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">trip_status</text>
+<text x="593" y="793" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="793" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="858" y="793" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="586" y="802" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="823" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="823" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">driver_accepted_at?</text>
+<text x="858" y="823" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="593" y="853" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="853" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">driver_ready_at?</text>
+<text x="858" y="853" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="586" y="862" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="883" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="883" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">departed_at?</text>
+<text x="858" y="883" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="593" y="913" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="913" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">arrived_at?</text>
+<text x="858" y="913" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="586" y="922" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="943" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="943" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">dispatch_alert?</text>
+<text x="858" y="943" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="593" y="973" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="973" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">decline_reason?</text>
+<text x="858" y="973" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="581" y="1008" width="540" height="240" rx="12" fill="white"/>
+<rect x="581" y="1008" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="599" y="1038" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">trip_dispatch_events</text>
+<text x="1099" y="1037" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">6</text>
+<text x="593" y="1079" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="651" y="1079" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="858" y="1079" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">bigint</text>
+<rect x="586" y="1088" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="1109" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="1109" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">trip_id</text>
+<text x="858" y="1109" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="1109" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ trips.id</text>
+<text x="593" y="1139" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="1139" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">actor_id</text>
+<text x="858" y="1139" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="1139" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="586" y="1148" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="1169" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="1169" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">action</text>
+<text x="858" y="1169" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="593" y="1199" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="1199" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">note?</text>
+<text x="858" y="1199" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="586" y="1208" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="1229" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="1229" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">recorded_at</text>
+<text x="858" y="1229" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="581" y="1264" width="540" height="240" rx="12" fill="white"/>
+<rect x="581" y="1264" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="599" y="1294" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">manifest_scans</text>
+<text x="1099" y="1293" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">6</text>
+<text x="593" y="1335" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="651" y="1335" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="858" y="1335" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">bigint</text>
+<rect x="586" y="1344" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="1365" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="651" y="1365" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">trip_id</text>
+<text x="858" y="1365" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="1365" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ trips.id</text>
+<text x="593" y="1395" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="651" y="1395" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">shipment_id</text>
+<text x="858" y="1395" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="1395" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ shipments.id</text>
+<rect x="586" y="1404" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="1425" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">U</text>
+<text x="651" y="1425" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">scan_type</text>
+<text x="858" y="1425" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">scan_type</text>
+<text x="593" y="1455" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="651" y="1455" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">scanned_by?</text>
+<text x="858" y="1455" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="946" y="1455" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="586" y="1464" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="593" y="1485" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="651" y="1485" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">scanned_at</text>
+<text x="858" y="1485" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="1136" y="169" font-size="22" fill="#225782" font-weight="700" text-anchor="start" class="en">03    Shipments &amp; history</text>
+<rect x="1136" y="196" width="540" height="780" rx="12" fill="white"/>
+<rect x="1136" y="196" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="1154" y="226" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">shipments</text>
+<text x="1654" y="225" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">24</text>
+<text x="1148" y="267" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="1206" y="267" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="1413" y="267" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="1141" y="276" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="297" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">U</text>
+<text x="1206" y="297" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">tracking_number</text>
+<text x="1413" y="297" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1148" y="327" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="327" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">company_id</text>
+<text x="1413" y="327" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="327" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ companies.id</text>
+<rect x="1141" y="336" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="357" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="357" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">origin_branch_id</text>
+<text x="1413" y="357" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="357" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<text x="1148" y="387" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="387" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">dest_branch_id</text>
+<text x="1413" y="387" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="387" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<rect x="1141" y="396" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="417" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="417" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">trip_id?</text>
+<text x="1413" y="417" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="417" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ trips.id</text>
+<text x="1148" y="447" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="447" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">sender_name</text>
+<text x="1413" y="447" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="1141" y="456" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="477" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="477" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">sender_phone</text>
+<text x="1413" y="477" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1148" y="507" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="507" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">receiver_name</text>
+<text x="1413" y="507" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="1141" y="516" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="537" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="537" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">receiver_phone</text>
+<text x="1413" y="537" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1148" y="567" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="567" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">goods_type</text>
+<text x="1413" y="567" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">goods_type</text>
+<rect x="1141" y="576" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="597" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="597" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">weight_kg</text>
+<text x="1413" y="597" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(10,2)</text>
+<text x="1148" y="627" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="627" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">price</text>
+<text x="1413" y="627" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(12,2)</text>
+<rect x="1141" y="636" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="657" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="657" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">cod_amount</text>
+<text x="1413" y="657" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(12,2)</text>
+<text x="1148" y="687" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="687" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">status</text>
+<text x="1413" y="687" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">shipment_status</text>
+<rect x="1141" y="696" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="717" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="717" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">delivery_otp_hash</text>
+<text x="1413" y="717" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1148" y="747" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="747" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">otp_attempts</text>
+<text x="1413" y="747" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">smallint</text>
+<rect x="1141" y="756" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="777" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="777" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">created_by?</text>
+<text x="1413" y="777" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="777" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<text x="1148" y="807" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="807" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="1413" y="807" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="1141" y="816" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="837" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="837" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">updated_at</text>
+<text x="1413" y="837" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="1148" y="867" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="867" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">delivered_at?</text>
+<text x="1413" y="867" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="1141" y="876" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="897" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="897" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">accepted_by?</text>
+<text x="1413" y="897" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="897" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<text x="1148" y="927" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="927" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">accepted_at?</text>
+<text x="1413" y="927" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="1141" y="936" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="957" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="957" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">otp_reissued_at?</text>
+<text x="1413" y="957" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="1136" y="992" width="540" height="240" rx="12" fill="white"/>
+<rect x="1136" y="992" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="1154" y="1022" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">shipment_status_log</text>
+<text x="1654" y="1021" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">6</text>
+<text x="1148" y="1063" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="1206" y="1063" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="1413" y="1063" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">bigint</text>
+<rect x="1141" y="1072" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="1093" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="1093" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">shipment_id</text>
+<text x="1413" y="1093" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="1093" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ shipments.id</text>
+<text x="1148" y="1123" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="1123" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">status</text>
+<text x="1413" y="1123" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">shipment_status</text>
+<rect x="1141" y="1132" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="1153" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="1153" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">note?</text>
+<text x="1413" y="1153" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1148" y="1183" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1206" y="1183" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">changed_by?</text>
+<text x="1413" y="1183" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="1183" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="1141" y="1192" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="1213" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1206" y="1213" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">changed_at</text>
+<text x="1413" y="1213" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="1136" y="1248" width="540" height="120" rx="12" fill="white"/>
+<rect x="1136" y="1248" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="1154" y="1278" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">event_reads</text>
+<text x="1654" y="1277" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">2</text>
+<text x="1148" y="1319" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">PK FK</text>
+<text x="1206" y="1319" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">user_id</text>
+<text x="1413" y="1319" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="1501" y="1319" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="1141" y="1328" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1148" y="1349" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="1206" y="1349" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">event_key</text>
+<text x="1413" y="1349" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1691" y="169" font-size="22" fill="#225782" font-weight="700" text-anchor="start" class="en">04    Requests &amp; finance</text>
+<rect x="1691" y="196" width="540" height="480" rx="12" fill="white"/>
+<rect x="1691" y="196" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="1709" y="226" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">shipping_requests</text>
+<text x="2209" y="225" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">14</text>
+<text x="1703" y="267" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="1761" y="267" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="1968" y="267" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="1696" y="276" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="297" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="297" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">customer_id</text>
+<text x="1968" y="297" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="297" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<text x="1703" y="327" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="327" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">branch_id</text>
+<text x="1968" y="327" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="327" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<rect x="1696" y="336" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="357" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="357" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">destination_id</text>
+<text x="1968" y="357" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="357" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<text x="1703" y="387" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="387" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">payload</text>
+<text x="1968" y="387" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">jsonb</text>
+<rect x="1696" y="396" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="417" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="417" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="1968" y="417" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="1703" y="447" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="447" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">status</text>
+<text x="1968" y="447" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="1696" y="456" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="477" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="477" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">reason?</text>
+<text x="1968" y="477" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1703" y="507" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="1761" y="507" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">shipment_id?</text>
+<text x="1968" y="507" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="507" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ shipments.id</text>
+<rect x="1696" y="516" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="537" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="537" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">complaint?</text>
+<text x="1968" y="537" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1703" y="567" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="567" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">reply?</text>
+<text x="1968" y="567" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<rect x="1696" y="576" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="597" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="597" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">replied_by?</text>
+<text x="1968" y="597" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="597" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<text x="1703" y="627" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="627" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">service_at?</text>
+<text x="1968" y="627" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<rect x="1696" y="636" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="657" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="657" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">rating?</text>
+<text x="1968" y="657" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">smallint</text>
+<rect x="1691" y="692" width="540" height="330" rx="12" fill="white"/>
+<rect x="1691" y="692" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="1709" y="722" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">collections</text>
+<text x="2209" y="721" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">9</text>
+<text x="1703" y="763" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="1761" y="763" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="1968" y="763" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="1696" y="772" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="793" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="1761" y="793" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">shipment_id</text>
+<text x="1968" y="793" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="793" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ shipments.id</text>
+<text x="1703" y="823" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="823" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">branch_id</text>
+<text x="1968" y="823" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="823" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<rect x="1696" y="832" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="853" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="853" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">amount</text>
+<text x="1968" y="853" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(12,2)</text>
+<text x="1703" y="883" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="883" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">collected_by?</text>
+<text x="1968" y="883" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="883" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="1696" y="892" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="913" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="913" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">collected_at</text>
+<text x="1968" y="913" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="1703" y="943" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="943" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">settled</text>
+<text x="1968" y="943" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">boolean</text>
+<rect x="1696" y="952" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="973" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="973" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">settled_at?</text>
+<text x="1968" y="973" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="1703" y="1003" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="1003" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">settled_by?</text>
+<text x="1968" y="1003" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="1003" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="1691" y="1038" width="540" height="300" rx="12" fill="white"/>
+<rect x="1691" y="1038" width="540" height="46" rx="12" fill="#14304f"/>
+<text x="1709" y="1068" font-size="21" fill="white" font-weight="700" text-anchor="start" class="en">branch_expenses</text>
+<text x="2209" y="1067" font-size="16" fill="#ffcf72" font-weight="700" text-anchor="end" class="en">8</text>
+<text x="1703" y="1109" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">PK</text>
+<text x="1761" y="1109" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">id</text>
+<text x="1968" y="1109" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<rect x="1696" y="1118" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="1139" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK U</text>
+<text x="1761" y="1139" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">branch_id</text>
+<text x="1968" y="1139" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="1139" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ branches.id</text>
+<text x="1703" y="1169" font-size="13" fill="#006d67" font-weight="700" text-anchor="start" class="en">FK</text>
+<text x="1761" y="1169" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">recorded_by</text>
+<text x="1968" y="1169" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">uuid</text>
+<text x="2056" y="1169" font-size="15" fill="#006d67" font-weight="700" text-anchor="start" class="en">→ users.id</text>
+<rect x="1696" y="1178" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="1199" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en">U</text>
+<text x="1761" y="1199" font-size="16" fill="#14304f" font-weight="700" text-anchor="start" class="en">voucher</text>
+<text x="1968" y="1199" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1703" y="1229" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="1229" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">amount</text>
+<text x="1968" y="1229" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">numeric(12,2)</text>
+<rect x="1696" y="1238" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="1259" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="1259" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">description</text>
+<text x="1968" y="1259" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">text</text>
+<text x="1703" y="1289" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="1289" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">spent_on</text>
+<text x="1968" y="1289" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">date</text>
+<rect x="1696" y="1298" width="530" height="29" rx="3" fill="#f3f7fb"/>
+<text x="1703" y="1319" font-size="13" fill="#8d5100" font-weight="700" text-anchor="start" class="en"></text>
+<text x="1761" y="1319" font-size="16" fill="#14304f" font-weight="400" text-anchor="start" class="en">created_at</text>
+<text x="1968" y="1319" font-size="15" fill="#4b647b" font-weight="400" text-anchor="start" class="en">timestamptz</text>
+<text x="26" y="1693" font-size="19" fill="#225782" font-weight="700" text-anchor="start" class="en">15 TABLES     /     131 COLUMNS     /     37 FOREIGN KEYS</text>
+<text x="2228" y="1693" font-size="18" fill="#4b647b" font-weight="400" text-anchor="end" class="en">PK   Primary key        FK   Foreign key        U   Unique constraint (may be composite)        ?   Nullable</text>
+</svg>

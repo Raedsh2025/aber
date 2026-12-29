@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1330" viewBox="0 0 1660 1330" role="img" aria-labelledby="title desc"><title id="title">عابر  |  حالات الاستخدام</title><desc id="desc">الأدوار خارج حدود المنصة. كل شكل بيضاوي يمثل هدفًا للمستخدم، ولا يحدد ترتيب التنفيذ.</desc><style>text {font-family:Arial,DejaVu Sans,sans-serif} .ar {font-family:Tahoma,Arial,DejaVu Sans,sans-serif;direction:rtl}</style>
+<rect x="0" y="0" width="1660" height="1330" rx="0" fill="#eff4fa"/>
+<rect x="0" y="0" width="1660" height="124" rx="0" fill="#14304f"/>
+<text x="1620" y="53" font-size="33" fill="white" font-weight="700" text-anchor="start" class="ar">عابر  |  حالات الاستخدام</text>
+<text x="1620" y="94" font-size="20" fill="#d7e6f4" font-weight="400" text-anchor="start" class="ar">الأدوار خارج حدود المنصة. كل شكل بيضاوي يمثل هدفًا للمستخدم، ولا يحدد ترتيب التنفيذ.</text>
+<text x="40" y="54" font-size="24" fill="#ffcf72" font-weight="700" text-anchor="start" class="en">ABER   /   USE CASES</text>
+<text x="40" y="91" font-size="16" fill="#d7e6f4" font-weight="400" text-anchor="start" class="en">SHIPPING PLATFORM     •     01 — 11</text>
+<rect x="30" y="156" width="1340" height="1106" rx="24" fill="white" stroke="#68859d" stroke-width="2"/>
+<text x="1336" y="195" font-size="21" fill="#225782" font-weight="700" text-anchor="start" class="ar">منصة عابر</text>
+<text x="60" y="194" font-size="16" fill="#4b647b" font-weight="700" text-anchor="start" class="en">ABER    /    SYSTEM BOUNDARY</text>
+<g fill="none" stroke="#225782" stroke-width="5" stroke-linecap="round"><circle cx="1500" cy="252" r="15" fill="#ffdc90"/><path d="M1500 267v47m-31 -32h62m-31 32l-25 28m25 -28l25 28"/></g>
+<text x="1500" y="371" font-size="22" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">الزائر</text>
+<text x="1500" y="393" font-size="13" fill="#4b647b" font-weight="700" text-anchor="middle" class="en">PUBLIC</text>
+<path d="M1460 282 H1400 V236 H374 M1026 236v25 M700 236v25 M374 236v25 " fill="none" stroke="#829bb1" stroke-width="2.4"/>
+<ellipse cx="1026" cy="311" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="1026" y="318.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">تقدير أجرة الشحن</text>
+<ellipse cx="700" cy="311" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="700" y="318.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">تتبّع بوليصة</text>
+<ellipse cx="374" cy="311" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="374" y="318.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">إنشاء حساب عميل</text>
+<path d="M56 382h1288" stroke="#d7e2ed" stroke-dasharray="6 6" stroke-width="2"/>
+<g fill="none" stroke="#006d67" stroke-width="5" stroke-linecap="round"><circle cx="1500" cy="426" r="15" fill="#ffdc90"/><path d="M1500 441v47m-31 -32h62m-31 32l-25 28m25 -28l25 28"/></g>
+<text x="1500" y="545" font-size="22" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">العميل</text>
+<text x="1500" y="567" font-size="13" fill="#4b647b" font-weight="700" text-anchor="middle" class="en">CUSTOMER</text>
+<path d="M1460 456 H1400 V410 H211 M1189 410v25 M863 410v25 M537 410v25 M211 410v25 " fill="none" stroke="#829bb1" stroke-width="2.4"/>
+<ellipse cx="1189" cy="485" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="1189" y="492.0" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">إنشاء طلب شحن</text>
+<ellipse cx="863" cy="485" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="863" y="477.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">متابعة الطلب</text>
+<text x="863" y="506.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">أو إلغاؤه قبل الاعتماد</text>
+<ellipse cx="537" cy="485" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="537" y="477.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">تقديم شكوى</text>
+<text x="537" y="506.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">ومتابعة الرد</text>
+<ellipse cx="211" cy="485" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="211" y="477.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">تقييم الخدمة</text>
+<text x="211" y="506.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">بعد التسليم</text>
+<path d="M56 556h1288" stroke="#d7e2ed" stroke-dasharray="6 6" stroke-width="2"/>
+<g fill="none" stroke="#225782" stroke-width="5" stroke-linecap="round"><circle cx="1500" cy="600" r="15" fill="#ffdc90"/><path d="M1500 615v47m-31 -32h62m-31 32l-25 28m25 -28l25 28"/></g>
+<text x="1500" y="719" font-size="22" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">موظف الفرع</text>
+<text x="1500" y="741" font-size="13" fill="#4b647b" font-weight="700" text-anchor="middle" class="en">BRANCH STAFF</text>
+<path d="M1460 630 H1400 V584 H211 M1189 584v25 M863 584v25 M537 584v25 M211 584v25 " fill="none" stroke="#829bb1" stroke-width="2.4"/>
+<ellipse cx="1189" cy="659" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="1189" y="651.5" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">مراجعة الطلب</text>
+<text x="1189" y="680.5" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">وإصدار البوليصة</text>
+<ellipse cx="863" cy="659" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="863" y="651.5" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">إسناد الشحنة</text>
+<text x="863" y="680.5" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">وتسجيل التحميل</text>
+<ellipse cx="537" cy="659" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="537" y="651.5" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">تأكيد العهدة</text>
+<text x="537" y="680.5" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">والتسليم بالرمز</text>
+<ellipse cx="211" cy="659" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="211" y="666.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">عرض التقرير اليومي</text>
+<path d="M56 730h1288" stroke="#d7e2ed" stroke-dasharray="6 6" stroke-width="2"/>
+<g fill="none" stroke="#225782" stroke-width="5" stroke-linecap="round"><circle cx="1500" cy="774" r="15" fill="#ffdc90"/><path d="M1500 789v47m-31 -32h62m-31 32l-25 28m25 -28l25 28"/></g>
+<text x="1500" y="893" font-size="22" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">مدير الفرع</text>
+<text x="1500" y="915" font-size="13" fill="#4b647b" font-weight="700" text-anchor="middle" class="en">BRANCH MANAGER</text>
+<path d="M1460 804 H1400 V758 H374 M1026 758v25 M700 758v25 M374 758v25 " fill="none" stroke="#829bb1" stroke-width="2.4"/>
+<ellipse cx="1026" cy="833" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="1026" y="840.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">تنفيذ عمليات الفرع</text>
+<ellipse cx="700" cy="833" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="700" y="840.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">إدارة فريق الفرع</text>
+<ellipse cx="374" cy="833" rx="154" ry="51" fill="#f2f7fc" stroke="#225782" stroke-width="2"/>
+<text x="374" y="840.0" font-size="20" fill="#225782" font-weight="700" text-anchor="middle" class="ar">تسجيل سند مصروف</text>
+<path d="M56 904h1288" stroke="#d7e2ed" stroke-dasharray="6 6" stroke-width="2"/>
+<g fill="none" stroke="#006d67" stroke-width="5" stroke-linecap="round"><circle cx="1500" cy="948" r="15" fill="#ffdc90"/><path d="M1500 963v47m-31 -32h62m-31 32l-25 28m25 -28l25 28"/></g>
+<text x="1500" y="1067" font-size="22" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">سائق الخط</text>
+<text x="1500" y="1089" font-size="13" fill="#4b647b" font-weight="700" text-anchor="middle" class="en">LINE DRIVER</text>
+<path d="M1460 978 H1400 V932 H211 M1189 932v25 M863 932v25 M537 932v25 M211 932v25 " fill="none" stroke="#829bb1" stroke-width="2.4"/>
+<ellipse cx="1189" cy="1007" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="1189" y="999.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">قبول التكليف وتأكيد</text>
+<text x="1189" y="1028.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">الجاهزية أو الاعتذار</text>
+<ellipse cx="863" cy="1007" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="863" y="999.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">مسح الطرود عند</text>
+<text x="863" y="1028.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">التحميل والوصول</text>
+<ellipse cx="537" cy="1007" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="537" y="999.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">تحديث الرحلة</text>
+<text x="537" y="1028.5" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">ورفع البلاغات</text>
+<ellipse cx="211" cy="1007" rx="154" ry="51" fill="#effaf8" stroke="#006d67" stroke-width="2"/>
+<text x="211" y="1014.0" font-size="20" fill="#006d67" font-weight="700" text-anchor="middle" class="ar">مراجعة سجل الرحلات</text>
+<path d="M56 1078h1288" stroke="#d7e2ed" stroke-dasharray="6 6" stroke-width="2"/>
+<g fill="none" stroke="#14304f" stroke-width="5" stroke-linecap="round"><circle cx="1500" cy="1122" r="15" fill="#ffdc90"/><path d="M1500 1137v47m-31 -32h62m-31 32l-25 28m25 -28l25 28"/></g>
+<text x="1500" y="1241" font-size="22" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">الإدارة العامة</text>
+<text x="1500" y="1263" font-size="13" fill="#4b647b" font-weight="700" text-anchor="middle" class="en">SYSTEM ADMIN</text>
+<path d="M1460 1152 H1400 V1106 H211 M1189 1106v25 M863 1106v25 M537 1106v25 M211 1106v25 " fill="none" stroke="#829bb1" stroke-width="2.4"/>
+<ellipse cx="1189" cy="1181" rx="154" ry="51" fill="#f2f7fc" stroke="#14304f" stroke-width="2"/>
+<text x="1189" y="1173.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">إدارة الفروع والموارد</text>
+<text x="1189" y="1202.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">والتعرفة والحسابات</text>
+<ellipse cx="863" cy="1181" rx="154" ry="51" fill="#f2f7fc" stroke="#14304f" stroke-width="2"/>
+<text x="863" y="1173.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">جدولة الرحلات</text>
+<text x="863" y="1202.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">ومعالجة البلاغات والإغلاق</text>
+<ellipse cx="537" cy="1181" rx="154" ry="51" fill="#f2f7fc" stroke="#14304f" stroke-width="2"/>
+<text x="537" y="1173.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">متابعة الشحنات والشكاوى</text>
+<text x="537" y="1202.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">وإعادة إصدار الرمز</text>
+<ellipse cx="211" cy="1181" rx="154" ry="51" fill="#f2f7fc" stroke="#14304f" stroke-width="2"/>
+<text x="211" y="1173.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">مراجعة التقارير</text>
+<text x="211" y="1202.5" font-size="20" fill="#14304f" font-weight="700" text-anchor="middle" class="ar">وتسوية التحصيلات</text>
+<text x="1620" y="1304" font-size="19" fill="#14304f" font-weight="400" text-anchor="start" class="ar">تتشارك الحسابات المسجّلة إدارة الملف الشخصي وقراءة الإشعارات. يوضّح دليل الحالات شروط كل إجراء ونطاقه.</text>
+</svg>
