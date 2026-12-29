@@ -28,9 +28,9 @@
 
 | المرجع | المحتوى |
 | --- | --- |
-| [ERD](docs/ERD.md) · [صورة العلاقات](docs/diagrams/relationships.png) | 15 جدولًا و37 مفتاحًا خارجيًا مع اتجاه العلاقات وتعدّدها ومصدر Mermaid قابل للتعديل. |
+| [ERD](docs/ERD.md) · [المخططات التفصيلية PDF](docs/diagrams/Aber-ERD.pdf) | 15 جدولًا و37 مفتاحًا خارجيًا مع اتجاه العلاقات وتعدّدها ومصدر Mermaid قابل للتعديل. |
 | [دليل الحقول SVG](docs/diagrams/erd.svg) | 131 حقلًا مع أنواع البيانات والمفاتيح والحقول الاختيارية، وفق الترحيلات 001–011. |
-| [Use Cases](docs/USE_CASES.md) · [مخطط الأدوار SVG](docs/diagrams/use-cases.svg) | خمسة أدوار مسجّلة إضافة إلى الزائر، و15 حالة استخدام مع شروط التنفيذ والبدائل. |
+| [Use Cases](docs/USE_CASES.md) · [مخطط مستقل لكل طرف PDF](docs/diagrams/Aber-Use-Cases.pdf) | خمسة أدوار مسجّلة إضافة إلى الزائر، و15 حالة استخدام مع شروط التنفيذ والبدائل. |
 | [خطة المشروع](docs/ROADMAP.md) · [قواعد التطوير](docs/clinerules.md) | سياق مشروع التخرّج ومراجع التطوير. |
 
 ## Development guide

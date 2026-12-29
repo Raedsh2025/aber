@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" role="img"><title>حالات الاستخدام  |  الإدارة العامة</title><desc>تدير الموارد والرحلات وتراجع الاستثناءات على مستوى الشركة.</desc>
+<rect x="0" y="0" width="1600" height="1130" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1532" y="40" width="9" height="65" rx="0" fill="#bb842f" stroke="none" stroke-width="2"/>
+<text x="1512" y="72" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="36" fill="#142f4c" text-anchor="start" font-weight="700">حالات الاستخدام  |  الإدارة العامة</text>
+<text x="1512" y="111" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="21" fill="#455f75" text-anchor="start" font-weight="400">تدير الموارد والرحلات وتراجع الاستثناءات على مستوى الشركة.</text>
+<text x="58" y="72" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="23" fill="#006963" text-anchor="start" font-weight="700">ABER    /    UML    /    06</text>
+<path d="M58 144H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="62" y="183" width="1200" height="820" rx="8" fill="#fbfcfe" stroke="#142f4c" stroke-width="2"/>
+<rect x="82" y="170" width="208" height="34" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<text x="186" y="196" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="24" fill="#142f4c" text-anchor="middle" font-weight="700">منصة عابر</text>
+<path d="M1360 596L1175 247.66666666666663" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="247.66666666666663" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="255.66666666666663" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إدارة الفروع والمركبات والتعرفة</text>
+<path d="M1360 596L1175 311.0" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="311.0" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="319.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إدارة الحسابات والموظفين</text>
+<path d="M1360 596L1175 374.3333333333333" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="374.3333333333333" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="382.3333333333333" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">اعتماد الطلب وإصدار البوليصة</text>
+<path d="M1360 596L1175 437.66666666666663" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="437.66666666666663" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="445.66666666666663" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">جدولة الرحلات وتعيين الموارد</text>
+<ellipse cx="311" cy="437.66666666666663" rx="213" ry="26.916666666666668" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="445.66666666666663" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">فحص تعارضات السائق والمركبة</text>
+<path d="M749 437.66666666666663H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 429.66666666666663L524 437.66666666666663l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="426.66666666666663" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 501.0" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="501.0" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="509.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إسناد الشحنات ومتابعة الرحلات</text>
+<path d="M1360 596L1175 564.3333333333334" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="564.3333333333334" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="572.3333333333334" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">معالجة بلاغات الرحلة</text>
+<path d="M1360 596L1175 627.6666666666666" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="627.6666666666666" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="635.6666666666666" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إغلاق الرحلة</text>
+<ellipse cx="311" cy="627.6666666666666" rx="213" ry="26.916666666666668" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="635.6666666666666" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">مطابقة البيان والتحقق من العهدة</text>
+<path d="M749 627.6666666666666H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 619.6666666666666L524 627.6666666666666l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="616.6666666666666" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 691.0" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="691.0" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="699.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تسليم الشحنة</text>
+<ellipse cx="311" cy="691.0" rx="213" ry="26.916666666666668" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="699.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">التحقق من رمز التسليم</text>
+<path d="M749 691.0H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 683.0L524 691.0l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="680.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 754.3333333333334" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="754.3333333333334" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="762.3333333333334" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">إعادة إصدار رمز التسليم</text>
+<ellipse cx="311" cy="754.3333333333334" rx="213" ry="26.916666666666668" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="762.3333333333334" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">التحقق من هوية المستلم</text>
+<path d="M749 754.3333333333334H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 746.3333333333334L524 754.3333333333334l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="743.3333333333334" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 817.6666666666667" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="817.6666666666667" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="825.6666666666667" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">الرد على الشكاوى</text>
+<path d="M1360 596L1175 881.0" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="881.0" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="889.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">التقارير والمصروفات والتسويات</text>
+<path d="M1360 596L1175 944.3333333333334" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="944.3333333333334" rx="213" ry="26.916666666666668" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="952.3333333333334" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تحديث الحساب وقراءة الإشعارات</text>
+<circle cx="1420" cy="511" r="32" fill="#fff" stroke="#142f4c" stroke-width="5"/>
+<path d="M1420 543V659M1360 596H1480M1369 734L1420 659L1471 734" fill="none" stroke="#142f4c" stroke-width="5" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1420" y="789" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="29" fill="#142f4c" text-anchor="middle" font-weight="700">الإدارة العامة</text>
+<text x="1420" y="824" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#006963" text-anchor="middle" font-weight="700">SYSTEM ADMIN</text>
+<path d="M58 1034H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1542" y="1080" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="20" fill="#455f75" text-anchor="start" font-weight="400">يؤكّد موظف الوجهة أو مديرها استلام العهدة. لا تنوب عنهما الإدارة في هذا الإجراء.</text>
+<text x="58" y="1080" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#165679" text-anchor="start" font-weight="700">UML   /   USE CASE     •     SYSTEM ADMIN</text>
+</svg>

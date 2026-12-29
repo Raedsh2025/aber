@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" role="img"><title>الحسابات وقراءة الإشعارات</title><desc>قد يكون الحساب بلا فرع. يربط سجل القراءة المستخدم بمفتاح الحدث ضمن مفتاح أساسي مركّب.</desc>
+<rect x="0" y="0" width="1600" height="1130" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1532" y="40" width="9" height="65" rx="0" fill="#bb842f" stroke="none" stroke-width="2"/>
+<text x="1512" y="72" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="36" fill="#142f4c" text-anchor="start" font-weight="700">الحسابات وقراءة الإشعارات</text>
+<text x="1512" y="111" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="21" fill="#455f75" text-anchor="start" font-weight="400">قد يكون الحساب بلا فرع. يربط سجل القراءة المستخدم بمفتاح الحدث ضمن مفتاح أساسي مركّب.</text>
+<text x="58" y="72" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="23" fill="#006963" text-anchor="start" font-weight="700">ABER    /    ERD    /    02</text>
+<path d="M58 144H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="268" y="193" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#165679" text-anchor="middle" font-weight="700">الكيان المرجعي</text>
+<text x="715" y="193" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="21" fill="#455f75" text-anchor="middle" font-weight="700">التعدّد عند كل طرف</text>
+<text x="1250" y="193" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="23" fill="#165679" text-anchor="middle" font-weight="700">الكيان التابع ومفاتيحه الخارجية</text>
+<rect x="955" y="321.5" width="584" height="65" rx="6" fill="#edf4f9" stroke="#165679" stroke-width="2"/>
+<text x="971" y="348.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">users</text>
+<text x="971" y="373.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#165679" text-anchor="start" font-weight="400">PK   id</text>
+<rect x="955" y="386.5" width="584" height="270" rx="3" fill="#fbfcfe" stroke="#165679" stroke-width="2"/>
+<rect x="60" y="421.5" width="420" height="65" rx="6" fill="#edf4f9" stroke="#165679" stroke-width="2"/>
+<text x="76" y="448.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">branches</text>
+<text x="76" y="473.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#165679" text-anchor="start" font-weight="400">PK   id</text>
+<path d="M480 454.0H955" fill="none" stroke="#006963" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="499" y="444.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="20" fill="#006963" text-anchor="start" font-weight="700">0..1</text>
+<text x="933" y="444.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="20" fill="#006963" text-anchor="end" font-weight="700">0..*</text>
+<text x="977" y="461.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#006963" text-anchor="start" font-weight="700">FK</text>
+<text x="1088" y="461.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">branch_id</text>
+<text x="1518" y="461.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#455f75" text-anchor="end" font-weight="400">uuid</text>
+<path d="M955 521.5h584" fill="none" stroke="#c9d5df" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="60" y="556.5" width="420" height="65" rx="6" fill="#edf4f9" stroke="#165679" stroke-width="2"/>
+<text x="76" y="583.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">companies</text>
+<text x="76" y="608.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#165679" text-anchor="start" font-weight="400">PK   id</text>
+<path d="M480 589.0H955" fill="none" stroke="#006963" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="499" y="579.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="20" fill="#006963" text-anchor="start" font-weight="700">0..1</text>
+<text x="933" y="579.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="20" fill="#006963" text-anchor="end" font-weight="700">0..*</text>
+<text x="977" y="596.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#006963" text-anchor="start" font-weight="700">FK</text>
+<text x="1088" y="596.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">company_id</text>
+<text x="1518" y="596.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#455f75" text-anchor="end" font-weight="400">uuid</text>
+<rect x="955" y="685.5" width="584" height="65" rx="6" fill="#edf4f9" stroke="#165679" stroke-width="2"/>
+<text x="971" y="712.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">event_reads</text>
+<text x="971" y="737.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#165679" text-anchor="start" font-weight="400">PK   user_id + event_key</text>
+<rect x="955" y="750.5" width="584" height="135" rx="3" fill="#fbfcfe" stroke="#165679" stroke-width="2"/>
+<rect x="60" y="785.5" width="420" height="65" rx="6" fill="#edf4f9" stroke="#165679" stroke-width="2"/>
+<text x="76" y="812.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">users</text>
+<text x="76" y="837.5" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#165679" text-anchor="start" font-weight="400">PK   id</text>
+<path d="M480 818.0H955" fill="none" stroke="#006963" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="499" y="808.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="20" fill="#006963" text-anchor="start" font-weight="700">1</text>
+<text x="933" y="808.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="20" fill="#006963" text-anchor="end" font-weight="700">0..*</text>
+<text x="977" y="825.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#006963" text-anchor="start" font-weight="700">PK, FK</text>
+<text x="1088" y="825.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="22" fill="#142f4c" text-anchor="start" font-weight="700">user_id</text>
+<text x="1518" y="825.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#455f75" text-anchor="end" font-weight="400">uuid</text>
+<path d="M58 1034H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1542" y="1080" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="20" fill="#455f75" text-anchor="start" font-weight="400">يتكرر الكيان المرجعي لتوضيح كل علاقة على حدة. تعني النجمة تعدّد السجلات.</text>
+<text x="58" y="1080" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#165679" text-anchor="start" font-weight="700">PK   Primary key     /     FK   Foreign key     /     UQ   Unique</text>
+</svg>

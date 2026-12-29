@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" role="img"><title>حالات الاستخدام  |  سائق الخط</title><desc>يقتصر العمل الميداني على الرحلات المسندة إلى السائق.</desc>
+<rect x="0" y="0" width="1600" height="1130" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<rect x="1532" y="40" width="9" height="65" rx="0" fill="#bb842f" stroke="none" stroke-width="2"/>
+<text x="1512" y="72" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="36" fill="#142f4c" text-anchor="start" font-weight="700">حالات الاستخدام  |  سائق الخط</text>
+<text x="1512" y="111" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="21" fill="#455f75" text-anchor="start" font-weight="400">يقتصر العمل الميداني على الرحلات المسندة إلى السائق.</text>
+<text x="58" y="72" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="23" fill="#006963" text-anchor="start" font-weight="700">ABER    /    UML    /    05</text>
+<path d="M58 144H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="62" y="183" width="1200" height="820" rx="8" fill="#fbfcfe" stroke="#142f4c" stroke-width="2"/>
+<rect x="82" y="170" width="208" height="34" rx="0" fill="white" stroke="none" stroke-width="2"/>
+<text x="186" y="196" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="24" fill="#142f4c" text-anchor="middle" font-weight="700">منصة عابر</text>
+<path d="M1360 596L1175 258.22222222222223" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="258.22222222222223" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="266.22222222222223" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">مراجعة التكليف وقبوله</text>
+<path d="M1360 596L1175 342.6666666666667" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="342.6666666666667" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="350.6666666666667" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">الاعتذار عن التكليف</text>
+<ellipse cx="311" cy="342.6666666666667" rx="213" ry="35.888888888888886" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="350.6666666666667" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">تسجيل سبب الاعتذار</text>
+<path d="M749 342.6666666666667H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 334.6666666666667L524 342.6666666666667l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="331.6666666666667" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 427.1111111111111" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="427.1111111111111" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="435.1111111111111" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تأكيد الجاهزية في الفرع</text>
+<path d="M1360 596L1175 511.55555555555554" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="511.55555555555554" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="519.5555555555555" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">مسح الطرود عند التحميل</text>
+<path d="M1360 596L1175 596.0" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="596.0" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="604.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تسجيل الانطلاق</text>
+<ellipse cx="311" cy="596.0" rx="213" ry="35.888888888888886" fill="#e8f4f3" stroke="#006963" stroke-width="2.2"/>
+<text x="311" y="604.0" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#006963" text-anchor="middle" font-weight="700">التحقق من اكتمال التحميل</text>
+<path d="M749 596.0H524" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="9 6"/>
+<path d="M539 588.0L524 596.0l15 8" fill="none" stroke="#006963" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="636" y="585.0" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="19" fill="#006963" text-anchor="middle" font-weight="700">«include»</text>
+<path d="M1360 596L1175 680.4444444444445" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="680.4444444444445" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="688.4444444444445" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تسجيل الوصول ومسح الطرود</text>
+<path d="M1360 596L1175 764.8888888888889" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="764.8888888888889" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="772.8888888888889" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">الإبلاغ عن مشكلة</text>
+<path d="M1360 596L1175 849.3333333333333" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="849.3333333333333" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="857.3333333333333" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">مراجعة سجل الرحلات</text>
+<path d="M1360 596L1175 933.7777777777778" fill="none" stroke="#455f75" stroke-width="1.9" stroke-linejoin="round" stroke-dasharray="none"/>
+<ellipse cx="962" cy="933.7777777777778" rx="213" ry="35.888888888888886" fill="white" stroke="#142f4c" stroke-width="2.2"/>
+<text x="962" y="941.7777777777778" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="22" fill="#142f4c" text-anchor="middle" font-weight="700">تحديث الحساب وقراءة الإشعارات</text>
+<circle cx="1420" cy="511" r="32" fill="#fff" stroke="#142f4c" stroke-width="5"/>
+<path d="M1420 543V659M1360 596H1480M1369 734L1420 659L1471 734" fill="none" stroke="#142f4c" stroke-width="5" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1420" y="789" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="29" fill="#142f4c" text-anchor="middle" font-weight="700">سائق الخط</text>
+<text x="1420" y="824" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="17" fill="#006963" text-anchor="middle" font-weight="700">LINE DRIVER</text>
+<path d="M58 1034H1542" fill="none" stroke="#b0c2d0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1542" y="1080" font-family="DejaVu Sans, sans-serif" direction="rtl" font-size="20" fill="#455f75" text-anchor="start" font-weight="400">تؤكد الوجهة استلام الطرود بعد المسح، وتتولى الإدارة إغلاق الرحلة.</text>
+<text x="58" y="1080" font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="18" fill="#165679" text-anchor="start" font-weight="700">UML   /   USE CASE     •     LINE DRIVER</text>
+</svg>
